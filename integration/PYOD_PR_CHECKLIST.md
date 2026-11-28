@@ -228,6 +228,32 @@ multivariate, 48 univariate series) and the 472 univariate series outside the ev
   the place among published detectors is still known for the evaluation lists only.
 * Nothing about the confirmation has been posted on issue 795.
 
+### Direct comparison with PyOD's own time-series detectors (2026-11-28)
+
+Fourteen time-series detectors of PyOD 3.6.9 were run at their class defaults on all 1070 TSB-AD series
+with the protocol above, with 28 tests fixed and committed beforehand (`results/tsb_pyod_plan.md`,
+`REPORT.md` section 7.14). Mean VUS-PR on the 200 multivariate and the 870 univariate series:
+
+| | multivariate (200) | univariate (870) |
+|---|---|---|
+| `TimeSeriesOD(detector='KNN')` | 0.452 | 0.404 |
+| `TimeSeriesOD(detector='AutoEncoder')` | 0.440 | 0.408 |
+| `TimeSeriesOD(detector='LOF')` | 0.423 | 0.372 |
+| `LSTMAD()` | 0.329 | 0.389 |
+| `TSJEPA()` trained, score `pred` (the defaults) | 0.352 | 0.267 |
+| `AnomalyTransformer()` | 0.254 | 0.168 |
+
+* What a proposal should no longer say: that the place among TSB-AD's published numbers is a performance
+  reason to add the detector. On each set the default is behind five of PyOD's own detectors, ahead of
+  five and not separated from four, and the wrapper with `KNN`, `AutoEncoder` or `LOF` is ahead on both.
+* The published numbers of KNN, LOF, IForest, PCA, HBOS and COPOD come from runs without a training
+  prefix. Fitted on the prefix, PyOD's classes score far above them (windowed `KNN` 0.445 against 0.184
+  on the multivariate evaluation list).
+* What it can still say: the default is ahead of `AnomalyTransformer` and `SAND` on both sets, not
+  separated from `LSTMAD` on the multivariate series, and its `embed` score is above every PyOD detector
+  on the univariate series (0.445; no test), as is the control without a network (0.508).
+* Nothing about this comparison has been posted on issue 795.
+
 ## The first port: `feature/jepa-od`
 
 This is the branch linked in issue 795. It has the tabular `JEPA` and a `TSJEPA` without `variant`

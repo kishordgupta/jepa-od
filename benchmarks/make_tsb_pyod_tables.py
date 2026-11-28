@@ -44,22 +44,22 @@ def table(lst, tag, kind='metrics'):
     if (lst, tag, kind) not in cache:
         path = os.path.join(R, kind, lst, tag + '.csv')
         cache[lst, tag, kind] = pd.read_csv(path).drop_duplicates(
-            ['file', 'score'] if kind == 'metrics' else 'file', keep='last') if os.path.exists(path) else None
+            'file' if kind == 'runs' else ['file', 'score'], keep='last') if os.path.exists(path) else None
     return cache[lst, tag, kind]
 
 
-def values(lists, tag, score='score', col='VUS-PR'):
+def values(lists, tag, score='score', col='VUS-PR', kind='metrics'):
     """Per-series values of a run over some lists; series without a score are missing from the index."""
     parts = []
     for lst in lists:
-        d = table(lst, tag)
+        d = table(lst, tag, kind)
         if d is not None:
             parts.append(d[d.score == score].set_index('file')[col].astype(float))
     return pd.concat(parts) if parts else pd.Series(dtype=float)
 
 
-def jepa(lists, tag=DEFAULT[0], score=DEFAULT[1], col='VUS-PR'):
-    return values(lists, tag, score, col)
+def jepa(lists, tag=DEFAULT[0], score=DEFAULT[1], col='VUS-PR', kind='metrics'):
+    return values(lists, tag, score, col, kind)
 
 
 def logs(lists, detector):
@@ -77,7 +77,7 @@ for det in DETECTORS:
     row = {'detector': show(det)}
     for s, lists in SETS.items():
         log, done = logs(lists, det), values(lists, 'pyod_' + det)
-        err = log.error.fillna('').astype(str)
+        err = log.error.astype(object).fillna('').astype(str)
         limit = int(err.str.contains('time limit').sum())
         other = int((err != '').sum()) - limit
         m = pd.concat([table(lst, 'pyod_' + det) for lst in lists if table(lst, 'pyod_' + det) is not None]) \
@@ -163,18 +163,19 @@ for s, lists in SETS.items():
     rows = []
     entries = [(show(det), 'pyod_' + det, 'score') for det in full] + [
         ('**JEPA default (`lejepa`, `pred`)**', *DEFAULT), ('JEPA `lewm`, `pred`', 'lewm_trained_s42_semi', 'pred'),
-        ('JEPA `vicreg`, `pred`', 'vicreg_trained_s42_semi', 'pred'),
+        ('JEPA `vicreg`, `pred`', 'vicreg_trained_s42_semi', 'pred'), ('JEPA default, `embed`', DEFAULT[0], 'embed'),
         ('no network: raw patches, `embed`', 'rawpatch_s42_semi', 'embed')]
     for label, tag, score in entries:
         rows.append({'detector': label, **{m: values(lists, tag, score, m).mean() for m in MEASURES}})
     d = pd.DataFrame(rows).set_index('detector').sort_values('VUS-PR', ascending=False)
-    place = list(d.index).index('**JEPA default (`lejepa`, `pred`)**') + 1
+    ours = d.loc['**JEPA default (`lejepa`, `pred`)**', 'VUS-PR']
+    place = int((d.loc[[show(det) for det in full], 'VUS-PR'] > ours).sum()) + 1
     best = d.idxmax()
     d = d.apply(lambda col: col.map(lambda v: f'{v:.3f}'))
     partial = [f'{show(det)} ({len(values(lists, "pyod_" + det))})' for det in DETECTORS if det not in full]
     out.append(f'#### All nine measures, {NAMES[s]} series ({size[s]}), sorted by VUS-PR: the PyOD detectors that '
-               f'scored every series, and four rows of Sections 7.9 to 7.12. The default JEPA detector is row {place} '
-               f'of {len(d)}.' + (' Not listed, because they did not score every series: ' + ', '.join(partial) + '.'
+               f'scored every series, and five rows of Sections 7.9 to 7.12. Among those {len(full)} PyOD detectors '
+               f'and itself, the default JEPA detector is number {place} of {len(full) + 1}.' + (' Not listed, because they did not score every series: ' + ', '.join(partial) + '.'
                                   if partial else '') + '\n\n' + md(d)
                + '\n\nHighest per measure: ' + '; '.join(f'{m} {best[m].replace("**", "")}' for m in MEASURES) + '.')
 
@@ -249,6 +250,57 @@ out.append('#### Seconds to fit and score one series (completed runs only, so a 
            'H100), several at a time on a shared machine; the numbers are orders of magnitude, not a benchmark of '
            'speed.\n\n' + md(pd.DataFrame(rows).set_index('detector').fillna('')))
 
+# 8. not in the plan: the same comparison on the timestamps after the training prefix
+rows, note = [], []
+for s, lists in SETS.items():
+    after = table(lists[0], DEFAULT[0], 'metrics_after')
+    if after is None:
+        continue
+    info = pd.concat([table(lst, DEFAULT[0], 'metrics_after') for lst in lists])
+    info = info[info.score == DEFAULT[1]]
+    note.append(f'{int((info.anomalies_prefix > 0).sum())} of the {size[s]} {NAMES[s]} series have labelled anomalies '
+                f'inside the training prefix and {int((info.anomalies_after == 0).sum())} have none after it')
+    whole, part = jepa(lists), jepa(lists, kind='metrics_after').dropna()
+    for det in DETECTORS:
+        b_whole = values(lists, 'pyod_' + det)
+        b_part = values(lists, 'pyod_' + det, kind='metrics_after').dropna()
+        d_whole, d_part = whole.reindex(b_whole.index) - b_whole, part.reindex(b_part.index) - b_part
+        rows.append({'set': NAMES[s], 'PyOD detector (B)': show(det), 'series': len(b_part),
+                     'whole series: A / B': f'{whole.reindex(b_whole.index).mean():.3f} / {b_whole.mean():.3f}',
+                     'whole series: A − B': f'{d_whole.mean():+.3f}',
+                     'after the prefix: A / B': f'{part.reindex(b_part.index).mean():.3f} / {b_part.mean():.3f}',
+                     'after the prefix: A − B': f'{d_part.mean():+.3f}',
+                     'after the prefix: A / B better': f'{int((d_part > 0).sum())} / {int((d_part < 0).sum())}',
+                     'p (not corrected)': fmt_p(signed_rank(d_part)),
+                     'same sign': 'yes' if d_whole.mean() * d_part.mean() > 0 else 'no'})
+if rows:
+    out.append('#### Not in the plan: the same comparison on the timestamps after the training prefix only. '
+               + '; '.join(note).capitalize() + ' (those are left out here). VUS-PR, A = the default JEPA detector; '
+               'the scores are the stored ones, cut at the end of the prefix; p: two-sided Wilcoxon signed-rank, '
+               'not corrected for the 28 comparisons.\n\n' + md(pd.DataFrame(rows).set_index('set')))
+
+# 9. not in the plan: where the default JEPA detector loses, by group of source datasets
+ECG = ('SVDB', 'MITDB', 'LTDB')
+rows = []
+for s, lists in SETS.items():
+    ours = jepa(lists)
+    for det in tests[(tests.suite == s) & (tests.reading == 'JEPA behind')].detector:
+        d = (ours - values(lists, 'pyod_' + det)).dropna()
+        source = pd.Series(d.index.str.split('_').str[1], index=d.index)
+        groups = {'ECG recordings (SVDB, MITDB, LTDB)': source.isin(ECG)}
+        if s == 'U':
+            groups.update({'UCR': source == 'UCR', 'YAHOO': source == 'YAHOO'})
+        groups['all other datasets'] = ~np.logical_or.reduce(list(groups.values()))
+        row = {'set': NAMES[s], 'PyOD detector (B)': show(det), 'all series': f'{d.mean():+.3f} ({len(d)})'}
+        for name in ('ECG recordings (SVDB, MITDB, LTDB)', 'UCR', 'YAHOO', 'all other datasets'):
+            x = d[groups[name]] if name in groups else []
+            row[name] = f'{x.mean():+.3f} ({len(x)}; {int((x > 0).sum())} / {int((x < 0).sum())})' if len(x) else ''
+        rows.append(row)
+if rows:
+    out.append('#### Not in the plan: the ten tests in which the default JEPA detector is behind, by group of source '
+               'datasets. Mean of A − B (VUS-PR), in brackets the number of series and on how many A / B is '
+               'better.\n\n' + md(pd.DataFrame(rows).set_index('set')))
+
 text = '\n\n'.join(out) + '\n'
 with open(os.path.join(ROOT, 'results', 'tsb_pyod_tables.md'), 'w') as f:
     f.write(text)
@@ -259,5 +311,5 @@ if '<!-- PYOD:BEGIN -->' in s:
     head, rest = s.split('<!-- PYOD:BEGIN -->')
     tail = rest.split('<!-- PYOD:END -->')[1]
     body = (open(narrative).read().rstrip() + '\n\n' if os.path.exists(narrative) else '') + text
-    open(report, 'w').write(head + '<!-- PYOD:BEGIN -->\n' + body + '<!-- PYOD:END -->' + tail)
+    open(report, 'w').write(head + '<!-- PYOD:BEGIN -->\n\n' + body + '\n<!-- PYOD:END -->' + tail)
 print(text[:3000])

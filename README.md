@@ -226,6 +226,9 @@ advance). Mean VUS-PR, the measure TSB-AD ranks by:
   the training prefix is multiplied by 1e8 when it moves later.
 * The published numbers are TSB-AD's own, tuned by its authors, and were not re-run, except PCA and
   Sub-PCA in the confirmation below.
+* A place among published numbers is not a place among PyOD's detectors. Run with this protocol, five of
+  PyOD's own time-series detectors are ahead of the default on each set (see "PyOD's own time-series
+  detectors on TSB-AD" below).
 * Training adds a significant but small part of the default score (+0.004 and +0.032). The untrained
   network places the same on the multivariate list, and the `embed` score is matched by a Mahalanobis
   distance on raw patches with no network.
@@ -333,6 +336,7 @@ measures of TSB-AD, computed with `jepa_od.metrics`.
 * On the 870 univariate series the control without a network (raw patches, `embed`) is first on four
   of nine measures, VUS-PR included (0.508; the best version has 0.495).
 * The default version is 10th of 27 by VUS-PR on both sets.
+* `LEADERBOARD.md` also lists PyOD's own time-series detectors on the same series (section 7.14, below).
 
 ### SC-JEPA (`scjepa`, 0.5.1)
 
@@ -358,6 +362,50 @@ and on all 1070 TSB-AD series (ten runs, no failed series); 16 tests fixed and p
   univariate series (0.529) and is low on the other lists.
 * The paper uses the model with a classifier trained on labels, to predict anomalies in the next window.
   Nothing here tests that; the result is about the recipe as an unsupervised detector at this budget.
+
+### PyOD's own time-series detectors on TSB-AD
+
+`REPORT.md` section 7.14. Fourteen time-series detectors of PyOD 3.6.9 at their class defaults, on all 1070
+series, with the protocol of the JEPA runs (fit on the training prefix, score the whole series, one seed, no
+tuning). The 28 tests against the default JEPA detector were fixed and pushed before the runs. 14,928 of
+the 14,980 runs gave a score; 52 were stopped after four hours for one series (50 of `MatrixProfile`, 2 of
+`KShape`).
+
+| mean VUS-PR | multivariate (200) | test | univariate (870) | test |
+|---|---|---|---|---|
+| `TimeSeriesOD` + `KNN` | 0.452 | JEPA behind | 0.404 | JEPA behind |
+| `TimeSeriesOD` + `AutoEncoder` | 0.440 | JEPA behind | 0.408 | JEPA behind |
+| `TimeSeriesOD` + `LOF` | 0.423 | JEPA behind | 0.372 | JEPA behind |
+| `TimeSeriesOD` + `COPOD` | 0.413 | JEPA behind | 0.222 | JEPA ahead |
+| `TimeSeriesOD` + `PCA` | 0.408 | JEPA behind | 0.245 | not separated |
+| `TimeSeriesOD` + `ECOD` | 0.406 | not separated | 0.208 | JEPA ahead |
+| `TimeSeriesOD` + `HBOS` | 0.361 | not separated | 0.199 | JEPA ahead |
+| `TimeSeriesOD` + `IForest` | 0.353 | not separated | 0.217 | not separated |
+| **`TSJEPAOD()`, the default** | **0.352** | | **0.267** | |
+| `LSTMAD` | 0.329 | not separated | 0.389 | JEPA behind |
+| `AnomalyTransformer` | 0.254 | JEPA ahead | 0.168 | JEPA ahead |
+| `KShape` | 0.241 (198 series) | JEPA ahead | 0.224 | not separated |
+| `SpectralResidual` | 0.237 | JEPA ahead | 0.366 | JEPA behind |
+| `SAND` | 0.226 | JEPA ahead | 0.189 | JEPA ahead |
+| `MatrixProfile` | 0.197 (161 series) | JEPA ahead | 0.240 (859 series) | not separated |
+
+* The default JEPA detector is in the middle: on each set it is ahead of five PyOD detectors, behind five
+  and not separated from four (two-sided Wilcoxon signed-rank test over series, Holm over the 28).
+* PyOD's wrapper with `KNN`, `AutoEncoder` or `LOF` is ahead on both sets, by 0.07 to 0.14, at a similar
+  cost and without a GPU. The versions that are ahead of the default do not close the gap (`lewm` 0.392
+  on the multivariate series, `vicreg` 0.322 on the univariate ones; no test).
+* Most of the multivariate loss is on the 49 ECG recordings: the default is 0.341 below the windowed
+  `KNN` there and 0.022 below it on the other 151 series. On the univariate series the loss is largest on
+  the UCR series and the ECG recordings; `LSTMAD` and `SpectralResidual` are ahead mostly through the
+  YAHOO series.
+* On the 870 univariate series the `embed` score of the default (0.445) and the control without a network
+  (0.508) are above every PyOD detector (best 0.408; no test). On the multivariate series they are not.
+* These PyOD classes are far above the numbers TSB-AD publishes for the same algorithms (windowed `KNN`
+  0.445 against 0.184 on the multivariate evaluation list). TSB-AD runs those algorithms on the whole
+  series without a training prefix. The first place among the published multivariate numbers above is
+  therefore not a first place among PyOD's detectors.
+* With the measure computed on the part after the training prefix only, all 28 differences keep their
+  sign.
 
 ## Install
 
@@ -551,10 +599,24 @@ python benchmarks/make_leaderboard.py                # LEADERBOARD.md and REPORT
 python -I benchmarks/diag_ts_collapse.py --pyod <pyod checkout> <a TSB-AD csv file>   # finding 4 of 7.11
 ```
 
+The comparison with PyOD's own detectors (section 7.14) needs a GPU for `AnomalyTransformer` only (14,980
+runs, about seven hours on 108 threads; a run is stopped after four hours for one series):
+
+```bash
+python -I benchmarks/bench_tsb_pyod.py --pyod <pyod checkout> --data <folder with TSB-AD-M/ and TSB-AD-U/> \
+    --lists <TSB-AD clone>/Datasets/File_List --out <work folder>/results/tsb --cpus 108 --mem-gb 800 --gpus 0
+python -I benchmarks/eval_tsb.py --tsb <TSB-AD clone> --data <folder with TSB-AD-M/ and TSB-AD-U/> \
+    --results <work folder>/results/tsb --tags 'pyod_*' --jobs 48
+python -I benchmarks/eval_tsb_after_prefix.py --results <work folder>/results/tsb --jobs 48 \
+    --tags 'pyod_*' lejepa_trained_s42_semi lewm_trained_s42_semi vicreg_trained_s42_semi rawpatch_s42_semi
+python benchmarks/make_tsb_pyod_tables.py            # tables, the 28 tests and REPORT.md section 7.14
+python benchmarks/make_leaderboard.py                # LEADERBOARD.md with the PyOD rows
+```
+
 Result tables for the committed runs are in `results/report_tables.md`, `results/tjepa_tables.md`,
 `results/extended_tables.md`, `results/ts_control_tables.md`, `results/ts_variant_tables.md`,
 `results/ts_versions_tables.md`, `results/tsb_tables.md`, `results/tsb_confirm_tables.md`,
-`results/tsb_more_tables.md`, `results/tsb_scjepa_tables.md` and `LEADERBOARD.md`
+`results/tsb_more_tables.md`, `results/tsb_scjepa_tables.md`, `results/tsb_pyod_tables.md` and `LEADERBOARD.md`
 (`benchmarks/make_tjepa_tables.py` builds `results/tjepa_tables.md`; the committed run was five parallel jobs with
 3 threads each, see the header of `bench_tjepa.py`). Runs are deterministic for a fixed seed and thread count; a different thread count
 changes single results (by up to 0.08 ROC-AUC between one and three threads) and leaves the means over datasets within 0.002.
@@ -585,7 +647,9 @@ in `integration/PYOD_ISSUE_COMMENT2_DRAFT.md`. It does not mention the nine othe
 
 The port was written before the extended benchmark. On the full ADBench suite the tabular detector is
 not better than detectors PyOD already has, and `REPORT.md` (verdict in section 1) no longer argues for
-adding it on performance grounds.
+adding it on performance grounds. For the time-series detector the direct comparison of section 7.14
+(2026-11-28) points the same way: on TSB-AD PyOD's own windowed `KNN`, `AutoEncoder` and `LOF` are ahead of
+it. Nothing about TSB-AD has been posted on the PyOD issue.
 
 ## License
 

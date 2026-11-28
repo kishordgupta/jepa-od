@@ -29,6 +29,10 @@ SETS = {'M-all': ['M-Eva', 'M-Tuning'], 'U-all': ['U-Eva', 'U-Tuning', 'U-Rest']
 REF = {'M': ('ref_PCA_slidingWindow1', "TSB-AD's PCA (window 1), re-run"),
        'U': ('ref_Sub_PCA', "TSB-AD's Sub-PCA, re-run")}
 SCORES = ('pred', 'embed', 'combined')
+# PyOD's own time-series detectors at their class defaults (benchmarks/bench_tsb_pyod.py, REPORT.md section 7.14)
+PYOD = ['TimeSeriesOD-KNN', 'TimeSeriesOD-AutoEncoder', 'TimeSeriesOD-LOF', 'TimeSeriesOD-COPOD', 'TimeSeriesOD-PCA',
+        'TimeSeriesOD-ECOD', 'TimeSeriesOD-HBOS', 'TimeSeriesOD-IForest', 'LSTMAD', 'AnomalyTransformer',
+        'MatrixProfile', 'SpectralResidual', 'KShape', 'SAND']
 
 frames = []
 for lst, n in LISTS.items():
@@ -48,6 +52,8 @@ def describe(tag):
         return 'no network (raw patches)', '-'
     if tag.startswith('ref_'):
         return {'ref_PCA_slidingWindow1': REF['M'][1], 'ref_Sub_PCA': REF['U'][1]}.get(tag), '-'
+    if tag.startswith('pyod_'):
+        return ('PyOD ' + tag[5:], '-') if tag[5:] in PYOD else (None, None)
     m = re.fullmatch(r'([a-z0-9]+)_(trained|e0)_s42_semi', tag)
     return (m.group(1), 'trained' if m.group(2) == 'trained' else 'untrained') if m else (None, None)
 
@@ -102,7 +108,8 @@ out = ['# Leaderboard: every `TSJEPAOD` version on TSB-AD, nine measures', '',
        'full after one hit and is close to 1 for many detectors.', '',
        'What the tables do not show: the differences between neighbouring rows are mostly not significant '
        '(tests: `REPORT.md` Sections 7.9 to 7.11), the versions were not tuned, and the control without any network '
-       'is a row of its own because it is hard to beat on univariate series.', '']
+       'is a row of its own because it is hard to beat on univariate series. The tables of the versions are '
+       "followed by PyOD's own time-series detectors on the same series (tests: Section 7.14).", '']
 
 report = []
 for name, lists in SETS.items():
@@ -144,11 +151,51 @@ for name, lists in SETS.items():
                           'unless a row says otherwise, sorted by VUS-PR; the highest value of a column is bold\n\n'
                           + md(shown))
 
+# PyOD's own time-series detectors next to the JEPA detector
+out += ["## PyOD's own time-series detectors on the same series", '',
+        'The time-series classes of PyOD 3.6.9 at their class defaults, run by `benchmarks/bench_tsb_pyod.py` with '
+        'the protocol of the JEPA rows (fit on the training prefix, score the whole series, one seed). '
+        '`TimeSeriesOD` + X is PyOD\'s wrapper that runs a tabular detector on sliding windows. A detector that '
+        'did not score every series within four hours per series has no row. Tests and caveats: `REPORT.md` '
+        'Section 7.14.', '']
+for name, lists in SETS.items():
+    n = sum(LISTS[l] for l in lists)
+    rows, missing = [], []
+    for det in PYOD:
+        r = row(name, 'PyOD ' + det, '-', 'score')
+        label = f'PyOD `TimeSeriesOD` + `{det.split("-")[1]}`' if '-' in det else f'PyOD `{det}`'
+        if r is None:
+            missing.append(label.replace('PyOD ', ''))
+        else:
+            rows.append((label, r))
+    for label, key in (('**`lejepa`, `pred` (default)**', ('lejepa', 'trained', 'pred')),
+                       ('`lewm`, `pred`', ('lewm', 'trained', 'pred')),
+                       ('`vicreg`, `pred`', ('vicreg', 'trained', 'pred')),
+                       ('`lejepa`, `embed`', ('lejepa', 'trained', 'embed')),
+                       ('no network (raw patches), `embed`', ('no network (raw patches)', '-', 'embed'))):
+        r = row(name, *key)
+        if r is not None:
+            rows.append((label, r))
+    if not any(k.startswith('PyOD') for k, _ in rows):
+        continue
+    rows.sort(key=lambda x: -x[1]['VUS-PR'])
+    d = pd.DataFrame([r[MEASURES].astype(float) for _, r in rows], index=[k for k, _ in rows])
+    best = d.eq(d.max())
+    shown = pd.DataFrame({m: fmt(d[m].values, best[m].values) for m in MEASURES}, index=d.index)
+    shown.insert(0, 'place', range(1, len(shown) + 1))
+    shown.index.name = 'detector'
+    out += [f'### TSB-AD-{name[0]}, all {n} series', '',
+            f'Mean over the {n} series, sorted by VUS-PR; the highest value of a column is bold.'
+            + (' No row, because not every series was scored: ' + ', '.join(missing) + '.' if missing else ''), '',
+            md(shown), '']
+
 # places among TSB-AD's published detectors (VUS-PR, evaluation lists)
 out += ['## Place among the detectors TSB-AD published (evaluation lists, VUS-PR)', '',
         'TSB-AD publishes per-series numbers for VUS-PR only, and only on its evaluation lists (180 multivariate, '
         '350 univariate series). Place: among the published detectors plus the row itself, by mean VUS-PR. The '
-        'published numbers are as published; Section 7.10 of the report re-runs two of them.', '']
+        'published numbers are as published; Section 7.10 of the report re-runs two of them. A place here is '
+        "not a place among PyOD's detectors: fitted on the training prefix, PyOD's own classes score far above "
+        'the published numbers of the same algorithms (the section above; Section 7.14).', '']
 rows = []
 pub = {s: pd.read_csv(os.path.join(PUB, f'{n}_mergedTable_VUS-PR.csv')) for s, n in (('M', 'multi'), ('U', 'uni'))}
 for v in VERSIONS:

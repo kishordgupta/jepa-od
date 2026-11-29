@@ -1,7 +1,7 @@
 # JEPA-OD: Can Joint-Embedding Predictive Architectures Detect Outliers?
 
 *Research study, design and prototype for a PyOD-compatible JEPA outlier detector (tabular and time series).*
-*Date: 2026-11-20; updated 2026-11-21 with the T-JEPA family and an untrained control (Section 7.5), and with the full ADBench suite and the time-series control (Section 7.6), which revise the headline results, and with selectable JEPA versions for the time-series detector (Sections 4.8 and 7.7); updated 2026-11-22 with twelve further versions (Sections 4.9 and 7.8) and 2026-11-24 with the TSB-AD benchmark on a GPU (Section 7.9) and its confirmation on 540 further series (Section 7.10); updated 2026-11-25 with ten more versions (Sections 4.10 and 7.11) and all nine TSB-AD measures with a leaderboard (Section 7.12, `LEADERBOARD.md`); updated 2026-11-28 with SC-JEPA as a 27th version (Sections 4.11 and 7.13) and with PyOD's own time-series detectors on all of TSB-AD (Section 7.14), which revises the reading of Section 7.9; updated 2026-11-29 with the cause of the loss on ECG and UCR series (Section 7.15, exploratory). Code: `jepa_od/`, benchmarks: `benchmarks/`, raw results: `results/`.*
+*Date: 2026-11-20; updated 2026-11-21 with the T-JEPA family and an untrained control (Section 7.5), and with the full ADBench suite and the time-series control (Section 7.6), which revise the headline results, and with selectable JEPA versions for the time-series detector (Sections 4.8 and 7.7); updated 2026-11-22 with twelve further versions (Sections 4.9 and 7.8) and 2026-11-24 with the TSB-AD benchmark on a GPU (Section 7.9) and its confirmation on 540 further series (Section 7.10); updated 2026-11-25 with ten more versions (Sections 4.10 and 7.11) and all nine TSB-AD measures with a leaderboard (Section 7.12, `LEADERBOARD.md`); updated 2026-11-28 with SC-JEPA as a 27th version (Sections 4.11 and 7.13) and with PyOD's own time-series detectors on all of TSB-AD (Section 7.14), which revises the reading of Section 7.9; updated 2026-11-29 with the cause of the loss on ECG and UCR series (Section 7.15, exploratory) and with scores of whole windows, version 0.6.0, tested on all of TSB-AD (Section 7.16). Code: `jepa_od/`, benchmarks: `benchmarks/`, raw results: `results/`.*
 
 ---
 
@@ -26,8 +26,9 @@
 * **SC-JEPA as a 27th version (Sections 4.11 and 7.13, added 2026-11-28).** `scjepa` is the recipe of SC-JEPA (MTS-JEPA), the one JEPA of the survey built for anomalies in multivariate series, with the constants of its paper. As an unsupervised detector with our scores it is the weakest of the 27 versions with the default score (VUS-PR 0.12 to 0.18 on the five TSB-AD lists; default 0.18 to 0.38), behind the default in all five tests fixed in advance. The reason is the paper's normalisation of every window by its own mean and scale, which hides changes of level: on SKAB it is at chance (0.48), and 0.78 with the normalisation switched off, and on four of the five TSB-AD lists that switch about doubles its VUS-PR, to 0.03 to 0.09 below the default. The paper uses the model differently, with a classifier trained on labels; nothing here tests that.
 * **PyOD's own time-series detectors on TSB-AD (Section 7.14, added 2026-11-28).** Fourteen time-series detectors of PyOD 3.6.9 were run at their class defaults on all 1070 series with the protocol of the JEPA runs, with 28 tests fixed and pushed before the runs. The default JEPA detector is in the middle: on the 200 multivariate and on the 870 univariate series it is ahead of five PyOD detectors, behind five and not separated from four. PyOD's `TimeSeriesOD` wrapper with `KNN`, `AutoEncoder` or `LOF` is ahead on both sets (VUS-PR 0.452, 0.440 and 0.423 against 0.352 on the multivariate series; 0.404, 0.408 and 0.372 against 0.267 on the univariate ones). Most of the multivariate loss is on the 49 ECG recordings. These PyOD classes score far above the numbers TSB-AD publishes for the same algorithms, which TSB-AD runs without a training prefix, so the first place among the published multivariate numbers (Section 7.9) is not a first place among PyOD's detectors.
 * **Why it loses on ECG and UCR series (Section 7.15, added 2026-11-29, exploratory).** The classes score one patch of 10 timestamps at a time. Without any network a Gaussian on patches of 10 timestamps has VUS-PR 0.154 on the 49 multivariate ECG recordings, and 0.444 on whole windows of 100. From the same trained JEPA network, scoring whole windows in place of single tokens gives 0.508 in place of 0.165 there and 0.489 in place of 0.101 on a sample of UCR series, above PyOD's `KNN` on the same series. The existing setting `patch_len=50` recovers much of it. The price is paid on point anomalies (YAHOO: 0.651 on tokens, 0.315 on windows), and the period of a series says which unit fits. Nothing here was fixed in advance or tested, and the classes were not changed.
+* **Scores of whole windows, version 0.6.0 (Section 7.16, added 2026-11-29).** `TSJEPAOD(score='window')` scores a whole window of token embeddings at once and `score='multiscale'` averages it with `embed`; the default `pred` is unchanged. With 26 tests fixed and pushed before the runs, on all 1070 TSB-AD series: `window`, `multiscale` and `embed` with `patch_len=50` are all ahead of the default score on both sets (VUS-PR 0.472, 0.461 and 0.446 against 0.352 on the multivariate series; 0.459, 0.478 and 0.452 against 0.267 on the univariate ones). All three are ahead of PyOD's `TimeSeriesOD` with `KNN` and with `AutoEncoder` on the univariate series; on the multivariate series `window` is ahead of `AutoEncoder` and not separated from `KNN`. The network is not what does it: a Gaussian on raw windows of 100 timestamps, with no network, is not separated from `window` (0.465 and 0.471), and training adds 0.01 to 0.03. `multiscale` does not keep the point anomalies it was meant to keep (YAHOO: 0.332 against 0.601 for `embed`).
 
-**Verdict for the library goal (revised after Section 7.6).** The evidence does not support adding the tabular detector to PyOD on performance grounds: on the full ADBench suite it is a mid-table detector, significantly behind IForest, not ahead of AutoEncoder and about 40 times slower than it, and a network with no training scores at least as well. The time-series detector has one supported strength, anomalies that break temporal structure, where training is what makes its default score work. On the two real benchmarks training adds nothing, and the known weak spots remain (sustained level shifts, large raw-space deviations that a windowed KNN already finds). The earlier verdict, "the highest mean among the deep models on the tabular sweep", described the 16-dataset subset and is withdrawn. The code in this repo is structured to drop into `pyod/models/jepa.py` and `pyod/models/ts_jepa.py` (Section 6). PyOD's inclusion policy requires an accepted issue first and, for a new method, a two-year maintenance commitment. Section 7.9 adds to the verdict for the time-series detector: on TSB-AD it is competitive with the published detectors at its defaults, which is a reason to include it that the earlier benchmarks did not give, and the evidence that JEPA training is what makes it work stays weak. Section 7.10 confirms the comparison of versions on series that were not used to find it, and takes back the reading of `cfjepa` with the `embed` score as the best configuration. Sections 7.11 to 7.13 widen the family to 27 versions and the evaluation to nine measures without changing this verdict: several versions are ahead of the default on TSB-AD, each on particular kinds of series, and on univariate series no version beats a Mahalanobis distance of raw patches. Section 7.14 takes back part of what Section 7.9 added: run with the same protocol, PyOD's own `TimeSeriesOD` wrapper with `KNN`, `AutoEncoder` or `LOF` is significantly ahead of the default time-series detector on both the multivariate and the univariate series of TSB-AD, at a similar cost and without a GPU. "Competitive with the published detectors" remains true and is not a performance reason to add the detector to PyOD, which already has stronger detectors for this benchmark.
+**Verdict for the library goal (revised after Section 7.6).** The evidence does not support adding the tabular detector to PyOD on performance grounds: on the full ADBench suite it is a mid-table detector, significantly behind IForest, not ahead of AutoEncoder and about 40 times slower than it, and a network with no training scores at least as well. The time-series detector has one supported strength, anomalies that break temporal structure, where training is what makes its default score work. On the two real benchmarks training adds nothing, and the known weak spots remain (sustained level shifts, large raw-space deviations that a windowed KNN already finds). The earlier verdict, "the highest mean among the deep models on the tabular sweep", described the 16-dataset subset and is withdrawn. The code in this repo is structured to drop into `pyod/models/jepa.py` and `pyod/models/ts_jepa.py` (Section 6). PyOD's inclusion policy requires an accepted issue first and, for a new method, a two-year maintenance commitment. Section 7.9 adds to the verdict for the time-series detector: on TSB-AD it is competitive with the published detectors at its defaults, which is a reason to include it that the earlier benchmarks did not give, and the evidence that JEPA training is what makes it work stays weak. Section 7.10 confirms the comparison of versions on series that were not used to find it, and takes back the reading of `cfjepa` with the `embed` score as the best configuration. Sections 7.11 to 7.13 widen the family to 27 versions and the evaluation to nine measures without changing this verdict: several versions are ahead of the default on TSB-AD, each on particular kinds of series, and on univariate series no version beats a Mahalanobis distance of raw patches. Section 7.14 takes back part of what Section 7.9 added: run with the same protocol, PyOD's own `TimeSeriesOD` wrapper with `KNN`, `AutoEncoder` or `LOF` is significantly ahead of the default time-series detector on both the multivariate and the univariate series of TSB-AD, at a similar cost and without a GPU. "Competitive with the published detectors" remains true and is not a performance reason to add the detector to PyOD, which already has stronger detectors for this benchmark. Sections 7.15 and 7.16 change the second half of that for one setting: scored on whole windows (`score='window'`, version 0.6.0) the detector is ahead of PyOD's leading windowed detectors on the univariate series of TSB-AD and level with them on the multivariate ones, in tests fixed in advance. They do not change the first concern of this verdict: the same score on raw windows, without a network, is not separated from it, so the benchmark still does not show that the JEPA network is what makes the detector work.
 
 ---
 
@@ -2712,6 +2713,249 @@ Highest per measure: VUS-PR no network: raw patches, `embed`; VUS-ROC `LSTMAD`; 
 
 <!-- UNIT:END -->
 
+<!-- WIN:BEGIN -->
+
+### 7.16 Scores of whole windows on all of TSB-AD (version 0.6.0)
+
+*Added 2026-11-29.* Section 7.15, which is exploratory, traced the loss on ECG and UCR series to the unit that is scored. This section adds a score of whole windows to `TSJEPAOD` and tests it on all 1070 series with the comparisons fixed first.
+
+**Setup.** The plan is `results/tsb_window_plan.md` (commit 14c7fef); the script that computes the tests was committed (75a6dc1) before any result was read. Version 0.6.0 adds two values of `score`. `'window'` is the Mahalanobis distance of the embeddings of all tokens of a window, concatenated, to those of the windows of the training series; a timestamp gets the mean over the windows that cover it. `'multiscale'` is the mean of `embed` and `window` after standardising each. The fit of the network and the default `score='pred'` are unchanged. Four runs of every list: the defaults trained (A) and untrained (A0), and `patch_len=50`, which is two tokens of 50 timestamps, trained (B) and untrained (B0). Three candidates: **W** = `window` of run A, **MS** = `multiscale` of run A, **P50** = `embed` of run B, which needs no new code. The 26 tests: each candidate against the default detector, against PyOD's `TimeSeriesOD` with `KNN` and with `AutoEncoder` (the two leading detectors of Section 7.14) and against its untrained run, and W against a Gaussian on raw windows of 100 timestamps without a network; on the 200 multivariate and the 870 univariate series, Holm over the 26. The candidates were chosen after Section 7.15, which had computed W and P50 on a sample of 326 of these series; `multiscale` had not been computed on any of them. The plan therefore also reports every comparison on the 744 series outside that sample. The first start of the runs was stopped after about twenty minutes because every run used all processors of the shared machine, and was started again with four threads per run; the 183 series scored by then were kept.
+
+**What ran.** All 20 runs of a list are complete: 4,280 fits, no failed series, no non-finite score. `pred` and `embed` of run A are the stored scores of Sections 7.9 and 7.10 (no series differs in VUS-PR), and W is the exploratory score of Section 7.15 on its sample (largest difference 0.003).
+
+**Findings.**
+
+1. **All three candidates are ahead of the default score on both sets** (6 tests of 6). On the multivariate series W has VUS-PR 0.472, MS 0.461 and P50 0.446 against 0.352; on the univariate series 0.459, 0.478 and 0.452 against 0.267. On the univariate series the gain is as large on the 653 series outside the sample (+0.18 to +0.20). On the multivariate series most of it comes from the ECG recordings, which were all in the sample: W gains 0.352 on the 49 ECG recordings and 0.044 on the 151 other series, and on the 91 multivariate series outside the sample the gain of the three candidates is +0.02 to +0.03 and not significant on its own.
+2. **Against PyOD's two leading detectors: ahead on the univariate series, level on the multivariate ones.** On the univariate series all three are ahead of `TimeSeriesOD` with `KNN` (+0.047 to +0.073) and with `AutoEncoder` (+0.044 to +0.070), 6 tests of 6, and the 653 series outside the sample give the same. On the multivariate series W is ahead of `AutoEncoder` (+0.032) and not separated from `KNN` (+0.020); MS is separated from neither (+0.008 and +0.021); P50 is not separated from `AutoEncoder` and is behind `KNN`, with the same mean and fewer series won (67 against 133). By mean VUS-PR, W and MS are above all 12 PyOD detectors that scored every multivariate series, and all three are above all 13 on the univariate series.
+3. **The network is not what does it.** W is not separated from the same Gaussian on raw windows of 100 timestamps, which has no network: 0.472 against 0.465 on the multivariate and 0.459 against 0.471 on the univariate series. On the 653 univariate series outside the sample the raw windows are ahead (0.027, p < 0.001 uncorrected). On the univariate series the Gaussian on raw patches of 10 timestamps of Section 7.9 still has the highest mean of all rows (0.508), through the YAHOO series.
+4. **Training adds a little.** For W it adds 0.028 on the univariate series (ahead) and 0.008 on the multivariate ones (not separated). For MS it adds 0.011 and 0.006 (both ahead). For P50 it adds nothing (-0.002 and +0.002). On the 91 multivariate series outside the sample training adds nothing to any of the three.
+5. **`multiscale` does not keep the point anomalies.** On the 259 YAHOO series `embed` has 0.601, `window` 0.279 and `multiscale` 0.332: the mean of the two standardised scores loses most of what `embed` has there. Its higher univariate mean than W comes from the 346 other series (0.642 against 0.586) and that small gain on YAHOO; on the ECG and UCR series it is below W (0.542 against 0.579, 0.383 against 0.450). The idea behind it, to have the strengths of both units, is not supported.
+6. **A longer patch gets most of the gain with no new code.** `TSJEPAOD(patch_len=50, score='embed')` has 0.446 and 0.452. With that patch the `window` score is the same as with the default patch (0.470 and 0.460; no test).
+7. **Other measures.** On the multivariate series W has the highest value of six of the nine measures among the rows compared (R-based-F1 shared with PyOD's `KNN`). On the univariate series MS has the highest VUS-ROC, AUC-PR, AUC-ROC, Standard-F1 and R-based-F1. PyOD's `LSTMAD` keeps the highest Event-based-F1 and Affiliation-F on both sets, and `SpectralResidual` the highest PA-F1.
+8. **Expectations.** Of the 18 the plan wrote down from Section 7.15, 16 held. Not held: P50 was expected ahead of `KNN` in the mean on the multivariate series and is behind, and W was expected ahead of the raw windows on the multivariate series and is not separated from them.
+9. **Cost.** Run A, with the Gaussian of the windows and a third scoring pass, took 0.61 hours to fit and 0.34 to score the multivariate series, against 0.58 and 0.28 for the stored default run, and 1.31 and 0.49 against 1.29 and 0.46 on the univariate series, with a peak of 0.6 GB of GPU memory.
+
+**What this means.** For a user of the class: with `score='window'` the detector is far stronger on this benchmark than with the default `pred`, ahead of PyOD's leading windowed detectors on univariate series and level with them on multivariate ones, at about the cost of the default. It is blunt on point anomalies (YAHOO: 0.28 against 0.60 for `embed`), and `multiscale` does not repair that. For the question of this report: the gain comes from scoring a longer unit, and a Gaussian on raw windows without any network is not separated from it; training adds 0.01 to 0.03. The default was not changed, as the plan says. The limits: one seed, the default version only, the candidates were chosen after exploration on these series (326 of them with the same scores), the small benchmarks of Section 7.2 were not run with the new scores, and the rule that combines the two scores in `multiscale` was fixed without trying another.
+
+#### What ran. Hours: the sum over the series of a set; ten runs shared four GPUs, and the first 183 series ran while the processors were oversubscribed, so the times are an upper bound.
+
+| run | M: scored | M: failed | M: non-finite scores | M: hours to fit / to score | M: peak GPU memory (GB) | U: scored | U: failed | U: non-finite scores | U: hours to fit / to score | U: peak GPU memory (GB) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A: defaults, trained | 200 of 200 | 0 | 0 | 0.61 / 0.34 | 0.6 | 870 of 870 | 0 | 0 | 1.31 / 0.49 | 0.4 |
+| A0: defaults, untrained | 200 of 200 | 0 | 0 | 0.04 / 0.30 | 0.5 | 870 of 870 | 0 | 0 | 0.07 / 0.40 | 0.3 |
+| B: `patch_len=50`, trained | 200 of 200 | 0 | 0 | 0.19 / 0.18 | 0.5 | 870 of 870 | 0 | 0 | 0.40 / 0.19 | 0.1 |
+| B0: `patch_len=50`, untrained | 200 of 200 | 0 | 0 | 0.02 / 0.12 | 0.4 | 870 of 870 | 0 | 0 | 0.02 / 0.13 | 0.0 |
+| stored default run (Sections 7.9 and 7.10), two scores |  |  |  | 0.58 / 0.28 |  |  |  |  | 1.29 / 0.46 |  |
+
+#### Checks: scores that should be equal to stored ones
+
+| check | set | series | largest difference in VUS-PR | series that differ by more than 0.001 |
+|---|---|---|---|---|
+| `pred` of run A against the stored run | multivariate | 200 | 0.0000 | 0 |
+| `embed` of run A against the stored run | multivariate | 200 | 0.0000 | 0 |
+| `window` of run A against the exploratory score of Section 7.15 | multivariate | 109 | 0.0032 | 4 |
+| `pred` of run A against the stored run | univariate | 870 | 0.0000 | 0 |
+| `embed` of run A against the stored run | univariate | 870 | 0.0000 | 0 |
+| `window` of run A against the exploratory score of Section 7.15 | univariate | 217 | 0.0000 | 0 |
+
+#### The 26 tests of the plan: VUS-PR, paired by series, two-sided Wilcoxon signed-rank, Holm over the 26; CI: bootstrap over series. Expected: what Section 7.15 led to expect, as written in the plan. Last column: the same difference on the series that were not in the sample of Section 7.15 (number of series; won / lost; p not corrected), marked where its sign is not that of the test.
+
+|  | family | A | B | set | series | VUS-PR A / B | A − B [95 % CI] | A / B better | p | p (Holm) | reading | expected | on the 744 series outside the sample |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | a | W: `window` | the default detector (`pred`) | multivariate | 200 | 0.472 / 0.352 | +0.120 [+0.087, +0.154] | 142 / 58 | <0.001 | <0.001 | A ahead | ahead | +0.028 (91; 55 / 36; p 0.326) |
+| 2 | a | W: `window` | the default detector (`pred`) | univariate | 870 | 0.459 / 0.267 | +0.192 [+0.166, +0.217] | 622 / 241 | <0.001 | <0.001 | A ahead | ahead | +0.181 (653; 472 / 177; p <0.001) |
+| 3 | a | MS: `multiscale` | the default detector (`pred`) | multivariate | 200 | 0.461 / 0.352 | +0.109 [+0.077, +0.141] | 141 / 59 | <0.001 | <0.001 | A ahead | ahead | +0.020 (91; 54 / 37; p 0.369) |
+| 4 | a | MS: `multiscale` | the default detector (`pred`) | univariate | 870 | 0.478 / 0.267 | +0.211 [+0.186, +0.235] | 652 / 210 | <0.001 | <0.001 | A ahead | ahead | +0.201 (653; 495 / 153; p <0.001) |
+| 5 | a | P50: `embed`, `patch_len=50` | the default detector (`pred`) | multivariate | 200 | 0.446 / 0.352 | +0.094 [+0.068, +0.120] | 143 / 57 | <0.001 | <0.001 | A ahead | ahead | +0.028 (91; 57 / 34; p 0.064) |
+| 6 | a | P50: `embed`, `patch_len=50` | the default detector (`pred`) | univariate | 870 | 0.452 / 0.267 | +0.185 [+0.163, +0.207] | 641 / 223 | <0.001 | <0.001 | A ahead | ahead | +0.179 (653; 493 / 157; p <0.001) |
+| 7 | b | W: `window` | PyOD `TimeSeriesOD` + `KNN` | multivariate | 200 | 0.472 / 0.452 | +0.020 [-0.015, +0.055] | 94 / 106 | 0.558 | 1.000 | not separated | ahead in the mean | +0.005 (91; 38 / 53; p 0.707) |
+| 8 | b | W: `window` | PyOD `TimeSeriesOD` + `KNN` | univariate | 870 | 0.459 / 0.404 | +0.054 [+0.038, +0.071] | 441 / 427 | <0.001 | <0.001 | A ahead | ahead in the mean | +0.058 (653; 339 / 313; p <0.001) |
+| 9 | b | MS: `multiscale` | PyOD `TimeSeriesOD` + `KNN` | multivariate | 200 | 0.461 / 0.452 | +0.008 [-0.025, +0.042] | 84 / 116 | 0.512 | 1.000 | not separated |  | -0.003 (91; 36 / 55; p 0.610) **other sign** |
+| 10 | b | MS: `multiscale` | PyOD `TimeSeriesOD` + `KNN` | univariate | 870 | 0.478 / 0.404 | +0.073 [+0.056, +0.092] | 468 / 400 | <0.001 | <0.001 | A ahead |  | +0.078 (653; 359 / 293; p <0.001) |
+| 11 | b | P50: `embed`, `patch_len=50` | PyOD `TimeSeriesOD` + `KNN` | multivariate | 200 | 0.446 / 0.452 | -0.007 [-0.038, +0.025] | 67 / 133 | <0.001 | 0.002 | A behind | ahead in the mean | +0.005 (91; 37 / 54; p 0.692) **other sign** |
+| 12 | b | P50: `embed`, `patch_len=50` | PyOD `TimeSeriesOD` + `KNN` | univariate | 870 | 0.452 / 0.404 | +0.047 [+0.029, +0.067] | 457 / 411 | <0.001 | <0.001 | A ahead | ahead in the mean | +0.056 (653; 357 / 295; p <0.001) |
+| 13 | c | W: `window` | PyOD `TimeSeriesOD` + `AutoEncoder` | multivariate | 200 | 0.472 / 0.440 | +0.032 [+0.013, +0.052] | 118 / 82 | <0.001 | 0.006 | A ahead | ahead in the mean | +0.025 (91; 51 / 40; p 0.146) |
+| 14 | c | W: `window` | PyOD `TimeSeriesOD` + `AutoEncoder` | univariate | 870 | 0.459 / 0.408 | +0.051 [+0.033, +0.068] | 475 / 394 | <0.001 | <0.001 | A ahead | ahead in the mean | +0.051 (653; 355 / 298; p <0.001) |
+| 15 | c | MS: `multiscale` | PyOD `TimeSeriesOD` + `AutoEncoder` | multivariate | 200 | 0.461 / 0.440 | +0.021 [+0.003, +0.037] | 115 / 85 | 0.009 | 0.083 | not separated |  | +0.017 (91; 51 / 40; p 0.159) |
+| 16 | c | MS: `multiscale` | PyOD `TimeSeriesOD` + `AutoEncoder` | univariate | 870 | 0.478 / 0.408 | +0.070 [+0.053, +0.086] | 528 / 341 | <0.001 | <0.001 | A ahead |  | +0.071 (653; 399 / 254; p <0.001) |
+| 17 | c | P50: `embed`, `patch_len=50` | PyOD `TimeSeriesOD` + `AutoEncoder` | multivariate | 200 | 0.446 / 0.440 | +0.006 [-0.006, +0.018] | 97 / 103 | 0.720 | 1.000 | not separated | level | +0.025 (91; 54 / 37; p 0.014) |
+| 18 | c | P50: `embed`, `patch_len=50` | PyOD `TimeSeriesOD` + `AutoEncoder` | univariate | 870 | 0.452 / 0.408 | +0.044 [+0.029, +0.059] | 493 / 376 | <0.001 | <0.001 | A ahead | ahead in the mean | +0.048 (653; 379 / 274; p <0.001) |
+| 19 | d | W: `window` | the same score, untrained | multivariate | 200 | 0.472 / 0.464 | +0.008 [+0.003, +0.013] | 107 / 84 | 0.013 | 0.105 | not separated | level | -0.003 (91; 37 / 51; p 0.184) **other sign** |
+| 20 | d | W: `window` | the same score, untrained | univariate | 870 | 0.459 / 0.431 | +0.028 [+0.021, +0.035] | 467 / 331 | <0.001 | <0.001 | A ahead | ahead | +0.024 (653; 338 / 262; p <0.001) |
+| 21 | d | MS: `multiscale` | the same score, untrained | multivariate | 200 | 0.461 / 0.455 | +0.006 [+0.002, +0.009] | 112 / 78 | 0.002 | 0.017 | A ahead |  | -0.003 (91; 40 / 48; p 0.454) **other sign** |
+| 22 | d | MS: `multiscale` | the same score, untrained | univariate | 870 | 0.478 / 0.466 | +0.011 [+0.005, +0.018] | 413 / 372 | <0.001 | <0.001 | A ahead |  | +0.006 (653; 301 / 287; p 0.015) |
+| 23 | d | P50: `embed`, `patch_len=50` | the same score, untrained | multivariate | 200 | 0.446 / 0.443 | +0.002 [-0.001, +0.005] | 108 / 88 | 0.172 | 0.858 | not separated |  | +0.000 (91; 49 / 41; p 0.095) |
+| 24 | d | P50: `embed`, `patch_len=50` | the same score, untrained | univariate | 870 | 0.452 / 0.454 | -0.002 [-0.007, +0.002] | 393 / 383 | 0.922 | 1.000 | not separated |  | -0.003 (653; 290 / 292; p 0.417) |
+| 25 | e | W: `window` | Gaussian on raw windows of 100 timestamps | multivariate | 200 | 0.472 / 0.465 | +0.007 [-0.030, +0.043] | 115 / 83 | 0.107 | 0.645 | not separated | ahead | -0.023 (91; 48 / 41; p 0.852) **other sign** |
+| 26 | e | W: `window` | Gaussian on raw windows of 100 timestamps | univariate | 870 | 0.459 / 0.471 | -0.012 [-0.035, +0.010] | 379 / 439 | 0.031 | 0.219 | not separated | not ahead | -0.027 (653; 266 / 349; p <0.001) |
+
+#### Tally of the readings per family
+
+| family | A ahead | A behind | not separated |
+|---|---|---|---|
+| a: against the default detector (`pred`) | 6 | 0 | 0 |
+| b: against PyOD `TimeSeriesOD` + `KNN` | 3 | 1 | 2 |
+| c: against PyOD `TimeSeriesOD` + `AutoEncoder` | 4 | 0 | 2 |
+| d: against the same score, untrained | 3 | 0 | 3 |
+| e: against Gaussian on raw windows of 100 timestamps | 0 | 0 | 2 |
+
+#### Mean VUS-PR per list and on the two pooled sets
+
+| score | M-Eva | M-Tuning | U-Eva | U-Tuning | U-Rest | all multivariate (200) | all univariate (870) |
+|---|---|---|---|---|---|---|---|
+| A: defaults, trained, `pred` | 0.351 | 0.363 | 0.378 | 0.337 | 0.177 | 0.352 | 0.267 |
+| A: defaults, trained, `embed` | 0.353 | 0.373 | 0.461 | 0.449 | 0.432 | 0.355 | 0.445 |
+| A: defaults, trained, `combined` | 0.352 | 0.368 | 0.455 | 0.443 | 0.401 | 0.354 | 0.425 |
+| A: defaults, trained, `window` | 0.465 | 0.537 | 0.585 | 0.535 | 0.357 | 0.472 | 0.459 |
+| A: defaults, trained, `multiscale` | 0.453 | 0.529 | 0.597 | 0.558 | 0.381 | 0.461 | 0.478 |
+| A0: defaults, untrained, `pred` | 0.347 | 0.353 | 0.346 | 0.304 | 0.146 | 0.347 | 0.235 |
+| A0: defaults, untrained, `embed` | 0.352 | 0.375 | 0.467 | 0.459 | 0.435 | 0.355 | 0.449 |
+| A0: defaults, untrained, `combined` | 0.351 | 0.368 | 0.458 | 0.447 | 0.403 | 0.353 | 0.427 |
+| A0: defaults, untrained, `window` | 0.458 | 0.523 | 0.553 | 0.503 | 0.333 | 0.464 | 0.431 |
+| A0: defaults, untrained, `multiscale` | 0.448 | 0.520 | 0.582 | 0.542 | 0.373 | 0.455 | 0.466 |
+| B: `patch_len=50`, trained, `pred` | 0.429 | 0.477 | 0.443 | 0.385 | 0.146 | 0.434 | 0.278 |
+| B: `patch_len=50`, trained, `embed` | 0.438 | 0.516 | 0.560 | 0.516 | 0.365 | 0.446 | 0.452 |
+| B: `patch_len=50`, trained, `combined` | 0.436 | 0.508 | 0.548 | 0.506 | 0.361 | 0.444 | 0.444 |
+| B: `patch_len=50`, trained, `window` | 0.462 | 0.541 | 0.595 | 0.546 | 0.352 | 0.470 | 0.460 |
+| B: `patch_len=50`, trained, `multiscale` | 0.458 | 0.534 | 0.594 | 0.547 | 0.384 | 0.466 | 0.478 |
+| B0: `patch_len=50`, untrained, `pred` | 0.409 | 0.453 | 0.392 | 0.309 | 0.112 | 0.413 | 0.235 |
+| B0: `patch_len=50`, untrained, `embed` | 0.435 | 0.517 | 0.559 | 0.515 | 0.370 | 0.443 | 0.454 |
+| B0: `patch_len=50`, untrained, `combined` | 0.428 | 0.510 | 0.545 | 0.499 | 0.365 | 0.437 | 0.445 |
+| B0: `patch_len=50`, untrained, `window` | 0.459 | 0.549 | 0.590 | 0.551 | 0.350 | 0.468 | 0.457 |
+| B0: `patch_len=50`, untrained, `multiscale` | 0.455 | 0.537 | 0.589 | 0.544 | 0.389 | 0.463 | 0.478 |
+| default detector, `pred` (stored) | 0.351 | 0.363 | 0.378 | 0.337 | 0.177 | 0.352 | 0.267 |
+| default detector, `embed` (stored) | 0.353 | 0.373 | 0.461 | 0.449 | 0.432 | 0.355 | 0.445 |
+| PyOD `TimeSeriesOD` + `KNN` | 0.445 | 0.515 | 0.541 | 0.489 | 0.294 | 0.452 | 0.404 |
+| PyOD `TimeSeriesOD` + `AutoEncoder` | 0.430 | 0.532 | 0.512 | 0.478 | 0.324 | 0.440 | 0.408 |
+| no network: raw patches of 10, Gaussian (Section 7.9) | 0.345 | 0.374 | 0.465 | 0.458 | 0.545 | 0.348 | 0.508 |
+| no network: raw windows of 100, Gaussian (Section 7.15) | 0.458 | 0.532 | 0.545 | 0.512 | 0.412 | 0.465 | 0.471 |
+
+#### Mean VUS-PR by kind of series, multivariate series (ECG: SVDB, MITDB, LTDB)
+
+| score | ECG (49) | other (151) | all (200) |
+|---|---|---|---|
+| A: defaults, trained, `pred` | 0.156 | 0.416 | 0.352 |
+| A: defaults, trained, `embed` | 0.165 | 0.416 | 0.355 |
+| A: defaults, trained, `combined` | 0.162 | 0.416 | 0.354 |
+| A: defaults, trained, `window` | 0.508 | 0.460 | 0.472 |
+| A: defaults, trained, `multiscale` | 0.479 | 0.455 | 0.461 |
+| A0: defaults, untrained, `pred` | 0.142 | 0.414 | 0.347 |
+| A0: defaults, untrained, `embed` | 0.167 | 0.416 | 0.355 |
+| A0: defaults, untrained, `combined` | 0.159 | 0.416 | 0.353 |
+| A0: defaults, untrained, `window` | 0.471 | 0.462 | 0.464 |
+| A0: defaults, untrained, `multiscale` | 0.450 | 0.457 | 0.455 |
+| B: `patch_len=50`, trained, `pred` | 0.358 | 0.459 | 0.434 |
+| B: `patch_len=50`, trained, `embed` | 0.398 | 0.461 | 0.446 |
+| B: `patch_len=50`, trained, `combined` | 0.391 | 0.461 | 0.444 |
+| B: `patch_len=50`, trained, `window` | 0.524 | 0.452 | 0.470 |
+| B: `patch_len=50`, trained, `multiscale` | 0.488 | 0.459 | 0.466 |
+| B0: `patch_len=50`, untrained, `pred` | 0.282 | 0.456 | 0.413 |
+| B0: `patch_len=50`, untrained, `embed` | 0.391 | 0.460 | 0.443 |
+| B0: `patch_len=50`, untrained, `combined` | 0.367 | 0.459 | 0.437 |
+| B0: `patch_len=50`, untrained, `window` | 0.516 | 0.452 | 0.468 |
+| B0: `patch_len=50`, untrained, `multiscale` | 0.478 | 0.458 | 0.463 |
+| default detector, `pred` (stored) | 0.156 | 0.416 | 0.352 |
+| default detector, `embed` (stored) | 0.165 | 0.416 | 0.355 |
+| PyOD `TimeSeriesOD` + `KNN` | 0.497 | 0.438 | 0.452 |
+| PyOD `TimeSeriesOD` + `AutoEncoder` | 0.444 | 0.439 | 0.440 |
+| no network: raw patches of 10, Gaussian (Section 7.9) | 0.151 | 0.412 | 0.348 |
+| no network: raw windows of 100, Gaussian (Section 7.15) | 0.444 | 0.472 | 0.465 |
+
+#### Mean VUS-PR by kind of series, univariate series (ECG: SVDB, MITDB, LTDB)
+
+| score | ECG (37) | UCR (228) | YAHOO (259) | other (346) | all (870) |
+|---|---|---|---|---|---|
+| A: defaults, trained, `pred` | 0.168 | 0.036 | 0.215 | 0.468 | 0.267 |
+| A: defaults, trained, `embed` | 0.150 | 0.088 | 0.601 | 0.595 | 0.445 |
+| A: defaults, trained, `combined` | 0.159 | 0.068 | 0.552 | 0.594 | 0.425 |
+| A: defaults, trained, `window` | 0.579 | 0.450 | 0.279 | 0.586 | 0.459 |
+| A: defaults, trained, `multiscale` | 0.542 | 0.383 | 0.332 | 0.642 | 0.478 |
+| A0: defaults, untrained, `pred` | 0.158 | 0.028 | 0.203 | 0.404 | 0.235 |
+| A0: defaults, untrained, `embed` | 0.151 | 0.097 | 0.601 | 0.599 | 0.449 |
+| A0: defaults, untrained, `combined` | 0.155 | 0.071 | 0.554 | 0.597 | 0.427 |
+| A0: defaults, untrained, `window` | 0.486 | 0.414 | 0.287 | 0.543 | 0.431 |
+| A0: defaults, untrained, `multiscale` | 0.457 | 0.351 | 0.350 | 0.630 | 0.466 |
+| B: `patch_len=50`, trained, `pred` | 0.366 | 0.086 | 0.145 | 0.495 | 0.278 |
+| B: `patch_len=50`, trained, `embed` | 0.421 | 0.304 | 0.364 | 0.618 | 0.452 |
+| B: `patch_len=50`, trained, `combined` | 0.401 | 0.284 | 0.364 | 0.614 | 0.444 |
+| B: `patch_len=50`, trained, `window` | 0.590 | 0.426 | 0.271 | 0.610 | 0.460 |
+| B: `patch_len=50`, trained, `multiscale` | 0.575 | 0.371 | 0.364 | 0.622 | 0.478 |
+| B0: `patch_len=50`, untrained, `pred` | 0.306 | 0.063 | 0.130 | 0.420 | 0.235 |
+| B0: `patch_len=50`, untrained, `embed` | 0.407 | 0.303 | 0.377 | 0.616 | 0.454 |
+| B0: `patch_len=50`, untrained, `combined` | 0.373 | 0.281 | 0.377 | 0.611 | 0.445 |
+| B0: `patch_len=50`, untrained, `window` | 0.577 | 0.418 | 0.279 | 0.604 | 0.457 |
+| B0: `patch_len=50`, untrained, `multiscale` | 0.563 | 0.366 | 0.377 | 0.619 | 0.478 |
+| default detector, `pred` (stored) | 0.168 | 0.036 | 0.215 | 0.468 | 0.267 |
+| default detector, `embed` (stored) | 0.150 | 0.088 | 0.601 | 0.595 | 0.445 |
+| PyOD `TimeSeriesOD` + `KNN` | 0.554 | 0.414 | 0.158 | 0.566 | 0.404 |
+| PyOD `TimeSeriesOD` + `AutoEncoder` | 0.493 | 0.283 | 0.298 | 0.564 | 0.408 |
+| no network: raw patches of 10, Gaussian (Section 7.9) | 0.128 | 0.125 | 0.812 | 0.574 | 0.508 |
+| no network: raw windows of 100, Gaussian (Section 7.15) | 0.295 | 0.300 | 0.502 | 0.580 | 0.471 |
+
+#### Not a test: `multiscale` against its two parts, run A. Mean difference in VUS-PR, in brackets the series won / lost.
+
+| set | `multiscale` minus | all | ECG | UCR | YAHOO | other |
+|---|---|---|---|---|---|---|
+| multivariate | `window` | -0.011 (87 / 94) | -0.029 (18 / 31) |  |  | -0.006 (69 / 63) |
+| multivariate | `embed` | +0.106 (140 / 60) | +0.314 (48 / 1) |  |  | +0.038 (92 / 59) |
+| univariate | `window` | +0.019 (451 / 342) | -0.037 (10 / 27) | -0.067 (47 / 167) | +0.053 (174 / 61) | +0.056 (220 / 87) |
+| univariate | `embed` | +0.033 (458 / 377) | +0.392 (34 / 3) | +0.295 (215 / 13) | -0.269 (17 / 220) | +0.047 (192 / 141) |
+
+#### All nine measures, multivariate series (200), sorted by VUS-PR: the three candidates, four rows of earlier sections and the PyOD detectors of Section 7.14 that scored every series. Among those 12 PyOD detectors and itself: W number 1, MS number 1, P50 number 2 of 13.
+
+| detector | VUS-PR | VUS-ROC | AUC-PR | AUC-ROC | Standard-F1 | PA-F1 | Event-based-F1 | R-based-F1 | Affiliation-F |
+|---|---|---|---|---|---|---|---|---|---|
+| **W: `window`** | 0.472 | 0.792 | 0.445 | 0.778 | 0.492 | 0.574 | 0.518 | 0.470 | 0.838 |
+| no network: raw windows of 100, Gaussian (Section 7.15) | 0.465 | 0.778 | 0.429 | 0.756 | 0.475 | 0.598 | 0.518 | 0.450 | 0.841 |
+| **MS: `multiscale`** | 0.461 | 0.791 | 0.431 | 0.774 | 0.479 | 0.585 | 0.518 | 0.453 | 0.837 |
+| PyOD `TimeSeriesOD` + `KNN` | 0.452 | 0.769 | 0.418 | 0.747 | 0.470 | 0.577 | 0.515 | 0.470 | 0.848 |
+| **P50: `embed`, `patch_len=50`** | 0.446 | 0.771 | 0.416 | 0.748 | 0.463 | 0.592 | 0.531 | 0.431 | 0.834 |
+| PyOD `TimeSeriesOD` + `AutoEncoder` | 0.440 | 0.764 | 0.400 | 0.745 | 0.460 | 0.553 | 0.494 | 0.409 | 0.833 |
+| PyOD `TimeSeriesOD` + `LOF` | 0.423 | 0.774 | 0.384 | 0.755 | 0.440 | 0.569 | 0.498 | 0.409 | 0.839 |
+| PyOD `TimeSeriesOD` + `COPOD` | 0.413 | 0.762 | 0.381 | 0.741 | 0.436 | 0.596 | 0.497 | 0.420 | 0.825 |
+| PyOD `TimeSeriesOD` + `PCA` | 0.408 | 0.725 | 0.376 | 0.703 | 0.430 | 0.537 | 0.475 | 0.424 | 0.825 |
+| PyOD `TimeSeriesOD` + `ECOD` | 0.406 | 0.766 | 0.376 | 0.744 | 0.430 | 0.616 | 0.503 | 0.403 | 0.830 |
+| PyOD `TimeSeriesOD` + `HBOS` | 0.361 | 0.734 | 0.328 | 0.711 | 0.381 | 0.555 | 0.460 | 0.381 | 0.812 |
+| default detector, `embed` (stored) | 0.355 | 0.733 | 0.329 | 0.704 | 0.381 | 0.619 | 0.526 | 0.348 | 0.829 |
+| PyOD `TimeSeriesOD` + `IForest` | 0.353 | 0.715 | 0.323 | 0.687 | 0.373 | 0.550 | 0.453 | 0.376 | 0.805 |
+| default detector, `pred` (stored) | 0.352 | 0.740 | 0.326 | 0.713 | 0.378 | 0.616 | 0.520 | 0.341 | 0.828 |
+| no network: raw patches of 10, Gaussian (Section 7.9) | 0.348 | 0.732 | 0.312 | 0.697 | 0.368 | 0.626 | 0.507 | 0.304 | 0.818 |
+| PyOD `LSTMAD` | 0.329 | 0.740 | 0.295 | 0.685 | 0.359 | 0.673 | 0.582 | 0.341 | 0.858 |
+| PyOD `AnomalyTransformer` | 0.254 | 0.704 | 0.210 | 0.630 | 0.270 | 0.643 | 0.452 | 0.176 | 0.810 |
+| PyOD `SpectralResidual` | 0.237 | 0.709 | 0.229 | 0.667 | 0.285 | 0.906 | 0.508 | 0.264 | 0.813 |
+| PyOD `SAND` | 0.226 | 0.655 | 0.174 | 0.605 | 0.244 | 0.448 | 0.304 | 0.196 | 0.775 |
+
+Highest per measure: VUS-PR W: `window`; VUS-ROC W: `window`; AUC-PR W: `window`; AUC-ROC W: `window`; Standard-F1 W: `window`; PA-F1 PyOD `SpectralResidual`; Event-based-F1 PyOD `LSTMAD`; R-based-F1 W: `window`; Affiliation-F PyOD `LSTMAD`.
+
+#### All nine measures, univariate series (870), sorted by VUS-PR: the three candidates, four rows of earlier sections and the PyOD detectors of Section 7.14 that scored every series. Among those 13 PyOD detectors and itself: W number 1, MS number 1, P50 number 1 of 14.
+
+| detector | VUS-PR | VUS-ROC | AUC-PR | AUC-ROC | Standard-F1 | PA-F1 | Event-based-F1 | R-based-F1 | Affiliation-F |
+|---|---|---|---|---|---|---|---|---|---|
+| no network: raw patches of 10, Gaussian (Section 7.9) | 0.508 | 0.841 | 0.446 | 0.802 | 0.486 | 0.703 | 0.611 | 0.504 | 0.908 |
+| **MS: `multiscale`** | 0.478 | 0.866 | 0.453 | 0.853 | 0.487 | 0.615 | 0.555 | 0.515 | 0.879 |
+| no network: raw windows of 100, Gaussian (Section 7.15) | 0.471 | 0.844 | 0.417 | 0.824 | 0.463 | 0.523 | 0.471 | 0.483 | 0.886 |
+| **W: `window`** | 0.459 | 0.856 | 0.429 | 0.845 | 0.467 | 0.554 | 0.504 | 0.490 | 0.876 |
+| **P50: `embed`, `patch_len=50`** | 0.452 | 0.853 | 0.404 | 0.835 | 0.444 | 0.570 | 0.511 | 0.489 | 0.879 |
+| default detector, `embed` (stored) | 0.445 | 0.838 | 0.417 | 0.808 | 0.449 | 0.653 | 0.566 | 0.481 | 0.886 |
+| PyOD `TimeSeriesOD` + `AutoEncoder` | 0.408 | 0.839 | 0.278 | 0.818 | 0.343 | 0.435 | 0.386 | 0.328 | 0.876 |
+| PyOD `TimeSeriesOD` + `KNN` | 0.404 | 0.846 | 0.315 | 0.828 | 0.374 | 0.456 | 0.415 | 0.356 | 0.882 |
+| PyOD `LSTMAD` | 0.389 | 0.847 | 0.426 | 0.795 | 0.476 | 0.847 | 0.737 | 0.483 | 0.927 |
+| PyOD `TimeSeriesOD` + `LOF` | 0.372 | 0.834 | 0.280 | 0.818 | 0.345 | 0.443 | 0.388 | 0.324 | 0.867 |
+| PyOD `SpectralResidual` | 0.366 | 0.836 | 0.398 | 0.784 | 0.452 | 0.871 | 0.703 | 0.480 | 0.898 |
+| default detector, `pred` (stored) | 0.267 | 0.791 | 0.255 | 0.746 | 0.295 | 0.493 | 0.395 | 0.341 | 0.821 |
+| PyOD `TimeSeriesOD` + `PCA` | 0.245 | 0.694 | 0.205 | 0.662 | 0.244 | 0.303 | 0.266 | 0.234 | 0.801 |
+| PyOD `KShape` | 0.224 | 0.741 | 0.115 | 0.688 | 0.167 | 0.271 | 0.204 | 0.153 | 0.804 |
+| PyOD `TimeSeriesOD` + `COPOD` | 0.222 | 0.679 | 0.182 | 0.648 | 0.216 | 0.287 | 0.249 | 0.221 | 0.782 |
+| PyOD `TimeSeriesOD` + `IForest` | 0.217 | 0.715 | 0.174 | 0.687 | 0.212 | 0.283 | 0.239 | 0.205 | 0.791 |
+| PyOD `TimeSeriesOD` + `ECOD` | 0.208 | 0.664 | 0.174 | 0.633 | 0.211 | 0.288 | 0.240 | 0.206 | 0.776 |
+| PyOD `TimeSeriesOD` + `HBOS` | 0.199 | 0.676 | 0.159 | 0.644 | 0.196 | 0.256 | 0.215 | 0.185 | 0.776 |
+| PyOD `SAND` | 0.189 | 0.691 | 0.097 | 0.631 | 0.146 | 0.257 | 0.182 | 0.139 | 0.785 |
+| PyOD `AnomalyTransformer` | 0.168 | 0.739 | 0.141 | 0.639 | 0.198 | 0.561 | 0.377 | 0.191 | 0.806 |
+
+Highest per measure: VUS-PR no network: raw patches of 10, Gaussian (Section 7.9); VUS-ROC MS: `multiscale`; AUC-PR MS: `multiscale`; AUC-ROC MS: `multiscale`; Standard-F1 MS: `multiscale`; PA-F1 PyOD `SpectralResidual`; Event-based-F1 PyOD `LSTMAD`; R-based-F1 MS: `multiscale`; Affiliation-F PyOD `LSTMAD`.
+
+<!-- WIN:END -->
+
 ---
 
 ## 8. Limitations and next steps
@@ -2728,6 +2972,7 @@ Highest per measure: VUS-PR no network: raw patches, `embed`; VUS-ROC `LSTMAD`; 
 * **The ten versions of Section 7.11 are further from their papers than the earlier ones.** Several papers fix fewer constants, and the image, speech and EEG recipes needed counterparts for a series (Section 4.10); `variational` is mostly ours. They exist in the prototype only. One seed on TSB-AD, three for `straight`; all five lists had been used for the sixteen earlier versions, so none is a held-out list in the sense of Section 7.10, although nothing about the ten was chosen on them. The reading of `straight` on GHL rests on one series.
 * **`scjepa` (Section 7.13) is the paper's objective inside this detector, not the paper's method.** Its two consecutive windows became the two halves of one window, its sizes and budget are much smaller, and its scores are ours. One seed.
 * **The comparison with PyOD's own detectors (Section 7.14) is class defaults against class defaults, with one seed.** Nothing was tuned on either side, and three detectors of the wrapper (`OCSVM`, `MCD`, `CBLOF`) were left out for their cost. `MatrixProfile` did not finish 50 series in four hours and returns non-finite scores on many multivariate series. Why PyOD's classes are so far above TSB-AD's published numbers for the same algorithms was not separated into its possible causes (the training prefix, the windows of 50 timestamps, the standardised input). The JEPA scores are those of the earlier GPU runs; the PyOD detectors ran on CPU threads, `AnomalyTransformer` on a GPU.
+* **Section 7.16 tested choices that Section 7.15 had made on the same series.** For 326 of the 1070 series the tested scores had been seen before the plan; the comparisons on the 744 other series are reported next to every test and agree on the univariate series, while the 91 multivariate series among them (none an ECG recording) do not show the multivariate gain on their own. One seed, the default version only, and the new scores were not run on the small benchmarks of Section 7.2. The default `score` was not changed.
 * **Section 7.15 is exploratory.** Its comparisons were chosen after results were seen, the part inside the detector is a stratified sample of 326 series with one seed, its estimates for the whole sets rest on 60 series per kind, and every series of TSB-AD has now been looked at. Whether a score of whole windows or a longer patch should become a default needs a run with the comparisons fixed first.
 * **The five F measures of Section 7.12 use the labels for the threshold**, as TSB-AD reports them, so they bound what a detector could reach. TSB-AD publishes per-series numbers for VUS-PR only; `jepa_od.metrics` was compared with TSB-AD's code on series of up to 40,000 timestamps.
 * **Not evaluated**: MPS throughput, very long windows (>1 000 steps), streaming updates. GPU throughput was measured on one H100 (Section 7.9): at the class defaults the GPU is slower than 8 CPU threads.

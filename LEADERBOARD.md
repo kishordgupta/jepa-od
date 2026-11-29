@@ -220,7 +220,7 @@ Mean over the 870 series, trained versions unless a row says otherwise, sorted b
 
 ## PyOD's own time-series detectors on the same series
 
-The time-series classes of PyOD 3.6.9 at their class defaults, run by `benchmarks/bench_tsb_pyod.py` with the protocol of the JEPA rows (fit on the training prefix, score the whole series, one seed). `TimeSeriesOD` + X is PyOD's wrapper that runs a tabular detector on sliding windows. A detector that did not score every series within four hours per series has no row. Tests and caveats: `REPORT.md` Section 7.14.
+The time-series classes of PyOD 3.6.9 at their class defaults, run by `benchmarks/bench_tsb_pyod.py` with the protocol of the JEPA rows (fit on the training prefix, score the whole series, one seed). `TimeSeriesOD` + X is PyOD's wrapper that runs a tabular detector on sliding windows. A detector that did not score every series within four hours per series has no row. Tests and caveats: `REPORT.md` Section 7.14. The rows with `score='window'`, `score='multiscale'` and `patch_len=50` are the scores of whole windows of version 0.6.0 (tests: Section 7.16).
 
 ### TSB-AD-M, all 200 series
 
@@ -228,23 +228,27 @@ Mean over the 200 series, sorted by VUS-PR; the highest value of a column is bol
 
 | detector | place | VUS-PR | VUS-ROC | AUC-PR | AUC-ROC | Standard-F1 | PA-F1 | Event-based-F1 | R-based-F1 | Affiliation-F |
 |---|---|---|---|---|---|---|---|---|---|---|
-| PyOD `TimeSeriesOD` + `KNN` | 1 | **0.452** | 0.769 | **0.418** | 0.747 | **0.470** | 0.577 | 0.515 | **0.470** | 0.848 |
-| PyOD `TimeSeriesOD` + `AutoEncoder` | 2 | 0.440 | 0.764 | 0.400 | 0.745 | 0.460 | 0.553 | 0.494 | 0.409 | 0.833 |
-| PyOD `TimeSeriesOD` + `LOF` | 3 | 0.423 | **0.774** | 0.384 | **0.755** | 0.440 | 0.569 | 0.498 | 0.409 | 0.839 |
-| PyOD `TimeSeriesOD` + `COPOD` | 4 | 0.413 | 0.762 | 0.381 | 0.741 | 0.436 | 0.596 | 0.497 | 0.420 | 0.825 |
-| PyOD `TimeSeriesOD` + `PCA` | 5 | 0.408 | 0.725 | 0.376 | 0.703 | 0.430 | 0.537 | 0.475 | 0.424 | 0.825 |
-| PyOD `TimeSeriesOD` + `ECOD` | 6 | 0.406 | 0.766 | 0.376 | 0.744 | 0.430 | 0.616 | 0.503 | 0.403 | 0.830 |
-| `lewm`, `pred` | 7 | 0.392 | 0.761 | 0.362 | 0.734 | 0.414 | 0.632 | 0.554 | 0.359 | 0.838 |
-| `vicreg`, `pred` | 8 | 0.363 | 0.748 | 0.338 | 0.721 | 0.388 | 0.619 | 0.534 | 0.350 | 0.831 |
-| PyOD `TimeSeriesOD` + `HBOS` | 9 | 0.361 | 0.734 | 0.328 | 0.711 | 0.381 | 0.555 | 0.460 | 0.381 | 0.812 |
-| `lejepa`, `embed` | 10 | 0.355 | 0.733 | 0.329 | 0.704 | 0.381 | 0.619 | 0.526 | 0.348 | 0.829 |
-| PyOD `TimeSeriesOD` + `IForest` | 11 | 0.353 | 0.715 | 0.323 | 0.687 | 0.373 | 0.550 | 0.453 | 0.376 | 0.805 |
-| **`lejepa`, `pred` (default)** | 12 | 0.352 | 0.740 | 0.326 | 0.713 | 0.378 | 0.616 | 0.520 | 0.341 | 0.828 |
-| no network (raw patches), `embed` | 13 | 0.348 | 0.732 | 0.312 | 0.697 | 0.368 | 0.626 | 0.507 | 0.304 | 0.818 |
-| PyOD `LSTMAD` | 14 | 0.329 | 0.740 | 0.295 | 0.685 | 0.359 | 0.673 | **0.582** | 0.341 | **0.858** |
-| PyOD `AnomalyTransformer` | 15 | 0.254 | 0.704 | 0.210 | 0.630 | 0.270 | 0.643 | 0.452 | 0.176 | 0.810 |
-| PyOD `SpectralResidual` | 16 | 0.237 | 0.709 | 0.229 | 0.667 | 0.285 | **0.906** | 0.508 | 0.264 | 0.813 |
-| PyOD `SAND` | 17 | 0.226 | 0.655 | 0.174 | 0.605 | 0.244 | 0.448 | 0.304 | 0.196 | 0.775 |
+| **`lejepa`, `score='window'` (0.6.0)** | 1 | **0.472** | **0.792** | **0.445** | **0.778** | **0.492** | 0.574 | 0.518 | **0.470** | 0.838 |
+| no network (raw windows of 100 timestamps, Gaussian) | 2 | 0.465 | 0.778 | 0.429 | 0.756 | 0.475 | 0.598 | 0.518 | 0.450 | 0.841 |
+| **`lejepa`, `score='multiscale'` (0.6.0)** | 3 | 0.461 | 0.791 | 0.431 | 0.774 | 0.479 | 0.585 | 0.518 | 0.453 | 0.837 |
+| PyOD `TimeSeriesOD` + `KNN` | 4 | 0.452 | 0.769 | 0.418 | 0.747 | 0.470 | 0.577 | 0.515 | 0.470 | 0.848 |
+| **`lejepa`, `patch_len=50`, `embed`** | 5 | 0.446 | 0.771 | 0.416 | 0.748 | 0.463 | 0.592 | 0.531 | 0.431 | 0.834 |
+| PyOD `TimeSeriesOD` + `AutoEncoder` | 6 | 0.440 | 0.764 | 0.400 | 0.745 | 0.460 | 0.553 | 0.494 | 0.409 | 0.833 |
+| PyOD `TimeSeriesOD` + `LOF` | 7 | 0.423 | 0.774 | 0.384 | 0.755 | 0.440 | 0.569 | 0.498 | 0.409 | 0.839 |
+| PyOD `TimeSeriesOD` + `COPOD` | 8 | 0.413 | 0.762 | 0.381 | 0.741 | 0.436 | 0.596 | 0.497 | 0.420 | 0.825 |
+| PyOD `TimeSeriesOD` + `PCA` | 9 | 0.408 | 0.725 | 0.376 | 0.703 | 0.430 | 0.537 | 0.475 | 0.424 | 0.825 |
+| PyOD `TimeSeriesOD` + `ECOD` | 10 | 0.406 | 0.766 | 0.376 | 0.744 | 0.430 | 0.616 | 0.503 | 0.403 | 0.830 |
+| `lewm`, `pred` | 11 | 0.392 | 0.761 | 0.362 | 0.734 | 0.414 | 0.632 | 0.554 | 0.359 | 0.838 |
+| `vicreg`, `pred` | 12 | 0.363 | 0.748 | 0.338 | 0.721 | 0.388 | 0.619 | 0.534 | 0.350 | 0.831 |
+| PyOD `TimeSeriesOD` + `HBOS` | 13 | 0.361 | 0.734 | 0.328 | 0.711 | 0.381 | 0.555 | 0.460 | 0.381 | 0.812 |
+| `lejepa`, `embed` | 14 | 0.355 | 0.733 | 0.329 | 0.704 | 0.381 | 0.619 | 0.526 | 0.348 | 0.829 |
+| PyOD `TimeSeriesOD` + `IForest` | 15 | 0.353 | 0.715 | 0.323 | 0.687 | 0.373 | 0.550 | 0.453 | 0.376 | 0.805 |
+| **`lejepa`, `pred` (default)** | 16 | 0.352 | 0.740 | 0.326 | 0.713 | 0.378 | 0.616 | 0.520 | 0.341 | 0.828 |
+| no network (raw patches), `embed` | 17 | 0.348 | 0.732 | 0.312 | 0.697 | 0.368 | 0.626 | 0.507 | 0.304 | 0.818 |
+| PyOD `LSTMAD` | 18 | 0.329 | 0.740 | 0.295 | 0.685 | 0.359 | 0.673 | **0.582** | 0.341 | **0.858** |
+| PyOD `AnomalyTransformer` | 19 | 0.254 | 0.704 | 0.210 | 0.630 | 0.270 | 0.643 | 0.452 | 0.176 | 0.810 |
+| PyOD `SpectralResidual` | 20 | 0.237 | 0.709 | 0.229 | 0.667 | 0.285 | **0.906** | 0.508 | 0.264 | 0.813 |
+| PyOD `SAND` | 21 | 0.226 | 0.655 | 0.174 | 0.605 | 0.244 | 0.448 | 0.304 | 0.196 | 0.775 |
 
 ### TSB-AD-U, all 870 series
 
@@ -252,24 +256,28 @@ Mean over the 870 series, sorted by VUS-PR; the highest value of a column is bol
 
 | detector | place | VUS-PR | VUS-ROC | AUC-PR | AUC-ROC | Standard-F1 | PA-F1 | Event-based-F1 | R-based-F1 | Affiliation-F |
 |---|---|---|---|---|---|---|---|---|---|---|
-| no network (raw patches), `embed` | 1 | **0.508** | 0.841 | **0.446** | 0.802 | **0.486** | 0.703 | 0.611 | **0.504** | 0.908 |
-| `lejepa`, `embed` | 2 | 0.445 | 0.838 | 0.417 | 0.808 | 0.449 | 0.653 | 0.566 | 0.481 | 0.886 |
-| PyOD `TimeSeriesOD` + `AutoEncoder` | 3 | 0.408 | 0.839 | 0.278 | 0.818 | 0.343 | 0.435 | 0.386 | 0.328 | 0.876 |
-| PyOD `TimeSeriesOD` + `KNN` | 4 | 0.404 | 0.846 | 0.315 | **0.828** | 0.374 | 0.456 | 0.415 | 0.356 | 0.882 |
-| PyOD `LSTMAD` | 5 | 0.389 | **0.847** | 0.426 | 0.795 | 0.476 | 0.847 | **0.737** | 0.483 | **0.927** |
-| PyOD `TimeSeriesOD` + `LOF` | 6 | 0.372 | 0.834 | 0.280 | 0.818 | 0.345 | 0.443 | 0.388 | 0.324 | 0.867 |
-| PyOD `SpectralResidual` | 7 | 0.366 | 0.836 | 0.398 | 0.784 | 0.452 | **0.871** | 0.703 | 0.480 | 0.898 |
-| `vicreg`, `pred` | 8 | 0.322 | 0.817 | 0.311 | 0.777 | 0.349 | 0.551 | 0.461 | 0.387 | 0.846 |
-| `lewm`, `pred` | 9 | 0.296 | 0.818 | 0.272 | 0.772 | 0.320 | 0.557 | 0.464 | 0.347 | 0.844 |
-| **`lejepa`, `pred` (default)** | 10 | 0.267 | 0.791 | 0.255 | 0.746 | 0.295 | 0.493 | 0.395 | 0.341 | 0.821 |
-| PyOD `TimeSeriesOD` + `PCA` | 11 | 0.245 | 0.694 | 0.205 | 0.662 | 0.244 | 0.303 | 0.266 | 0.234 | 0.801 |
-| PyOD `KShape` | 12 | 0.224 | 0.741 | 0.115 | 0.688 | 0.167 | 0.271 | 0.204 | 0.153 | 0.804 |
-| PyOD `TimeSeriesOD` + `COPOD` | 13 | 0.222 | 0.679 | 0.182 | 0.648 | 0.216 | 0.287 | 0.249 | 0.221 | 0.782 |
-| PyOD `TimeSeriesOD` + `IForest` | 14 | 0.217 | 0.715 | 0.174 | 0.687 | 0.212 | 0.283 | 0.239 | 0.205 | 0.791 |
-| PyOD `TimeSeriesOD` + `ECOD` | 15 | 0.208 | 0.664 | 0.174 | 0.633 | 0.211 | 0.288 | 0.240 | 0.206 | 0.776 |
-| PyOD `TimeSeriesOD` + `HBOS` | 16 | 0.199 | 0.676 | 0.159 | 0.644 | 0.196 | 0.256 | 0.215 | 0.185 | 0.776 |
-| PyOD `SAND` | 17 | 0.189 | 0.691 | 0.097 | 0.631 | 0.146 | 0.257 | 0.182 | 0.139 | 0.785 |
-| PyOD `AnomalyTransformer` | 18 | 0.168 | 0.739 | 0.141 | 0.639 | 0.198 | 0.561 | 0.377 | 0.191 | 0.806 |
+| no network (raw patches), `embed` | 1 | **0.508** | 0.841 | 0.446 | 0.802 | 0.486 | 0.703 | 0.611 | 0.504 | 0.908 |
+| **`lejepa`, `score='multiscale'` (0.6.0)** | 2 | 0.478 | **0.866** | **0.453** | **0.853** | **0.487** | 0.615 | 0.555 | **0.515** | 0.879 |
+| no network (raw windows of 100 timestamps, Gaussian) | 3 | 0.471 | 0.844 | 0.417 | 0.824 | 0.463 | 0.523 | 0.471 | 0.483 | 0.886 |
+| **`lejepa`, `score='window'` (0.6.0)** | 4 | 0.459 | 0.856 | 0.429 | 0.845 | 0.467 | 0.554 | 0.504 | 0.490 | 0.876 |
+| **`lejepa`, `patch_len=50`, `embed`** | 5 | 0.452 | 0.853 | 0.404 | 0.835 | 0.444 | 0.570 | 0.511 | 0.489 | 0.879 |
+| `lejepa`, `embed` | 6 | 0.445 | 0.838 | 0.417 | 0.808 | 0.449 | 0.653 | 0.566 | 0.481 | 0.886 |
+| PyOD `TimeSeriesOD` + `AutoEncoder` | 7 | 0.408 | 0.839 | 0.278 | 0.818 | 0.343 | 0.435 | 0.386 | 0.328 | 0.876 |
+| PyOD `TimeSeriesOD` + `KNN` | 8 | 0.404 | 0.846 | 0.315 | 0.828 | 0.374 | 0.456 | 0.415 | 0.356 | 0.882 |
+| PyOD `LSTMAD` | 9 | 0.389 | 0.847 | 0.426 | 0.795 | 0.476 | 0.847 | **0.737** | 0.483 | **0.927** |
+| PyOD `TimeSeriesOD` + `LOF` | 10 | 0.372 | 0.834 | 0.280 | 0.818 | 0.345 | 0.443 | 0.388 | 0.324 | 0.867 |
+| PyOD `SpectralResidual` | 11 | 0.366 | 0.836 | 0.398 | 0.784 | 0.452 | **0.871** | 0.703 | 0.480 | 0.898 |
+| `vicreg`, `pred` | 12 | 0.322 | 0.817 | 0.311 | 0.777 | 0.349 | 0.551 | 0.461 | 0.387 | 0.846 |
+| `lewm`, `pred` | 13 | 0.296 | 0.818 | 0.272 | 0.772 | 0.320 | 0.557 | 0.464 | 0.347 | 0.844 |
+| **`lejepa`, `pred` (default)** | 14 | 0.267 | 0.791 | 0.255 | 0.746 | 0.295 | 0.493 | 0.395 | 0.341 | 0.821 |
+| PyOD `TimeSeriesOD` + `PCA` | 15 | 0.245 | 0.694 | 0.205 | 0.662 | 0.244 | 0.303 | 0.266 | 0.234 | 0.801 |
+| PyOD `KShape` | 16 | 0.224 | 0.741 | 0.115 | 0.688 | 0.167 | 0.271 | 0.204 | 0.153 | 0.804 |
+| PyOD `TimeSeriesOD` + `COPOD` | 17 | 0.222 | 0.679 | 0.182 | 0.648 | 0.216 | 0.287 | 0.249 | 0.221 | 0.782 |
+| PyOD `TimeSeriesOD` + `IForest` | 18 | 0.217 | 0.715 | 0.174 | 0.687 | 0.212 | 0.283 | 0.239 | 0.205 | 0.791 |
+| PyOD `TimeSeriesOD` + `ECOD` | 19 | 0.208 | 0.664 | 0.174 | 0.633 | 0.211 | 0.288 | 0.240 | 0.206 | 0.776 |
+| PyOD `TimeSeriesOD` + `HBOS` | 20 | 0.199 | 0.676 | 0.159 | 0.644 | 0.196 | 0.256 | 0.215 | 0.185 | 0.776 |
+| PyOD `SAND` | 21 | 0.189 | 0.691 | 0.097 | 0.631 | 0.146 | 0.257 | 0.182 | 0.139 | 0.785 |
+| PyOD `AnomalyTransformer` | 22 | 0.168 | 0.739 | 0.141 | 0.639 | 0.198 | 0.561 | 0.377 | 0.191 | 0.806 |
 
 ## Place among the detectors TSB-AD published (evaluation lists, VUS-PR)
 

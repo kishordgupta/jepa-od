@@ -77,17 +77,17 @@ for run, tag in RUNS.items():
             columns=['file', 'fit_s', 'score_s', 'error', 'gpu_peak_mb', 'nonfinite'])
         failed = int(log.error.astype(object).fillna('').astype(str).ne('').sum())
         row[f'{s}: scored'] = f'{len(values(lists, tag, "window"))} of {size[s]}'
-        row[f'{s}: failed'] = failed
-        row[f'{s}: non-finite scores'] = int(pd.to_numeric(log.nonfinite, errors='coerce').fillna(0).gt(0).sum())
-        row[f'{s}: hours to fit / to score'] = f'{log.fit_s.sum() / 3600:.1f} / {log.score_s.sum() / 3600:.1f}'
+        row[f'{s}: failed'] = str(failed)
+        row[f'{s}: non-finite scores'] = str(int(pd.to_numeric(log.nonfinite, errors='coerce').fillna(0).gt(0).sum()))
+        row[f'{s}: hours to fit / to score'] = f'{log.fit_s.sum() / 3600:.2f} / {log.score_s.sum() / 3600:.2f}'
         row[f'{s}: peak GPU memory (GB)'] = f'{pd.to_numeric(log.gpu_peak_mb, errors="coerce").max() / 1024:.1f}'
     rows.append(row)
 stored = {s: pd.concat([table(lst, DEFAULT[0], 'runs') for lst in lists]) for s, lists in SETS.items()}
 rows.append({'run': 'stored default run (Sections 7.9 and 7.10), two scores',
-             **{f'{s}: hours to fit / to score': f'{stored[s].fit_s.sum() / 3600:.1f} / '
-                                                 f'{stored[s].score_s.sum() / 3600:.1f}' for s in SETS}})
-out.append('#### What ran. Hours: the sum over the series of a set; ten runs shared four GPUs, so the times are '
-           'longer than those of a run alone.\n\n' + md(pd.DataFrame(rows).set_index('run').fillna('')))
+             **{f'{s}: hours to fit / to score': f'{stored[s].fit_s.sum() / 3600:.2f} / '
+                                                 f'{stored[s].score_s.sum() / 3600:.2f}' for s in SETS}})
+out.append('#### What ran. Hours: the sum over the series of a set; ten runs shared four GPUs, and the first 183 '
+           'series ran while the processors were oversubscribed, so the times are an upper bound.\n\n' + md(pd.DataFrame(rows).set_index('run').astype(object).fillna('')))
 
 # 2. checks: the old scores again, and the exploratory score of the sample
 rows = []

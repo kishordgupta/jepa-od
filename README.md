@@ -431,8 +431,40 @@ the 14,980 runs gave a score; 52 were stopped after four hours for one series (5
   of a series says which unit fits it.
 * With whole windows and a Gaussian, the embeddings are better than the raw windows on the ECG and UCR
   series, and training adds 0.04 to 0.09 there. With nearest neighbours neither matters.
-* The classes and their defaults were not changed. A claim would need a run on all series with the
-  comparisons fixed first.
+* The classes and their defaults were not changed by this section. The run with the comparisons fixed
+  first is the next one.
+
+### Scores of whole windows (0.6.0) on all of TSB-AD
+
+`REPORT.md` section 7.16. `TSJEPAOD(score='window')` scores the embeddings of all tokens of a window at
+once; `score='multiscale'` is its standardised mean with `embed`. The default `score='pred'` is unchanged.
+Three candidates and 26 tests were fixed and pushed before the runs (`results/tsb_window_plan.md`); all
+1070 series, four runs of every list, no failed series.
+
+| mean VUS-PR | multivariate (200) | univariate (870) |
+|---|---|---|
+| `TSJEPAOD(score='window')` | 0.472 | 0.459 |
+| `TSJEPAOD(score='multiscale')` | 0.461 | 0.478 |
+| `TSJEPAOD(patch_len=50, score='embed')` | 0.446 | 0.452 |
+| `TSJEPAOD()`, the default (`pred`) | 0.352 | 0.267 |
+| PyOD `TimeSeriesOD` + `KNN` | 0.452 | 0.404 |
+| PyOD `TimeSeriesOD` + `AutoEncoder` | 0.440 | 0.408 |
+| no network: Gaussian on raw windows of 100 timestamps | 0.465 | 0.471 |
+| no network: Gaussian on raw patches of 10 timestamps | 0.348 | 0.508 |
+
+* All three candidates are ahead of the default score on both sets (6 tests of 6).
+* On the univariate series all three are ahead of PyOD's `KNN` and `AutoEncoder` (6 of 6). On the
+  multivariate series `window` is ahead of `AutoEncoder` and not separated from `KNN`; `multiscale` is
+  separated from neither; `patch_len=50` is behind `KNN` (same mean, fewer series won).
+* The network is not what does it. `window` is not separated from the same Gaussian on raw windows with
+  no network, and training adds 0.01 to 0.03.
+* `multiscale` does not keep the point anomalies it was meant to keep: on YAHOO it has 0.332, `embed`
+  0.601 and `window` 0.279.
+* The candidates were chosen after the exploratory section above, which had seen these scores on 326 of
+  the series. On the 653 univariate series outside that sample the results are the same; the 91
+  multivariate series outside it do not show the multivariate gain on their own, which comes mostly from
+  the ECG recordings.
+* The cost is that of the default run (a few percent more to fit, about a fifth more to score).
 
 ## Install
 
@@ -469,6 +501,10 @@ ts_scores = ts.decision_function(X_test)    # shape (n_timestamps,)
 # 'lewm', 'cfjepa', 'ststjepa', 'hepa', 'subjepa', 'straight', 'motionjepa', 'njepa', 'gmmjepa',
 # 'variational', 'phijepa', 'harjepa', 'scjepa'
 ts2 = TSJEPAOD(window_size=100, patch_len=10, variant='tsjepa').fit(X_train)
+
+# score whole windows instead of single patches (0.6.0): much stronger on anomalies of shape that are
+# longer than a patch (ECG, UCR), blunt on single abnormal points; 'multiscale' averages it with 'embed'
+ts3 = TSJEPAOD(score='window').fit(X_train)
 
 # the nine evaluation measures of the TSB-AD benchmark for a score vector
 from jepa_od.metrics import ts_metrics, acf_window
@@ -653,11 +689,20 @@ python -I benchmarks/eval_tsb.py --tsb <TSB-AD clone> --data <folder with TSB-AD
 python benchmarks/make_tsb_unit_tables.py            # tables and REPORT.md section 7.15
 ```
 
+The scores of whole windows of section 7.16 (20 runs of a list, about an hour on four shared GPUs):
+
+```bash
+QUEUE=window ROOT=<work folder> GPUS=0,1 JOBS=10 sh benchmarks/run_tsb.sh
+python -I benchmarks/eval_tsb.py --tsb <TSB-AD clone> --data <folder with TSB-AD-M/ and TSB-AD-U/> \
+    --results <work folder>/results/tsb --tags 'lejepa_*_win*' --jobs 48
+python benchmarks/make_tsb_window_tables.py          # the 26 tests, tables and REPORT.md section 7.16
+```
+
 Result tables for the committed runs are in `results/report_tables.md`, `results/tjepa_tables.md`,
 `results/extended_tables.md`, `results/ts_control_tables.md`, `results/ts_variant_tables.md`,
 `results/ts_versions_tables.md`, `results/tsb_tables.md`, `results/tsb_confirm_tables.md`,
 `results/tsb_more_tables.md`, `results/tsb_scjepa_tables.md`, `results/tsb_pyod_tables.md`,
-`results/tsb_unit_tables.md` and `LEADERBOARD.md`
+`results/tsb_unit_tables.md`, `results/tsb_window_tables.md` and `LEADERBOARD.md`
 (`benchmarks/make_tjepa_tables.py` builds `results/tjepa_tables.md`; the committed run was five parallel jobs with
 3 threads each, see the header of `bench_tjepa.py`). Runs are deterministic for a fixed seed and thread count; a different thread count
 changes single results (by up to 0.08 ROC-AUC between one and three threads) and leaves the means over datasets within 0.002.
@@ -681,7 +726,8 @@ showed on long series are listed in `integration/PYOD_PR_CHECKLIST.md` and are n
 that do not. Twelve of them are implemented in this repository (version 0.4.0, 16 versions in all) and,
 since 2026-11-22, in the PyOD branch, where `TSJEPA` returns the same scores as `TSJEPAOD` for all sixteen.
 Version 0.5.0 (2026-11-25) adds ten more versions and `jepa_od.metrics` to this repository only, and
-0.5.1 (2026-11-28) adds `scjepa`; the PyOD branch is unchanged and has none of them.
+0.5.1 (2026-11-28) adds `scjepa`, and 0.6.0 (2026-11-29) the scores `window` and `multiscale` of `TSJEPAOD`;
+the PyOD branch is unchanged and has none of them.
 The first comment on the PyOD issue describes four versions. A second one, posted on 2026-11-22, links the
 branch and names the three versions level with the default (`kerjepa`, `vicreg`, `lambdajepa`); its text is
 in `integration/PYOD_ISSUE_COMMENT2_DRAFT.md`. It does not mention the nine other versions in the branch.
@@ -689,8 +735,10 @@ in `integration/PYOD_ISSUE_COMMENT2_DRAFT.md`. It does not mention the nine othe
 The port was written before the extended benchmark. On the full ADBench suite the tabular detector is
 not better than detectors PyOD already has, and `REPORT.md` (verdict in section 1) no longer argues for
 adding it on performance grounds. For the time-series detector the direct comparison of section 7.14
-(2026-11-28) points the same way: on TSB-AD PyOD's own windowed `KNN`, `AutoEncoder` and `LOF` are ahead of
-it. Nothing about TSB-AD has been posted on the PyOD issue.
+(2026-11-28) points the same way at the default score: on TSB-AD PyOD's own windowed `KNN`, `AutoEncoder`
+and `LOF` are ahead of it. With `score='window'` of 0.6.0 it is ahead of them on univariate series and
+level on multivariate ones (section 7.16), and a Gaussian on raw windows without a network does as well.
+Nothing about TSB-AD has been posted on the PyOD issue.
 
 ## License
 

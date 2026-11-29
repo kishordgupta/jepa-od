@@ -30,6 +30,9 @@ REF = {'M': ('ref_PCA_slidingWindow1', "TSB-AD's PCA (window 1), re-run"),
        'U': ('ref_Sub_PCA', "TSB-AD's Sub-PCA, re-run")}
 SCORES = ('pred', 'embed', 'combined')
 # PyOD's own time-series detectors at their class defaults (benchmarks/bench_tsb_pyod.py, REPORT.md section 7.14)
+# the scores of whole windows of 0.6.0 (section 7.16) and the no-network score of section 7.15
+WINDOW = {'lejepa_trained_s42_semi_win': 'lejepa 0.6.0', 'lejepa_trained_s42_semi_win_p50': 'lejepa patch_len=50',
+          'nonet_L100': 'no network (raw windows)'}
 PYOD = ['TimeSeriesOD-KNN', 'TimeSeriesOD-AutoEncoder', 'TimeSeriesOD-LOF', 'TimeSeriesOD-COPOD', 'TimeSeriesOD-PCA',
         'TimeSeriesOD-ECOD', 'TimeSeriesOD-HBOS', 'TimeSeriesOD-IForest', 'LSTMAD', 'AnomalyTransformer',
         'MatrixProfile', 'SpectralResidual', 'KShape', 'SAND']
@@ -54,6 +57,8 @@ def describe(tag):
         return {'ref_PCA_slidingWindow1': REF['M'][1], 'ref_Sub_PCA': REF['U'][1]}.get(tag), '-'
     if tag.startswith('pyod_'):
         return ('PyOD ' + tag[5:], '-') if tag[5:] in PYOD else (None, None)
+    if tag in WINDOW:
+        return WINDOW[tag], '-'
     m = re.fullmatch(r'([a-z0-9]+)_(trained|e0)_s42_semi', tag)
     return (m.group(1), 'trained' if m.group(2) == 'trained' else 'untrained') if m else (None, None)
 
@@ -157,7 +162,8 @@ out += ["## PyOD's own time-series detectors on the same series", '',
         'the protocol of the JEPA rows (fit on the training prefix, score the whole series, one seed). '
         '`TimeSeriesOD` + X is PyOD\'s wrapper that runs a tabular detector on sliding windows. A detector that '
         'did not score every series within four hours per series has no row. Tests and caveats: `REPORT.md` '
-        'Section 7.14.', '']
+        "Section 7.14. The rows with `score='window'`, `score='multiscale'` and `patch_len=50` are the scores of "
+        'whole windows of version 0.6.0 (tests: Section 7.16).', '']
 for name, lists in SETS.items():
     n = sum(LISTS[l] for l in lists)
     rows, missing = [], []
@@ -168,7 +174,12 @@ for name, lists in SETS.items():
             missing.append(label.replace('PyOD ', ''))
         else:
             rows.append((label, r))
-    for label, key in (('**`lejepa`, `pred` (default)**', ('lejepa', 'trained', 'pred')),
+    for label, key in (("**`lejepa`, `score='window'` (0.6.0)**", ('lejepa 0.6.0', '-', 'window')),
+                       ("**`lejepa`, `score='multiscale'` (0.6.0)**", ('lejepa 0.6.0', '-', 'multiscale')),
+                       ('**`lejepa`, `patch_len=50`, `embed`**', ('lejepa patch_len=50', '-', 'embed')),
+                       ('no network (raw windows of 100 timestamps, Gaussian)',
+                        ('no network (raw windows)', '-', 'mah_mean')),
+                       ('**`lejepa`, `pred` (default)**', ('lejepa', 'trained', 'pred')),
                        ('`lewm`, `pred`', ('lewm', 'trained', 'pred')),
                        ('`vicreg`, `pred`', ('vicreg', 'trained', 'pred')),
                        ('`lejepa`, `embed`', ('lejepa', 'trained', 'embed')),

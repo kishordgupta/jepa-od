@@ -7,6 +7,9 @@ Gaussian on raw windows. 26 tests on the point-wise ROC-AUC of the synthetic ser
 Holm over the 26; the same comparisons on the seven NAB series without a test. Reads results/ts_window/*.csv and
 the stored runs of sections 7.2 and 7.6. Writes results/ts_window_tables.md and results/ts_window_tests.csv and
 refreshes REPORT.md between the TSWIN markers.
+
+The three tables after the run times were added once the results had been read; they are marked "not in the plan"
+(the last one, NAB per series, is descriptive).
 """
 import os, sys
 import numpy as np, pandas as pd
@@ -243,6 +246,43 @@ for grp in GROUPS:
     rows.append(row)
 out.append('#### Time per fit and per scored series, trained runs, two threads (the stored fits ran on another day, '
            'with other jobs beside them)\n\n' + md(pd.DataFrame(rows).set_index('group')))
+
+# ---- added after the results were read: not in the plan, no correction ----
+rows = []
+for grp in GROUPS:
+    for col, title in (('auc', 'ROC-AUC'), ('ap', 'AP')):
+        for c, (ctext, run, score, run0) in CANDIDATES.items():
+            a, b = ser(run, score, grp, col), ser(*DEFAULT, grp, col)
+            d = a - b
+            rows.append({'group': grp, 'measure': title, 'A': ctext, 'A / `pred`': f'{a.mean():.3f} / {b.mean():.3f}',
+                         'difference': f'{d.mean():+.3f}', 'better / worse': f'{int((d > 0).sum())} / {int((d < 0).sum())}',
+                         'p (uncorrected)': fmt_p(signed_rank(d))})
+out.append('#### Not in the plan: the candidates against `pred` in both measures (the ROC-AUC rows repeat the '
+           'comparisons above; average precision was not tested)\n\n' + md(pd.DataFrame(rows).set_index('group')))
+
+rows = []
+for grp in GROUPS:
+    for score in ('pred', 'embed', 'window', 'multiscale'):
+        for col, title in (('auc', 'ROC-AUC'), ('ap', 'AP')):
+            a, b = ser('ref', 'raw-patch', grp, col), ser('A', score, grp, col)
+            d = a - b
+            rows.append({'group': grp, 'score of the trained network': f'`{score}`', 'measure': title,
+                         'raw patches / network': f'{a.mean():.3f} / {b.mean():.3f}', 'difference': f'{d.mean():+.3f}',
+                         'better / worse': f'{int((d > 0).sum())} / {int((d < 0).sum())}',
+                         'p (uncorrected)': fmt_p(signed_rank(d))})
+out.append('#### Not in the plan: the Gaussian on raw patches (5 or 10 timestamps, no network) against the scores of '
+           'the trained default network\n\n' + md(pd.DataFrame(rows).set_index('group')))
+
+cols = [('A', 'pred', '`pred`'), ('A', 'embed', '`embed`'), ('A', 'window', '`window`'),
+        ('A', 'multiscale', '`multiscale`'), ('B', 'embed', '`embed`, two tokens'),
+        ('ref', 'raw-patch', 'raw patches'), ('ref', 'raw-window', 'raw windows'), ('ref', 'TSOD-KNN', 'PyOD `KNN`'),
+        ('ref', 'TSOD-AutoEncoder', 'PyOD `AutoEncoder`')]
+nab = pd.DataFrame({text: ser(source, name, 'NAB') for source, name, text in cols})
+nab.index = nab.index.str.replace('NAB-', '')
+nab.loc['mean'] = nab.mean()
+nab = nab.map(lambda x: f'{x:.3f}')
+nab.index.name = 'series'
+out.append(f'#### NAB per series: ROC-AUC, mean of {n_seed} seeds (trained)\n\n' + md(nab))
 
 text = '\n\n'.join(out) + '\n'
 open(os.path.join(R, 'ts_window_tables.md'), 'w').write(text)

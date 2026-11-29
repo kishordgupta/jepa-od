@@ -466,6 +466,37 @@ Three candidates and 26 tests were fixed and pushed before the runs (`results/ts
   the ECG recordings.
 * The cost is that of the default run (a few percent more to fit, about a fifth more to score).
 
+### The same scores on the small benchmarks: which score for which data
+
+`REPORT.md` section 7.17. The default `pred` was chosen on the synthetic series, SKAB and NAB, so the new
+scores were run there too: five seeds, 26 tests and a rule for reading them fixed and pushed before the
+runs (`results/ts_window_plan.md`).
+
+| mean point-wise ROC-AUC | synthetic (15) | SKAB (16) | NAB (7) |
+|---|---|---|---|
+| `TSJEPAOD()`, the default (`pred`) | 0.941 | 0.825 | 0.628 |
+| `TSJEPAOD(score='embed')` | 0.928 | 0.825 | 0.627 |
+| `TSJEPAOD(score='window')` | 0.823 | 0.874 | 0.614 |
+| `TSJEPAOD(score='multiscale')` | 0.913 | 0.850 | 0.685 |
+| two tokens a window, `score='embed'` | 0.872 | 0.809 | 0.666 |
+| PyOD `TimeSeriesOD` + `KNN` | 0.767 | 0.994 | 0.741 |
+| PyOD `TimeSeriesOD` + `AutoEncoder` | 0.771 | 0.652 | 0.776 |
+| no network: Gaussian on raw patches (5 or 10 timestamps) | 0.956 | 0.862 | 0.617 |
+| no network: Gaussian on raw windows (60 or 100) | 0.827 | 0.738 | 0.687 |
+
+* On the synthetic series `window` and `multiscale` are behind `pred`, most on point anomalies (`window`
+  0.742 against 0.954). On SKAB they are ahead. NAB has seven series and decides nothing; `window` is at
+  0.94 to 0.99 on two of them and below 0.5 on three.
+* By the rule fixed beforehand this speaks against making either the default. `score='pred'` stays.
+* Which score: no one is best everywhere. Anomalies shorter than a patch (points, spikes) go to `pred` or
+  `embed`; anomalies that last longer than a patch (a changed heartbeat, a regime change) go to `window`;
+  `multiscale` is never the worst of the three: between the two on the synthetic series, on SKAB and on
+  the multivariate TSB-AD series, above both on NAB and on the univariate TSB-AD series.
+* Against PyOD the picture of the default score is unchanged: ahead of windowed `KNN` and `AutoEncoder` on
+  the synthetic series, behind `KNN` on SKAB, behind both on NAB.
+* Outside the plan: a Gaussian on raw patches, without any network, is the best row on the synthetic
+  series and is above the default detector on all 16 SKAB files.
+
 ## Install
 
 ```bash
@@ -698,11 +729,19 @@ python -I benchmarks/eval_tsb.py --tsb <TSB-AD clone> --data <folder with TSB-AD
 python benchmarks/make_tsb_window_tables.py          # the 26 tests, tables and REPORT.md section 7.16
 ```
 
+The same scores on the small benchmarks (section 7.17; 13 minutes on a laptop):
+
+```bash
+sh benchmarks/run_ts_window.sh                       # four runs of the detector and the reference scores
+python benchmarks/make_ts_window_tables.py           # the 26 tests, tables and REPORT.md section 7.17
+python benchmarks/time_ts_window.py                  # what the window scores cost
+```
+
 Result tables for the committed runs are in `results/report_tables.md`, `results/tjepa_tables.md`,
 `results/extended_tables.md`, `results/ts_control_tables.md`, `results/ts_variant_tables.md`,
 `results/ts_versions_tables.md`, `results/tsb_tables.md`, `results/tsb_confirm_tables.md`,
 `results/tsb_more_tables.md`, `results/tsb_scjepa_tables.md`, `results/tsb_pyod_tables.md`,
-`results/tsb_unit_tables.md`, `results/tsb_window_tables.md` and `LEADERBOARD.md`
+`results/tsb_unit_tables.md`, `results/tsb_window_tables.md`, `results/ts_window_tables.md` and `LEADERBOARD.md`
 (`benchmarks/make_tjepa_tables.py` builds `results/tjepa_tables.md`; the committed run was five parallel jobs with
 3 threads each, see the header of `bench_tjepa.py`). Runs are deterministic for a fixed seed and thread count; a different thread count
 changes single results (by up to 0.08 ROC-AUC between one and three threads) and leaves the means over datasets within 0.002.
@@ -738,6 +777,8 @@ adding it on performance grounds. For the time-series detector the direct compar
 (2026-11-28) points the same way at the default score: on TSB-AD PyOD's own windowed `KNN`, `AutoEncoder`
 and `LOF` are ahead of it. With `score='window'` of 0.6.0 it is ahead of them on univariate series and
 level on multivariate ones (section 7.16), and a Gaussian on raw windows without a network does as well.
+On the small benchmarks the window scores lose on the synthetic series and win on SKAB (section 7.17), so
+the default score is still `pred`.
 Nothing about TSB-AD has been posted on the PyOD issue.
 
 ## License

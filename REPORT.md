@@ -1,7 +1,7 @@
 # JEPA-OD: Can Joint-Embedding Predictive Architectures Detect Outliers?
 
 *Research study, design and prototype for a PyOD-compatible JEPA outlier detector (tabular and time series).*
-*Date: 2026-11-20; updated 2026-11-21 with the T-JEPA family and an untrained control (Section 7.5), and with the full ADBench suite and the time-series control (Section 7.6), which revise the headline results, and with selectable JEPA versions for the time-series detector (Sections 4.8 and 7.7); updated 2026-11-22 with twelve further versions (Sections 4.9 and 7.8) and 2026-11-24 with the TSB-AD benchmark on a GPU (Section 7.9) and its confirmation on 540 further series (Section 7.10); updated 2026-11-25 with ten more versions (Sections 4.10 and 7.11) and all nine TSB-AD measures with a leaderboard (Section 7.12, `LEADERBOARD.md`); updated 2026-11-28 with SC-JEPA as a 27th version (Sections 4.11 and 7.13) and with PyOD's own time-series detectors on all of TSB-AD (Section 7.14), which revises the reading of Section 7.9; updated 2026-11-29 with the cause of the loss on ECG and UCR series (Section 7.15, exploratory) and with scores of whole windows, version 0.6.0, tested on all of TSB-AD (Section 7.16). Code: `jepa_od/`, benchmarks: `benchmarks/`, raw results: `results/`.*
+*Date: 2026-11-20; updated 2026-11-21 with the T-JEPA family and an untrained control (Section 7.5), and with the full ADBench suite and the time-series control (Section 7.6), which revise the headline results, and with selectable JEPA versions for the time-series detector (Sections 4.8 and 7.7); updated 2026-11-22 with twelve further versions (Sections 4.9 and 7.8) and 2026-11-24 with the TSB-AD benchmark on a GPU (Section 7.9) and its confirmation on 540 further series (Section 7.10); updated 2026-11-25 with ten more versions (Sections 4.10 and 7.11) and all nine TSB-AD measures with a leaderboard (Section 7.12, `LEADERBOARD.md`); updated 2026-11-28 with SC-JEPA as a 27th version (Sections 4.11 and 7.13) and with PyOD's own time-series detectors on all of TSB-AD (Section 7.14), which revises the reading of Section 7.9; updated 2026-11-29 with the cause of the loss on ECG and UCR series (Section 7.15, exploratory) and with scores of whole windows, version 0.6.0, tested on all of TSB-AD (Section 7.16) and on the small benchmarks (Section 7.17). Code: `jepa_od/`, benchmarks: `benchmarks/`, raw results: `results/`.*
 
 ---
 
@@ -27,8 +27,9 @@
 * **PyOD's own time-series detectors on TSB-AD (Section 7.14, added 2026-11-28).** Fourteen time-series detectors of PyOD 3.6.9 were run at their class defaults on all 1070 series with the protocol of the JEPA runs, with 28 tests fixed and pushed before the runs. The default JEPA detector is in the middle: on the 200 multivariate and on the 870 univariate series it is ahead of five PyOD detectors, behind five and not separated from four. PyOD's `TimeSeriesOD` wrapper with `KNN`, `AutoEncoder` or `LOF` is ahead on both sets (VUS-PR 0.452, 0.440 and 0.423 against 0.352 on the multivariate series; 0.404, 0.408 and 0.372 against 0.267 on the univariate ones). Most of the multivariate loss is on the 49 ECG recordings. These PyOD classes score far above the numbers TSB-AD publishes for the same algorithms, which TSB-AD runs without a training prefix, so the first place among the published multivariate numbers (Section 7.9) is not a first place among PyOD's detectors.
 * **Why it loses on ECG and UCR series (Section 7.15, added 2026-11-29, exploratory).** The classes score one patch of 10 timestamps at a time. Without any network a Gaussian on patches of 10 timestamps has VUS-PR 0.154 on the 49 multivariate ECG recordings, and 0.444 on whole windows of 100. From the same trained JEPA network, scoring whole windows in place of single tokens gives 0.508 in place of 0.165 there and 0.489 in place of 0.101 on a sample of UCR series, above PyOD's `KNN` on the same series. The existing setting `patch_len=50` recovers much of it. The price is paid on point anomalies (YAHOO: 0.651 on tokens, 0.315 on windows), and the period of a series says which unit fits. Nothing here was fixed in advance or tested, and the classes were not changed.
 * **Scores of whole windows, version 0.6.0 (Section 7.16, added 2026-11-29).** `TSJEPAOD(score='window')` scores a whole window of token embeddings at once and `score='multiscale'` averages it with `embed`; the default `pred` is unchanged. With 26 tests fixed and pushed before the runs, on all 1070 TSB-AD series: `window`, `multiscale` and `embed` with `patch_len=50` are all ahead of the default score on both sets (VUS-PR 0.472, 0.461 and 0.446 against 0.352 on the multivariate series; 0.459, 0.478 and 0.452 against 0.267 on the univariate ones). All three are ahead of PyOD's `TimeSeriesOD` with `KNN` and with `AutoEncoder` on the univariate series; on the multivariate series `window` is ahead of `AutoEncoder` and not separated from `KNN`. The network is not what does it: a Gaussian on raw windows of 100 timestamps, with no network, is not separated from `window` (0.465 and 0.471), and training adds 0.01 to 0.03. `multiscale` does not keep the point anomalies it was meant to keep (YAHOO: 0.332 against 0.601 for `embed`).
+* **The same scores on the small benchmarks (Section 7.17, added 2026-11-29).** With 26 tests and a rule for reading them fixed and pushed before the runs, five seeds: on the 15 synthetic series `window` and `multiscale` are behind the default score `pred` (ROC-AUC 0.823 and 0.913 against 0.941), on the 16 SKAB files they are ahead (0.874 and 0.850 against 0.825), and the 7 NAB series decide nothing (0.614 and 0.685 against 0.628). By the rule this speaks against making either the default, and `pred` stays. No score is best on every kind of data: short anomalies go to the scores of one patch, long ones to the score of a window. Outside the plan, a Gaussian on raw patches without any network has 0.956 on the synthetic series and 0.862 on SKAB, above the default detector on both.
 
-**Verdict for the library goal (revised after Section 7.6).** The evidence does not support adding the tabular detector to PyOD on performance grounds: on the full ADBench suite it is a mid-table detector, significantly behind IForest, not ahead of AutoEncoder and about 40 times slower than it, and a network with no training scores at least as well. The time-series detector has one supported strength, anomalies that break temporal structure, where training is what makes its default score work. On the two real benchmarks training adds nothing, and the known weak spots remain (sustained level shifts, large raw-space deviations that a windowed KNN already finds). The earlier verdict, "the highest mean among the deep models on the tabular sweep", described the 16-dataset subset and is withdrawn. The code in this repo is structured to drop into `pyod/models/jepa.py` and `pyod/models/ts_jepa.py` (Section 6). PyOD's inclusion policy requires an accepted issue first and, for a new method, a two-year maintenance commitment. Section 7.9 adds to the verdict for the time-series detector: on TSB-AD it is competitive with the published detectors at its defaults, which is a reason to include it that the earlier benchmarks did not give, and the evidence that JEPA training is what makes it work stays weak. Section 7.10 confirms the comparison of versions on series that were not used to find it, and takes back the reading of `cfjepa` with the `embed` score as the best configuration. Sections 7.11 to 7.13 widen the family to 27 versions and the evaluation to nine measures without changing this verdict: several versions are ahead of the default on TSB-AD, each on particular kinds of series, and on univariate series no version beats a Mahalanobis distance of raw patches. Section 7.14 takes back part of what Section 7.9 added: run with the same protocol, PyOD's own `TimeSeriesOD` wrapper with `KNN`, `AutoEncoder` or `LOF` is significantly ahead of the default time-series detector on both the multivariate and the univariate series of TSB-AD, at a similar cost and without a GPU. "Competitive with the published detectors" remains true and is not a performance reason to add the detector to PyOD, which already has stronger detectors for this benchmark. Sections 7.15 and 7.16 change the second half of that for one setting: scored on whole windows (`score='window'`, version 0.6.0) the detector is ahead of PyOD's leading windowed detectors on the univariate series of TSB-AD and level with them on the multivariate ones, in tests fixed in advance. They do not change the first concern of this verdict: the same score on raw windows, without a network, is not separated from it, so the benchmark still does not show that the JEPA network is what makes the detector work.
+**Verdict for the library goal (revised after Section 7.6).** The evidence does not support adding the tabular detector to PyOD on performance grounds: on the full ADBench suite it is a mid-table detector, significantly behind IForest, not ahead of AutoEncoder and about 40 times slower than it, and a network with no training scores at least as well. The time-series detector has one supported strength, anomalies that break temporal structure, where training is what makes its default score work. On the two real benchmarks training adds nothing, and the known weak spots remain (sustained level shifts, large raw-space deviations that a windowed KNN already finds). The earlier verdict, "the highest mean among the deep models on the tabular sweep", described the 16-dataset subset and is withdrawn. The code in this repo is structured to drop into `pyod/models/jepa.py` and `pyod/models/ts_jepa.py` (Section 6). PyOD's inclusion policy requires an accepted issue first and, for a new method, a two-year maintenance commitment. Section 7.9 adds to the verdict for the time-series detector: on TSB-AD it is competitive with the published detectors at its defaults, which is a reason to include it that the earlier benchmarks did not give, and the evidence that JEPA training is what makes it work stays weak. Section 7.10 confirms the comparison of versions on series that were not used to find it, and takes back the reading of `cfjepa` with the `embed` score as the best configuration. Sections 7.11 to 7.13 widen the family to 27 versions and the evaluation to nine measures without changing this verdict: several versions are ahead of the default on TSB-AD, each on particular kinds of series, and on univariate series no version beats a Mahalanobis distance of raw patches. Section 7.14 takes back part of what Section 7.9 added: run with the same protocol, PyOD's own `TimeSeriesOD` wrapper with `KNN`, `AutoEncoder` or `LOF` is significantly ahead of the default time-series detector on both the multivariate and the univariate series of TSB-AD, at a similar cost and without a GPU. "Competitive with the published detectors" remains true and is not a performance reason to add the detector to PyOD, which already has stronger detectors for this benchmark. Sections 7.15 and 7.16 change the second half of that for one setting: scored on whole windows (`score='window'`, version 0.6.0) the detector is ahead of PyOD's leading windowed detectors on the univariate series of TSB-AD and level with them on the multivariate ones, in tests fixed in advance. They do not change the first concern of this verdict: the same score on raw windows, without a network, is not separated from it, so the benchmark still does not show that the JEPA network is what makes the detector work. Section 7.17 adds the small benchmarks: the window scores lose to the default score on the synthetic series and win on SKAB, so the default stays `pred` and the window scores stay an option for data whose anomalies outlast a patch; and a Gaussian on raw patches, without a network, matches or passes the default detector on the synthetic series and on SKAB too.
 
 ---
 
@@ -347,6 +348,7 @@ Setup, datasets and full numbers: `benchmarks/bench_tabular.py`, `benchmarks/ben
 * **Masking.** `forecast` (causal) is slightly better than `block` on SKAB and synthetic (0.86 vs 0.83, 0.96 vs 0.95) but worse on NAB (0.59 vs 0.63); `block` stays the default for offline detection, `forecast` is the online option.
 * **Training budget.** The shipped defaults (10 epochs, <= 5 000 windows) match the 20-epoch run within 0.01 AUC on all three groups at about half the fit time (`results/budget_experiment.csv`).
 * **Read with Section 7.6.** A zero-epoch control with 5 seeds shows what training contributes: it is what makes `pred` work on the synthetic series (0.941 trained against 0.798 untrained), and it adds nothing measurable on SKAB or NAB. The parity with `LSTMAD` on SKAB is reached by an untrained network as well (0.831 and 0.859), and the untrained `embed` score already reaches 0.932 on the synthetic series.
+* **Read with Section 7.17 as well.** A control without any network, a Gaussian on raw patches of 5 or 10 timestamps, was first run on these series on 2026-11-29: ROC-AUC 0.956 on the synthetic series, 0.862 on SKAB and 0.617 on NAB, against 0.941, 0.825 and 0.628 for the trained `pred` score with five seeds.
 
 #### ROC-AUC per dataset group
 
@@ -2956,6 +2958,252 @@ Highest per measure: VUS-PR no network: raw patches of 10, Gaussian (Section 7.9
 
 <!-- WIN:END -->
 
+<!-- TSWIN:BEGIN -->
+
+### 7.17 Scores of whole windows on the small benchmarks (synthetic, SKAB, NAB)
+
+*Added 2026-11-29.* Section 7.16 tested the two scores of version 0.6.0 on TSB-AD only. The default score `pred` was chosen on the three small benchmarks of Section 7.2, so the question of a new default needs the new scores there as well.
+
+**Setup.** The plan is `results/ts_window_plan.md` (commit a23846d), pushed with the runner and the table script before any run. The 26 series and the protocols are those of Sections 7.2 and 7.6: 15 synthetic series (three kinds of anomaly, five seeds; window 60, patch 5), the 16 SKAB files (fit on the anomaly-free recording; window 60, patch 5) and the 7 NAB series (fit on the whole series and score it; window 100, patch 10); default version, block masking, five seeds, on the CPU. Run A is the detector with the patch of the benchmark, run B has two tokens a window (`patch_len` 30 or 50), A0 and B0 are the same without training; every run records `pred`, `embed`, `combined`, `window` and `multiscale`. The candidates are **W** (`window` of run A), **MS** (`multiscale` of run A) and **P2** (`embed` of run B). References on the same series: a Gaussian on raw sub-sequences without a network (the length of a patch, of half a window, of a window) and PyOD's `TimeSeriesOD` with `KNN` and with `AutoEncoder`. The 26 tests are on the point-wise ROC-AUC of the synthetic series and of SKAB, paired by series, with Holm's correction over the 26. NAB has seven series, with which a signed-rank test cannot give a p below 0.016; the plan therefore reports the same 13 comparisons there without a test. The plan also fixed how the outcome is read for the default score: against a candidate if it is behind `pred` in the test on the synthetic series or on SKAB; for it if it is ahead in at least one of the two, behind in none, and not below `pred` in the mean on NAB.
+
+**What ran.** All five runs are complete, 220 fits of the detector, every series in every run, 13 minutes on a laptop. `pred`, `embed` and `combined` of runs A and A0 are the stored results of Section 7.6 to the last digit (780 pairs of a series and a seed, largest difference 0), and PyOD's `KNN` is the stored result of Section 7.2 on the 29 pairs both have. The plan quotes the stored SKAB means as 0.83 and 0.82; both are 0.825.
+
+**Findings.**
+
+1. **On the synthetic series all three candidates are behind `pred`** (3 tests of 3). W has ROC-AUC 0.823 against 0.941 and is lower on all 15 series; MS has 0.913 (lower on 12); P2 has 0.872 (lower on 13). The loss is largest on point anomalies (W 0.742 against 0.954) and is there on the two other kinds as well (sub-sequences 0.900 against 0.977, three channels with both kinds 0.828 against 0.892). Average precision, which was not tested, falls further: 0.254, 0.446 and 0.333 against 0.560.
+2. **On SKAB W and MS are ahead of `pred`.** W has 0.874 against 0.825 and is higher on all 16 files; MS has 0.850 (higher on 14). P2 has 0.809 and is not separated. Average precision: 0.781 and 0.701 against 0.626.
+3. **NAB gives no direction.** The means are 0.614 (W), 0.685 (MS) and 0.666 (P2) against 0.628, and each candidate is better on two or three of the seven series. W is at 0.99 and 0.94 on two series where `pred` has 0.56 and 0.57 (`ec2_request_latency`, `nyc_taxi`) and below 0.5 on three (`ambient_temperature` 0.200, `machine_temperature` 0.401, `rogue_agent_key_hold` 0.336). The same Gaussian on raw windows has 0.620, 0.707 and 0.369 on those three, so on two of them the inversion comes with the embeddings. Why was not looked into.
+4. **By the rule of the plan the run speaks against both new scores as the default.** Each is behind `pred` in the planned test on the synthetic series. MS loses least there (−0.028) and gains on SKAB (+0.026) and in the mean on NAB (+0.056); the rule does not weigh sizes.
+5. **Against PyOD the new scores change nothing about who leads where.** On the synthetic series all three candidates are ahead of `KNN` (0.767) and `AutoEncoder` (0.771), 6 tests of 6, as `pred` is in the mean. On SKAB all three are behind `KNN` (0.994) and ahead of `AutoEncoder` (0.652). On NAB all three are below both (0.741 and 0.776).
+6. **Training adds 0.01 to 0.02 to W and nothing to the others.** W gains 0.011 on the synthetic series and 0.016 on SKAB, both after correction; MS and P2 are not separated from their untrained runs in either group, and on NAB the differences are within 0.006.
+7. **The network against raw windows: level on the synthetic series, ahead on SKAB.** W is not separated from the Gaussian on raw windows on the synthetic series (0.823 against 0.827). On SKAB it is ahead (0.874 against 0.738, 15 of 16 files), which the plan did not expect. On NAB it is lower in the mean (0.614 against 0.687).
+8. **A Gaussian on raw patches, with no network, is the best row on the synthetic series and is above the default detector on SKAB** (not in the plan, no correction). It has ROC-AUC 0.956 on the synthetic series, against 0.941 for `pred` (higher on 11 of 15, p = 0.048) and 0.928 for `embed` (higher on 14). On SKAB it has 0.862 against 0.825 for both scores, higher on all 16 files, and an average precision of 0.773 against 0.626; it is level with W there (0.862 against 0.874, higher on 5 of 16). On NAB it has 0.617 against 0.628. Section 7.6 compared the trained network with an untrained one; this control, without any network, had not been run on these series before.
+9. **Cost.** Fitted one after the other on the same machine, calibrating the windows adds 12 % to the fit for `window` and 18 % for `multiscale` (3.3 s against 3.6 s and 3.8 s on a synthetic series, 10.8 s against 12.0 s and 12.8 s on SKAB). Scoring with `window` takes as long as with `pred`; `multiscale` takes 1.6 times as long.
+
+**What this means.**
+
+* No score is the best on every kind of data. Next to Section 7.16: on TSB-AD, with long series and a measure of ranges, `window` and `multiscale` are far ahead of `pred` (VUS-PR 0.47 and 0.46 against 0.35 on the multivariate series, 0.46 and 0.48 against 0.27 on the univariate ones). Here they are behind on the synthetic series, ahead on SKAB and undecided on NAB. This follows the length of the anomaly against the length of what is scored, as Section 7.15 found: short anomalies (the synthetic points, YAHOO) go to the scores of one patch, long ones (ECG, UCR, the regime changes of SKAB) to the score of a window.
+* `score='pred'` stays the default. That was fixed before the run, and the outcome gives no reason to ask for a change: by the rule it speaks against `window` and against `multiscale`. A user who knows that the anomalies last longer than a patch should pass `score='window'`; `multiscale` is the middle choice: second of `pred`, `window` and `multiscale` on the synthetic series and on SKAB, and first in the mean on NAB.
+* Outside the rule, the sizes for `multiscale` are uneven: it costs 0.03 ROC-AUC on the synthetic series (0.11 in average precision) and gains 0.11 and 0.21 VUS-PR on the two TSB-AD sets. Whether that trade is worth a different default is a decision about which data the default is for, and this report does not take it.
+* Finding 8 widens what Sections 7.6 and 7.16 said about the network. Training is still what makes `pred` work on the synthetic series (0.941 trained, 0.798 untrained). But the best score of the trained default network is matched or passed by a Gaussian on raw sub-sequences on the synthetic series (raw patches), on SKAB (raw patches level with W) and on NAB (raw windows 0.687 against 0.685 for MS), as on TSB-AD.
+* Of the 22 expectations written in the plan 20 held. The two that did not: W was expected level with raw windows on SKAB and is ahead, and W was expected above `pred` in the mean on NAB and is below.
+
+Limits of this section: one JEPA version, block masking only; the small benchmarks are read by point-wise ROC-AUC, TSB-AD by VUS-PR, so the two sections do not use the same measure; NAB has seven series and decides nothing by itself; the inversions of `window` on three NAB series are not explained; Finding 8 and the average-precision columns are outside the plan.
+
+Coverage: 5 seeds; series per group: synthetic 15, SKAB 16, NAB 7; every run has every series.
+
+#### Mean point-wise ROC-AUC, trained / untrained, 5 seeds (the default detector is the first row; the references have no untrained run)
+
+| detector | score | synthetic (15) | SKAB (16) | NAB (7) |
+|---|---|---|---|---|
+| `TSJEPAOD`, default patch (12 or 10 tokens a window) | `pred` | 0.941 / 0.798 | 0.825 / 0.831 | 0.628 / 0.671 |
+| `TSJEPAOD`, default patch (12 or 10 tokens a window) | `embed` | 0.928 / 0.932 | 0.825 / 0.828 | 0.627 / 0.619 |
+| `TSJEPAOD`, default patch (12 or 10 tokens a window) | `combined` | 0.936 / 0.877 | 0.825 / 0.829 | 0.629 / 0.658 |
+| `TSJEPAOD`, default patch (12 or 10 tokens a window) | `window` | 0.823 / 0.812 | 0.874 / 0.858 | 0.614 / 0.618 |
+| `TSJEPAOD`, default patch (12 or 10 tokens a window) | `multiscale` | 0.913 / 0.910 | 0.850 / 0.847 | 0.685 / 0.678 |
+| `TSJEPAOD`, two tokens a window | `pred` | 0.860 / 0.755 | 0.819 / 0.841 | 0.682 / 0.728 |
+| `TSJEPAOD`, two tokens a window | `embed` | 0.872 / 0.873 | 0.809 / 0.811 | 0.666 / 0.660 |
+| `TSJEPAOD`, two tokens a window | `combined` | 0.870 / 0.864 | 0.810 / 0.816 | 0.681 / 0.712 |
+| `TSJEPAOD`, two tokens a window | `window` | 0.825 / 0.827 | 0.854 / 0.841 | 0.663 / 0.667 |
+| `TSJEPAOD`, two tokens a window | `multiscale` | 0.857 / 0.859 | 0.824 / 0.821 | 0.675 / 0.672 |
+| no network: Gaussian on raw patches (5 or 10 timestamps) |  | 0.956 | 0.862 | 0.617 |
+| no network: Gaussian on raw half windows (30 or 50) |  | 0.875 | 0.820 | 0.647 |
+| no network: Gaussian on raw windows (60 or 100) |  | 0.827 | 0.738 | 0.687 |
+| PyOD `TimeSeriesOD` + `KNN` |  | 0.767 | 0.994 | 0.741 |
+| PyOD `TimeSeriesOD` + `AutoEncoder` |  | 0.771 | 0.652 | 0.776 |
+
+#### Mean point-wise average precision, trained / untrained, 5 seeds (the default detector is the first row; the references have no untrained run)
+
+| detector | score | synthetic (15) | SKAB (16) | NAB (7) |
+|---|---|---|---|---|
+| `TSJEPAOD`, default patch (12 or 10 tokens a window) | `pred` | 0.560 / 0.345 | 0.626 / 0.637 | 0.283 / 0.322 |
+| `TSJEPAOD`, default patch (12 or 10 tokens a window) | `embed` | 0.540 / 0.547 | 0.618 / 0.643 | 0.281 / 0.250 |
+| `TSJEPAOD`, default patch (12 or 10 tokens a window) | `combined` | 0.551 / 0.474 | 0.621 / 0.642 | 0.284 / 0.309 |
+| `TSJEPAOD`, default patch (12 or 10 tokens a window) | `window` | 0.254 / 0.242 | 0.781 / 0.754 | 0.355 / 0.328 |
+| `TSJEPAOD`, default patch (12 or 10 tokens a window) | `multiscale` | 0.446 / 0.437 | 0.701 / 0.712 | 0.373 / 0.336 |
+| `TSJEPAOD`, two tokens a window | `pred` | 0.328 / 0.274 | 0.621 / 0.680 | 0.380 / 0.438 |
+| `TSJEPAOD`, two tokens a window | `embed` | 0.333 / 0.334 | 0.610 / 0.609 | 0.332 / 0.323 |
+| `TSJEPAOD`, two tokens a window | `combined` | 0.333 / 0.335 | 0.603 / 0.617 | 0.365 / 0.401 |
+| `TSJEPAOD`, two tokens a window | `window` | 0.266 / 0.273 | 0.752 / 0.729 | 0.400 / 0.394 |
+| `TSJEPAOD`, two tokens a window | `multiscale` | 0.311 / 0.312 | 0.656 / 0.659 | 0.368 / 0.360 |
+| no network: Gaussian on raw patches (5 or 10 timestamps) |  | 0.580 | 0.773 | 0.222 |
+| no network: Gaussian on raw half windows (30 or 50) |  | 0.342 | 0.686 | 0.316 |
+| no network: Gaussian on raw windows (60 or 100) |  | 0.271 | 0.579 | 0.373 |
+| PyOD `TimeSeriesOD` + `KNN` |  | 0.134 | 0.991 | 0.442 |
+| PyOD `TimeSeriesOD` + `AutoEncoder` |  | 0.135 | 0.526 | 0.492 |
+
+#### Synthetic series by kind of anomaly: mean ROC-AUC of the trained detector, five series of each kind (not in the tests)
+
+| score | 1ch-point | 1ch-subsequence | 3ch-both |
+|---|---|---|---|
+| `pred` | 0.954 | 0.977 | 0.892 |
+| `embed` | 0.952 | 0.968 | 0.864 |
+| `combined` | 0.953 | 0.974 | 0.881 |
+| `window` | 0.742 | 0.900 | 0.828 |
+| `multiscale` | 0.909 | 0.965 | 0.866 |
+| `embed`, two tokens a window | 0.795 | 0.962 | 0.859 |
+| no network: Gaussian on raw patches (5 or 10 timestamps) | 0.955 | 0.971 | 0.942 |
+| no network: Gaussian on raw half windows (30 or 50) | 0.801 | 0.966 | 0.858 |
+| no network: Gaussian on raw windows (60 or 100) | 0.743 | 0.925 | 0.812 |
+| PyOD `TimeSeriesOD` + `KNN` | 0.712 | 0.840 | 0.747 |
+| PyOD `TimeSeriesOD` + `AutoEncoder` | 0.714 | 0.838 | 0.761 |
+
+#### The 26 tests of the plan: ROC-AUC, paired by series (two-sided Wilcoxon signed-rank, Holm over the 26; CI: bootstrap over series)
+
+|  | family | A | B | group | series | ROC-AUC A / B | A − B [95 % CI] | A / B better | p | p (Holm) | reading | expected | held |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | a | `window` | the default score `pred` | synthetic | 15 | 0.823 / 0.941 | -0.118 [-0.155, -0.085] | 0 / 15 | <0.001 | 0.001 | behind | A lower | yes |
+| 2 | a | `multiscale` | the default score `pred` | synthetic | 15 | 0.913 / 0.941 | -0.028 [-0.039, -0.017] | 3 / 12 | 0.001 | 0.010 | behind | A lower | yes |
+| 3 | a | `embed`, two tokens a window | the default score `pred` | synthetic | 15 | 0.872 / 0.941 | -0.069 [-0.105, -0.037] | 2 / 13 | <0.001 | 0.009 | behind | A lower | yes |
+| 4 | b | `window` | PyOD `TimeSeriesOD` + `KNN` | synthetic | 15 | 0.823 / 0.767 | +0.057 [+0.037, +0.082] | 15 / 0 | <0.001 | 0.001 | ahead | A higher | yes |
+| 5 | b | `multiscale` | PyOD `TimeSeriesOD` + `KNN` | synthetic | 15 | 0.913 / 0.767 | +0.147 [+0.121, +0.173] | 15 / 0 | <0.001 | 0.001 | ahead | A higher | yes |
+| 6 | b | `embed`, two tokens a window | PyOD `TimeSeriesOD` + `KNN` | synthetic | 15 | 0.872 / 0.767 | +0.105 [+0.084, +0.128] | 15 / 0 | <0.001 | 0.001 | ahead | not known |  |
+| 7 | c | `window` | PyOD `TimeSeriesOD` + `AutoEncoder` | synthetic | 15 | 0.823 / 0.771 | +0.052 [+0.035, +0.074] | 15 / 0 | <0.001 | 0.001 | ahead | A higher | yes |
+| 8 | c | `multiscale` | PyOD `TimeSeriesOD` + `AutoEncoder` | synthetic | 15 | 0.913 / 0.771 | +0.143 [+0.115, +0.169] | 15 / 0 | <0.001 | 0.001 | ahead | A higher | yes |
+| 9 | c | `embed`, two tokens a window | PyOD `TimeSeriesOD` + `AutoEncoder` | synthetic | 15 | 0.872 / 0.771 | +0.101 [+0.083, +0.121] | 15 / 0 | <0.001 | 0.001 | ahead | not known |  |
+| 10 | d | `window` | the same score, untrained | synthetic | 15 | 0.823 / 0.812 | +0.011 [+0.005, +0.017] | 13 / 2 | 0.005 | 0.038 | training helps | not known |  |
+| 11 | d | `multiscale` | the same score, untrained | synthetic | 15 | 0.913 / 0.910 | +0.004 [-0.000, +0.008] | 11 / 4 | 0.083 | 0.416 | not separated | not known |  |
+| 12 | d | `embed`, two tokens a window | the same score, untrained | synthetic | 15 | 0.872 / 0.873 | -0.001 [-0.002, +0.000] | 5 / 10 | 0.277 | 0.846 | not separated | not known |  |
+| 13 | e | `window` | the Gaussian on raw windows, no network | synthetic | 15 | 0.823 / 0.827 | -0.004 [-0.013, +0.006] | 7 / 8 | 0.561 | 0.846 | not separated | not separated | yes |
+| 14 | a | `window` | the default score `pred` | SKAB | 16 | 0.874 / 0.825 | +0.049 [+0.037, +0.060] | 16 / 0 | <0.001 | <0.001 | ahead | A higher | yes |
+| 15 | a | `multiscale` | the default score `pred` | SKAB | 16 | 0.850 / 0.825 | +0.026 [+0.014, +0.037] | 14 / 2 | 0.002 | 0.017 | ahead | not known |  |
+| 16 | a | `embed`, two tokens a window | the default score `pred` | SKAB | 16 | 0.809 / 0.825 | -0.016 [-0.028, -0.006] | 5 / 11 | 0.016 | 0.093 | not separated | not known |  |
+| 17 | b | `window` | PyOD `TimeSeriesOD` + `KNN` | SKAB | 16 | 0.874 / 0.994 | -0.120 [-0.170, -0.074] | 1 / 15 | <0.001 | 0.001 | behind | A lower | yes |
+| 18 | b | `multiscale` | PyOD `TimeSeriesOD` + `KNN` | SKAB | 16 | 0.850 / 0.994 | -0.144 [-0.195, -0.096] | 0 / 16 | <0.001 | <0.001 | behind | A lower | yes |
+| 19 | b | `embed`, two tokens a window | PyOD `TimeSeriesOD` + `KNN` | SKAB | 16 | 0.809 / 0.994 | -0.185 [-0.237, -0.136] | 0 / 16 | <0.001 | <0.001 | behind | A lower | yes |
+| 20 | c | `window` | PyOD `TimeSeriesOD` + `AutoEncoder` | SKAB | 16 | 0.874 / 0.652 | +0.222 [+0.136, +0.318] | 15 / 1 | <0.001 | 0.001 | ahead | A higher | yes |
+| 21 | c | `multiscale` | PyOD `TimeSeriesOD` + `AutoEncoder` | SKAB | 16 | 0.850 / 0.652 | +0.199 [+0.112, +0.295] | 14 / 2 | <0.001 | 0.003 | ahead | A higher | yes |
+| 22 | c | `embed`, two tokens a window | PyOD `TimeSeriesOD` + `AutoEncoder` | SKAB | 16 | 0.809 / 0.652 | +0.157 [+0.075, +0.251] | 13 / 3 | 0.001 | 0.010 | ahead | A higher | yes |
+| 23 | d | `window` | the same score, untrained | SKAB | 16 | 0.874 / 0.858 | +0.016 [+0.010, +0.022] | 15 / 1 | <0.001 | 0.003 | training helps | not known |  |
+| 24 | d | `multiscale` | the same score, untrained | SKAB | 16 | 0.850 / 0.847 | +0.004 [-0.002, +0.009] | 10 / 6 | 0.211 | 0.846 | not separated | not known |  |
+| 25 | d | `embed`, two tokens a window | the same score, untrained | SKAB | 16 | 0.809 / 0.811 | -0.002 [-0.004, +0.000] | 6 / 10 | 0.252 | 0.846 | not separated | not known |  |
+| 26 | e | `window` | the Gaussian on raw windows, no network | SKAB | 16 | 0.874 / 0.738 | +0.136 [+0.079, +0.197] | 15 / 1 | <0.001 | 0.001 | ahead | not separated | no |
+
+#### The same comparisons on the seven NAB series (no test: with seven series the smallest possible two-sided p is 0.016, which no correction over several comparisons lets through)
+
+|  | family | A | B | group | series | ROC-AUC A / B | A − B [95 % CI] | A / B better | p (uncorrected) | expected | held |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | a | `window` | the default score `pred` | NAB | 7 | 0.614 / 0.628 | -0.015 [-0.208, +0.207] | 2 / 5 | 0.938 | A higher | no |
+| 2 | a | `multiscale` | the default score `pred` | NAB | 7 | 0.685 / 0.628 | +0.056 [-0.083, +0.220] | 2 / 5 | 0.938 | A higher | yes |
+| 3 | a | `embed`, two tokens a window | the default score `pred` | NAB | 7 | 0.666 / 0.628 | +0.038 [-0.068, +0.155] | 3 / 4 | 0.812 | A higher | yes |
+| 4 | b | `window` | PyOD `TimeSeriesOD` + `KNN` | NAB | 7 | 0.614 / 0.741 | -0.128 [-0.258, -0.025] | 1 / 6 | 0.047 | not known |  |
+| 5 | b | `multiscale` | PyOD `TimeSeriesOD` + `KNN` | NAB | 7 | 0.685 / 0.741 | -0.057 [-0.141, +0.008] | 1 / 6 | 0.156 | not known |  |
+| 6 | b | `embed`, two tokens a window | PyOD `TimeSeriesOD` + `KNN` | NAB | 7 | 0.666 / 0.741 | -0.075 [-0.150, -0.002] | 2 / 5 | 0.156 | not known |  |
+| 7 | c | `window` | PyOD `TimeSeriesOD` + `AutoEncoder` | NAB | 7 | 0.614 / 0.776 | -0.162 [-0.358, -0.002] | 2 / 5 | 0.156 | A lower | yes |
+| 8 | c | `multiscale` | PyOD `TimeSeriesOD` + `AutoEncoder` | NAB | 7 | 0.685 / 0.776 | -0.091 [-0.226, +0.012] | 2 / 5 | 0.469 | A lower | yes |
+| 9 | c | `embed`, two tokens a window | PyOD `TimeSeriesOD` + `AutoEncoder` | NAB | 7 | 0.666 / 0.776 | -0.110 [-0.221, -0.007] | 3 / 4 | 0.219 | A lower | yes |
+| 10 | d | `window` | the same score, untrained | NAB | 7 | 0.614 / 0.618 | -0.004 [-0.021, +0.011] | 4 / 3 | 0.938 | not known |  |
+| 11 | d | `multiscale` | the same score, untrained | NAB | 7 | 0.685 / 0.678 | +0.006 [-0.005, +0.017] | 4 / 3 | 0.469 | not known |  |
+| 12 | d | `embed`, two tokens a window | the same score, untrained | NAB | 7 | 0.666 / 0.660 | +0.006 [-0.007, +0.025] | 5 / 2 | 0.375 | not known |  |
+| 13 | e | `window` | the Gaussian on raw windows, no network | NAB | 7 | 0.614 / 0.687 | -0.074 [-0.233, +0.085] | 1 / 6 | 0.219 | not known |  |
+
+Expectations written in the plan: 22; held: 20; not held: `window` against the Gaussian on raw windows, no network on SKAB (expected: not separated); `window` against the default score `pred` on NAB (expected: A higher).
+
+#### The reading fixed in the plan: does this run speak for making a candidate the default score?
+
+| candidate | synthetic: against `pred` | SKAB: against `pred` | NAB: mean difference | for the default |
+|---|---|---|---|---|
+| `window` | -0.118, behind | +0.049, ahead | -0.015 | speaks against |
+| `multiscale` | -0.028, behind | +0.026, ahead | +0.056 | speaks against |
+
+#### `multiscale` against its two parts, trained (not in the tests)
+
+| group | against | series | ROC-AUC `multiscale` / other | difference [95 % CI] | better / worse |
+|---|---|---|---|---|---|
+| synthetic | `window` | 15 | 0.913 / 0.823 | +0.090 [+0.063, +0.120] | 15 / 0 |
+| synthetic | `embed` | 15 | 0.913 / 0.928 | -0.015 [-0.030, +0.001] | 6 / 9 |
+| SKAB | `window` | 16 | 0.850 / 0.874 | -0.023 [-0.030, -0.016] | 0 / 16 |
+| SKAB | `embed` | 16 | 0.850 / 0.825 | +0.025 [+0.013, +0.038] | 13 / 3 |
+| NAB | `window` | 7 | 0.685 / 0.614 | +0.071 [+0.006, +0.141] | 5 / 2 |
+| NAB | `embed` | 7 | 0.685 / 0.627 | +0.057 [-0.107, +0.244] | 3 / 4 |
+
+#### Checks (a pair is one series and one seed)
+
+| check | pairs | largest difference in ROC-AUC | in AP |
+|---|---|---|---|
+| `pred` of run A against the stored run of Section 7.6 | 130 | 0 | 0 |
+| `embed` of run A against the stored run of Section 7.6 | 130 | 0 | 0 |
+| `combined` of run A against the stored run of Section 7.6 | 130 | 0 | 0 |
+| `pred` of run A0 against the stored run of Section 7.6 | 130 | 0 | 0 |
+| `embed` of run A0 against the stored run of Section 7.6 | 130 | 0 | 0 |
+| `combined` of run A0 against the stored run of Section 7.6 | 130 | 0 | 0 |
+| PyOD `KNN` against the stored run of Section 7.2 | 29 | 0 | 0 |
+
+#### Time per fit and per scored series, trained runs, two threads (the stored fits ran on another day, with other jobs beside them)
+
+| group | fit, default detector, stored (s) | fit with the windows calibrated (s) | fit, two tokens (s) | scoring `pred` (s) | scoring `embed` (s) | scoring `window` (s) | scoring `multiscale` (s) |
+|---|---|---|---|---|---|---|---|
+| synthetic | 14.9 | 4.9 | 0.4 | 0.22 | 0.34 | 0.21 | 0.34 |
+| SKAB | 50.8 | 12.6 | 1.0 | 0.13 | 0.21 | 0.13 | 0.21 |
+| NAB | 19.5 | 7.4 | 0.9 | 1.36 | 1.96 | 1.33 | 1.98 |
+
+#### Not in the plan: the candidates against `pred` in both measures (the ROC-AUC rows repeat the comparisons above; average precision was not tested)
+
+| group | measure | A | A / `pred` | difference | better / worse | p (uncorrected) |
+|---|---|---|---|---|---|---|
+| synthetic | ROC-AUC | `window` | 0.823 / 0.941 | -0.118 | 0 / 15 | <0.001 |
+| synthetic | ROC-AUC | `multiscale` | 0.913 / 0.941 | -0.028 | 3 / 12 | 0.001 |
+| synthetic | ROC-AUC | `embed`, two tokens a window | 0.872 / 0.941 | -0.069 | 2 / 13 | <0.001 |
+| synthetic | AP | `window` | 0.254 / 0.560 | -0.306 | 0 / 15 | <0.001 |
+| synthetic | AP | `multiscale` | 0.446 / 0.560 | -0.115 | 1 / 14 | <0.001 |
+| synthetic | AP | `embed`, two tokens a window | 0.333 / 0.560 | -0.228 | 1 / 14 | <0.001 |
+| SKAB | ROC-AUC | `window` | 0.874 / 0.825 | +0.049 | 16 / 0 | <0.001 |
+| SKAB | ROC-AUC | `multiscale` | 0.850 / 0.825 | +0.026 | 14 / 2 | 0.002 |
+| SKAB | ROC-AUC | `embed`, two tokens a window | 0.809 / 0.825 | -0.016 | 5 / 11 | 0.016 |
+| SKAB | AP | `window` | 0.781 / 0.626 | +0.155 | 16 / 0 | <0.001 |
+| SKAB | AP | `multiscale` | 0.701 / 0.626 | +0.075 | 14 / 2 | <0.001 |
+| SKAB | AP | `embed`, two tokens a window | 0.610 / 0.626 | -0.016 | 5 / 11 | 0.093 |
+| NAB | ROC-AUC | `window` | 0.614 / 0.628 | -0.015 | 2 / 5 | 0.938 |
+| NAB | ROC-AUC | `multiscale` | 0.685 / 0.628 | +0.056 | 2 / 5 | 0.938 |
+| NAB | ROC-AUC | `embed`, two tokens a window | 0.666 / 0.628 | +0.038 | 3 / 4 | 0.812 |
+| NAB | AP | `window` | 0.355 / 0.283 | +0.072 | 2 / 5 | 0.938 |
+| NAB | AP | `multiscale` | 0.373 / 0.283 | +0.090 | 2 / 5 | 0.938 |
+| NAB | AP | `embed`, two tokens a window | 0.332 / 0.283 | +0.049 | 3 / 4 | 1.000 |
+
+#### Not in the plan: the Gaussian on raw patches (5 or 10 timestamps, no network) against the scores of the trained default network
+
+| group | score of the trained network | measure | raw patches / network | difference | better / worse | p (uncorrected) |
+|---|---|---|---|---|---|---|
+| synthetic | `pred` | ROC-AUC | 0.956 / 0.941 | +0.015 | 11 / 4 | 0.048 |
+| synthetic | `pred` | AP | 0.580 / 0.560 | +0.019 | 9 / 6 | 0.169 |
+| synthetic | `embed` | ROC-AUC | 0.956 / 0.928 | +0.028 | 14 / 1 | <0.001 |
+| synthetic | `embed` | AP | 0.580 / 0.540 | +0.040 | 12 / 3 | 0.003 |
+| synthetic | `window` | ROC-AUC | 0.956 / 0.823 | +0.133 | 15 / 0 | <0.001 |
+| synthetic | `window` | AP | 0.580 / 0.254 | +0.326 | 15 / 0 | <0.001 |
+| synthetic | `multiscale` | ROC-AUC | 0.956 / 0.913 | +0.043 | 12 / 3 | <0.001 |
+| synthetic | `multiscale` | AP | 0.580 / 0.446 | +0.134 | 15 / 0 | <0.001 |
+| SKAB | `pred` | ROC-AUC | 0.862 / 0.825 | +0.037 | 16 / 0 | <0.001 |
+| SKAB | `pred` | AP | 0.773 / 0.626 | +0.147 | 16 / 0 | <0.001 |
+| SKAB | `embed` | ROC-AUC | 0.862 / 0.825 | +0.037 | 16 / 0 | <0.001 |
+| SKAB | `embed` | AP | 0.773 / 0.618 | +0.155 | 16 / 0 | <0.001 |
+| SKAB | `window` | ROC-AUC | 0.862 / 0.874 | -0.011 | 5 / 11 | 0.144 |
+| SKAB | `window` | AP | 0.773 / 0.781 | -0.009 | 4 / 12 | 0.083 |
+| SKAB | `multiscale` | ROC-AUC | 0.862 / 0.850 | +0.012 | 10 / 6 | 0.117 |
+| SKAB | `multiscale` | AP | 0.773 / 0.701 | +0.071 | 14 / 2 | <0.001 |
+| NAB | `pred` | ROC-AUC | 0.617 / 0.628 | -0.011 | 4 / 3 | 0.938 |
+| NAB | `pred` | AP | 0.222 / 0.283 | -0.061 | 3 / 4 | 0.469 |
+| NAB | `embed` | ROC-AUC | 0.617 / 0.627 | -0.010 | 4 / 3 | 0.938 |
+| NAB | `embed` | AP | 0.222 / 0.281 | -0.059 | 3 / 4 | 0.219 |
+| NAB | `window` | ROC-AUC | 0.617 / 0.614 | +0.004 | 4 / 3 | 0.938 |
+| NAB | `window` | AP | 0.222 / 0.355 | -0.133 | 4 / 3 | 0.688 |
+| NAB | `multiscale` | ROC-AUC | 0.617 / 0.685 | -0.067 | 4 / 3 | 0.812 |
+| NAB | `multiscale` | AP | 0.222 / 0.373 | -0.151 | 4 / 3 | 0.578 |
+
+#### NAB per series: ROC-AUC, mean of 5 seeds (trained)
+
+| series | `pred` | `embed` | `window` | `multiscale` | `embed`, two tokens | raw patches | raw windows | PyOD `KNN` | PyOD `AutoEncoder` |
+|---|---|---|---|---|---|---|---|---|---|
+| ambient_temperature_system_failure | 0.507 | 0.559 | 0.200 | 0.391 | 0.506 | 0.669 | 0.620 | 0.672 | 0.849 |
+| cpu_utilization_asg_misconfiguration | 0.941 | 0.903 | 0.849 | 0.930 | 0.934 | 0.817 | 0.890 | 0.854 | 0.885 |
+| ec2_request_latency_system_failure | 0.560 | 0.563 | 0.988 | 0.974 | 0.875 | 0.568 | 0.989 | 0.982 | 0.983 |
+| machine_temperature_system_failure | 0.684 | 0.795 | 0.401 | 0.619 | 0.541 | 0.785 | 0.707 | 0.653 | 0.833 |
+| nyc_taxi | 0.566 | 0.478 | 0.943 | 0.906 | 0.750 | 0.358 | 0.615 | 0.982 | 0.879 |
+| rogue_agent_key_hold | 0.539 | 0.484 | 0.336 | 0.393 | 0.415 | 0.490 | 0.369 | 0.437 | 0.402 |
+| rogue_agent_key_updown | 0.602 | 0.610 | 0.577 | 0.579 | 0.642 | 0.632 | 0.620 | 0.609 | 0.600 |
+| mean | 0.628 | 0.627 | 0.614 | 0.685 | 0.666 | 0.617 | 0.687 | 0.741 | 0.776 |
+
+<!-- TSWIN:END -->
+
 ---
 
 ## 8. Limitations and next steps
@@ -2973,6 +3221,7 @@ Highest per measure: VUS-PR no network: raw patches of 10, Gaussian (Section 7.9
 * **`scjepa` (Section 7.13) is the paper's objective inside this detector, not the paper's method.** Its two consecutive windows became the two halves of one window, its sizes and budget are much smaller, and its scores are ours. One seed.
 * **The comparison with PyOD's own detectors (Section 7.14) is class defaults against class defaults, with one seed.** Nothing was tuned on either side, and three detectors of the wrapper (`OCSVM`, `MCD`, `CBLOF`) were left out for their cost. `MatrixProfile` did not finish 50 series in four hours and returns non-finite scores on many multivariate series. Why PyOD's classes are so far above TSB-AD's published numbers for the same algorithms was not separated into its possible causes (the training prefix, the windows of 50 timestamps, the standardised input). The JEPA scores are those of the earlier GPU runs; the PyOD detectors ran on CPU threads, `AnomalyTransformer` on a GPU.
 * **Section 7.16 tested choices that Section 7.15 had made on the same series.** For 326 of the 1070 series the tested scores had been seen before the plan; the comparisons on the 744 other series are reported next to every test and agree on the univariate series, while the 91 multivariate series among them (none an ECG recording) do not show the multivariate gain on their own. One seed, the default version only, and the new scores were not run on the small benchmarks of Section 7.2. The default `score` was not changed.
+* **Section 7.17 reads the small benchmarks by point-wise ROC-AUC and TSB-AD by VUS-PR**, as every earlier section did, so the two verdicts on the window scores are not in one measure. It has one JEPA version, seven NAB series that decide nothing, three NAB series on which `window` scores below chance for a reason that was not looked for, and its comparison with a Gaussian on raw patches is outside its plan.
 * **Section 7.15 is exploratory.** Its comparisons were chosen after results were seen, the part inside the detector is a stratified sample of 326 series with one seed, its estimates for the whole sets rest on 60 series per kind, and every series of TSB-AD has now been looked at. Whether a score of whole windows or a longer patch should become a default needs a run with the comparisons fixed first.
 * **The five F measures of Section 7.12 use the labels for the threshold**, as TSB-AD reports them, so they bound what a detector could reach. TSB-AD publishes per-series numbers for VUS-PR only; `jepa_od.metrics` was compared with TSB-AD's code on series of up to 40,000 timestamps.
 * **Not evaluated**: MPS throughput, very long windows (>1 000 steps), streaming updates. GPU throughput was measured on one H100 (Section 7.9): at the class defaults the GPU is slower than 8 CPU threads.

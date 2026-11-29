@@ -1,0 +1,4 @@
+# the source distribution holds the package, its tests and one example;
+# benchmarks, results and the report stay in the repository
+recursive-include tests *.py *.npz
+include examples/*.py

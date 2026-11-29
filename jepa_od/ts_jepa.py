@@ -32,7 +32,6 @@ import torch.nn.functional as F
 from sklearn.utils.validation import check_is_fitted
 
 from pyod.models.base import BaseDetector
-from pyod.models._ts_utils import validate_ts_input
 
 from ._nets import JEPACore, sample_masks, eval_masks, _MASK_MODES
 from ._recipes import RECIPES, momentum_at
@@ -53,6 +52,20 @@ _VARIANT_DEFAULTS = {'lejepa': (False, None), 'ijepa': (False, 0.996),
                      'tsjepa': (True, 0.998), 'tjepa': (True, 0.996)}
 _VARIANT_DEFAULTS.update({name: (r.encoder_norm, r.ema_momentum)
                           for name, r in RECIPES.items()})
+
+
+def validate_ts_input(X):
+    """Return a series as a float64 array of shape (n_timestamps, n_channels).
+
+    The same check as ``pyod.models._ts_utils.validate_ts_input``; it is kept
+    here so that the package does not import a private module of PyOD.
+    """
+    X = np.asarray(X, dtype=np.float64)
+    if X.ndim == 1:
+        X = X.reshape(-1, 1)
+    if X.ndim != 2:
+        raise ValueError("Expected 1D or 2D input, got %dD" % X.ndim)
+    return X
 
 
 class TSJEPAOD(BaseDetector):

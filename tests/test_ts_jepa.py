@@ -325,5 +325,28 @@ class TestTSJEPAODWindowScores(unittest.TestCase):
                                       clf.decision_scores_)
 
 
+class TestSeriesInput(unittest.TestCase):
+    """The input check of the package (PyOD has the same one in a private
+    module, which the package does not import)."""
+
+    def test_shapes(self):
+        from jepa_od.ts_jepa import validate_ts_input
+        self.assertEqual(validate_ts_input([1, 2, 3]).shape, (3, 1))
+        X = validate_ts_input(np.ones((5, 2), dtype=np.float32))
+        self.assertEqual(X.shape, (5, 2))
+        self.assertEqual(X.dtype, np.float64)
+        with self.assertRaises(ValueError):
+            validate_ts_input(np.ones((2, 3, 4)))
+
+    def test_no_private_pyod_module(self):
+        import jepa_od.ts_jepa as module
+        self.assertEqual(module.validate_ts_input.__module__, 'jepa_od.ts_jepa')
+
+    def test_three_dimensions_are_refused(self):
+        clf = TSJEPAOD(window_size=40, patch_len=5, epochs=1, verbose=0)
+        with self.assertRaises(ValueError):
+            clf.fit(np.ones((4, 200, 2)))
+
+
 if __name__ == '__main__':
     unittest.main()

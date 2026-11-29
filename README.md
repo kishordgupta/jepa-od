@@ -9,8 +9,14 @@ Joint-Embedding Predictive Architecture (JEPA) as the anomaly model:
 | `jepa_od.TJEPAOD` | tabular rows, T-JEPA training recipe | `jepa_od.JEPAOD` | `jepa_od/tjepa.py` |
 | `jepa_od.TSJEPAOD` | uni/multivariate time series; `variant` selects the JEPA version | `pyod.models.base.BaseDetector` (PyOD time-series API) | `jepa_od/ts_jepa.py` |
 
-See `REPORT.md` for the literature study, design rationale, benchmark results and the
-integration guide for PyOD / DeepOD.
+See [`REPORT.md`](https://github.com/kishordgupta/jepa-od/blob/main/REPORT.md) for the literature study, design rationale, benchmark
+results and the integration guide for PyOD / DeepOD. The files and folders this text names (`REPORT.md`,
+`benchmarks/`, `results/`, `integration/`) are in the [repository](https://github.com/kishordgupta/jepa-od); the package on PyPI holds
+the detectors and `jepa_od.metrics` only.
+
+```bash
+pip install jepa-od
+```
 
 ## Idea in one paragraph
 
@@ -46,7 +52,7 @@ implemented, because its text could not be read (login required).
 
 `TSJEPAOD(variant=...)` selects which JEPA trains the time-series network: twenty-seven versions, the
 four below, twelve more in the second table, ten more in the third, and `'scjepa'`. Scores, model sizes, training
-budget and the PyOD interface are the same for all of them. [LEADERBOARD.md](LEADERBOARD.md) has
+budget and the PyOD interface are the same for all of them. [LEADERBOARD.md](https://github.com/kishordgupta/jepa-od/blob/main/LEADERBOARD.md) has
 every version on all of TSB-AD with nine evaluation measures.
 
 | `variant` | network | target and collapse prevention | loss | source |
@@ -321,7 +327,7 @@ Mean VUS-PR of the default score `pred`, trained:
 
 ### All nine TSB-AD measures: the leaderboard
 
-`REPORT.md` section 7.12 and [LEADERBOARD.md](LEADERBOARD.md). Every run of sections 7.9 to 7.11
+`REPORT.md` section 7.12 and [LEADERBOARD.md](https://github.com/kishordgupta/jepa-od/blob/main/LEADERBOARD.md). Every run of sections 7.9 to 7.11
 (289 runs of a list with those of section 7.13, 184,520 score vectors, all 200 multivariate and 870 univariate series) now has the nine
 measures of TSB-AD, computed with `jepa_od.metrics`.
 
@@ -500,8 +506,16 @@ runs (`results/ts_window_plan.md`).
 ## Install
 
 ```bash
-pip install -e .            # installs numpy, scipy, scikit-learn, torch, pyod
-pip install pandas          # only needed for the benchmarks
+pip install jepa-od         # installs numpy, scikit-learn, torch and pyod (3.6.7 or later)
+```
+
+Python 3.9 or later. For the tests and the benchmarks, install from a clone of the repository:
+
+```bash
+git clone https://github.com/kishordgupta/jepa-od
+cd jepa-od
+pip install -e ".[test]"    # the package in editable mode, and pytest
+pip install pandas scipy    # only needed for the benchmarks
 ```
 
 ## Usage
@@ -592,6 +606,7 @@ benchmarks/       bench_tabular.py (ADBench), bench_ts.py (synthetic, NAB, SKAB)
 results/          CSV results + logs produced by the benchmarks
 integration/      PyOD port: patches, hand-off notes, drafted knowledge-base entries
 examples/         runnable example
+RELEASING.md      how a version is built and uploaded to PyPI
 data/             benchmark datasets, not in the repository (see below)
 ```
 
@@ -767,6 +782,9 @@ since 2026-11-22, in the PyOD branch, where `TSJEPA` returns the same scores as 
 Version 0.5.0 (2026-11-25) adds ten more versions and `jepa_od.metrics` to this repository only, and
 0.5.1 (2026-11-28) adds `scjepa`, and 0.6.0 (2026-11-29) the scores `window` and `multiscale` of `TSJEPAOD`;
 the PyOD branch is unchanged and has none of them.
+0.6.1 (2026-11-29) is the first version packaged for PyPI. Its detectors and their scores are those of
+0.6.0; `TSJEPAOD` no longer imports a private module of PyOD, and PyOD 3.6.7 is the lowest version the
+package accepts.
 The first comment on the PyOD issue describes four versions. A second one, posted on 2026-11-22, links the
 branch and names the three versions level with the default (`kerjepa`, `vicreg`, `lambdajepa`); its text is
 in `integration/PYOD_ISSUE_COMMENT2_DRAFT.md`. It does not mention the nine other versions in the branch.

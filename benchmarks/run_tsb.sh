@@ -50,6 +50,8 @@ if [ "$1" = --one ]; then   # one run: list (M or U: the evaluation list; or M-T
     log=$OUT/logs/$2_${tag}.log
     if tail -n 1 "$log" 2>/dev/null | grep -q 'ALL DONE'; then exit 0; fi
     while :; do
+        # numpy's BLAS would take every core in every run for the 640-dimensional products of the window scores
+        OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 \
         "$ROOT/.venv/bin/python" -I "$HERE/bench_tsb.py" --pyod "$ROOT/pyod" --data "$ROOT/data/tsb/sets" \
             --lists "$ROOT/ref/TSB-AD/Datasets/File_List" --suite "$suite" --split "$split" --variant "$v" \
             $pkg $gpu $opts --out "$OUT" >> "$log" 2>&1

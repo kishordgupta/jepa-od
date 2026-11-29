@@ -37,10 +37,16 @@ if [ "$1" = --one ]; then   # one run: list (M or U: the evaluation list; or M-T
         unitconst0) opts="--epochs 0 --unit-const"; tag=${v}_e0_s42_semi_unitconst;;
         rawpatch)  opts="--rawpatch --device cpu"; tag=rawpatch_s42_semi; gpu="";;   # no network, on the CPU
         nonorm)    opts="--variant-params instance_norm=0"; tag=${v}_trained_s42_semi_instance_norm0;;   # scjepa
+        # the scores of whole windows of 0.6.0 (REPORT.md section 7.16); p50: two tokens of 50 timestamps
+        win)       tag=${v}_trained_s42_semi_win;     opts="--window-scores --tag $tag"; proto=1;;
+        win0)      tag=${v}_e0_s42_semi_win;          opts="--window-scores --epochs 0 --tag $tag"; proto=1;;
+        win_p50)   tag=${v}_trained_s42_semi_win_p50; opts="--window-scores --params patch_len=50 --tag $tag"; proto=1;;
+        win0_p50)  tag=${v}_e0_s42_semi_win_p50;      opts="--window-scores --epochs 0 --params patch_len=50 --tag $tag"; proto=1;;
         *) echo "unknown kind $kind"; exit 1;;
     esac
     pkg=""   # the ten versions of 0.5.0 are in the prototype only
     case " $PROTOTYPE " in *" $v "*) pkg="--jepa-od $ROOT/jepa-od";; esac
+    [ -n "$proto" ] && pkg="--jepa-od $ROOT/jepa-od"
     log=$OUT/logs/$2_${tag}.log
     if tail -n 1 "$log" 2>/dev/null | grep -q 'ALL DONE'; then exit 0; fi
     while :; do
@@ -56,6 +62,8 @@ FIRST="lejepa kerjepa vicreg lambdajepa ijepa tsjepa tjepa"
 REST="vjepa vjepa21 cjepa sjepa salt lpjepa lenepa lewm cfjepa"
 if [ "$QUEUE" = scjepa_nonorm ]; then   # the ablation of section 7.13: no normalisation of the halves
     for l in M U U-Rest U-Tuning M-Tuning; do echo "$l scjepa nonorm"; done > "$OUT/.queue"
+elif [ "$QUEUE" = window ]; then   # version 0.6.0 (REPORT.md section 7.16), the longest lists first
+    for k in win win_p50 win0 win0_p50; do for l in M U U-Rest U-Tuning M-Tuning; do echo "$l lejepa $k"; done; done > "$OUT/.queue"
 elif [ "$QUEUE" = scjepa ]; then   # version 0.5.1 (REPORT.md section 7.13)
     for l in M U U-Rest U-Tuning M-Tuning; do echo "$l scjepa trained"; echo "$l scjepa untrained"; done > "$OUT/.queue"
 elif [ "$QUEUE" = more ]; then

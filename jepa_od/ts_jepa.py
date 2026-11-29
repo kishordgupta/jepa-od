@@ -40,7 +40,10 @@ from ._sigreg import sigreg_loss, ema_update
 from ._tjepa_nets import TJEPACore
 from ._tsjepa_nets import TSJEPACore
 
-_SCORES = ('pred', 'embed', 'combined')
+_SCORES = ('pred', 'embed', 'combined', 'window', 'multiscale')
+# windows of the training series that the Gaussian of the 'window' score is
+# fitted on, at most (evenly spaced)
+_MAX_CALIB_WINDOWS = 50000
 # the first four versions are implemented in this module, the others are
 # recipes (``_recipes.py``)
 _VARIANTS = ('lejepa', 'ijepa', 'tsjepa', 'tjepa') + tuple(RECIPES)
@@ -242,7 +245,18 @@ class TSJEPAOD(BaseDetector):
         Weight of the reconstruction anchor, see :class:`jepa_od.JEPAOD`.
         Only for ``'lejepa'`` and ``'ijepa'``.
 
-    score : {'pred', 'embed', 'combined'}, optional (default='pred')
+    score : {'pred', 'embed', 'combined', 'window', 'multiscale'}, optional (default='pred')
+        ``'pred'``, ``'embed'`` and ``'combined'`` score one patch token at
+        a time: the error of predicting its embedding, the Mahalanobis
+        distance of its embedding, and the mean of the two after
+        standardising. ``'window'`` scores a whole window at once: the
+        Mahalanobis distance of the embeddings of all its tokens,
+        concatenated, to those of the windows of the training series. It
+        sees anomalies of shape that are longer than a patch (an abnormal
+        heartbeat) and is blunt on single abnormal points.
+        ``'multiscale'`` is the mean of ``'embed'`` and ``'window'`` after
+        standardising. Added in version 0.6.0; see ``REPORT.md`` sections
+        7.15 and 7.16.
 
     score_aggregation : {'mean', 'max'}, optional (default='mean')
         How the (window, mask, patch) scores covering a timestamp are
@@ -282,6 +296,10 @@ class TSJEPAOD(BaseDetector):
     threshold_ : float
     labels_ : numpy array of shape (n_timestamps,)
     model_ : torch.nn.Module
+    win_mean_, win_prec_ : numpy arrays
+        Mean and precision matrix of the concatenated token embeddings of
+        the training windows. Only after a fit with ``score='window'`` or
+        ``'multiscale'``.
     """
 
     def __init__(self, window_size=100, patch_len=10, step=1,
@@ -458,6 +476,8 @@ class TSJEPAOD(BaseDetector):
         self.model_ = self._build_model(P, C).to(device)
         self._train(train_patches, device)
         self._calibrate(train_patches, device)
+        if self.score in ('window', 'multiscale'):
+            self._calibrate_windows(Xs, device)
 
         scores, valid = self._score_series(Xs, device)
         self.decision_scores_ = scores[valid]
@@ -617,6 +637,41 @@ class TSJEPAOD(BaseDetector):
         d = h_all - self.emb_mean_
         return np.einsum('...i,ij,...j->...', d, self.emb_prec_, d)
 
+    def _calibrate_windows(self, Xs, device):
+        """Gaussian of whole windows, for 'window' and 'multiscale'.
+
+        Fitted on the windows of the training series at the scoring step
+        (not on the sub-sample the network is trained on: a short series
+        has few of those for ``n_tokens * d_model`` dimensions).
+        """
+        W = self._windows(Xs, self.window_size, self.step)
+        if len(W) > _MAX_CALIB_WINDOWS:
+            keep = np.round(np.linspace(0, len(W) - 1, _MAX_CALIB_WINDOWS))
+            W = W[keep.astype(int)]
+        patches = torch.from_numpy(self._to_patches(W))
+        ctx, tgt = self._eval_mask_set()
+        H = np.concatenate([h_all.reshape(len(h_all), -1) for _, h_all
+                            in self._raw(patches, device, ctx, tgt)])
+        D = H.shape[1]
+        self.win_mean_ = H.mean(0, dtype=np.float64)
+        cov = np.zeros((D, D))
+        for s in range(0, len(H), 4096):
+            Z = H[s:s + 4096] - self.win_mean_
+            cov += Z.T @ Z
+        cov /= max(len(H) - 1, 1)
+        ridge = 1e-3 * max(np.trace(cov) / D, 1e-6)
+        self.win_prec_ = np.linalg.inv(cov + ridge * np.eye(D))
+        # component statistics for 'multiscale' (window-level, on training)
+        sw = np.concatenate([self._mahal_windows(H[s:s + 4096])
+                             for s in range(0, len(H), 4096)])
+        self.win_comp_mean_ = float(sw.mean())
+        self.win_comp_std_ = float(max(sw.std(), 1e-8))
+
+    def _mahal_windows(self, h_all):
+        """(B, P, D) or (B, P * D) token embeddings -> (B,) distances."""
+        d = h_all.reshape(len(h_all), -1) - self.win_mean_
+        return np.einsum('bi,bi->b', d @ self.win_prec_, d)
+
     def _score_series(self, Xs, device):
         """Standardised series (n, C) -> (scores (n,), valid_mask (n,))."""
         n = Xs.shape[0]
@@ -631,6 +686,13 @@ class TSJEPAOD(BaseDetector):
         cnt_p = np.zeros(n)
         acc_e = np.full(n, init)
         cnt_e = np.zeros(n)
+        acc_w = np.full(n, init)
+        cnt_w = np.zeros(n)
+        if self.score in ('window', 'multiscale') and not hasattr(
+                self, 'win_prec_'):
+            raise ValueError("score=%r needs a fit with score='window' or "
+                             "'multiscale'" % self.score)
+        pos_in_window = np.arange(self.window_size)
         pos_in_patch = np.arange(L)
         offs_p = np.arange(self.n_tokens_) * L   # (P,)
         start = 0
@@ -645,7 +707,13 @@ class TSJEPAOD(BaseDetector):
                 val = np.broadcast_to(e[..., None],
                                       e.shape + (L,)).reshape(-1)
                 self._accumulate(acc_p, cnt_p, idx, val, use_max)
-            if self.score in ('embed', 'combined'):
+            if self.score in ('window', 'multiscale'):
+                mw = self._mahal_windows(h_all)                   # (B,)
+                idx = (w0[:, None] + pos_in_window).reshape(-1)
+                val = np.broadcast_to(
+                    mw[:, None], (B, self.window_size)).reshape(-1)
+                self._accumulate(acc_w, cnt_w, idx, val, use_max)
+            if self.score in ('embed', 'combined', 'multiscale'):
                 me = self._mahal(h_all)                           # (B,P)
                 base = w0[:, None] + offs_p[None]                  # (B,P)
                 idx = (base[..., None] + pos_in_patch).reshape(-1)
@@ -663,6 +731,16 @@ class TSJEPAOD(BaseDetector):
             return _finish(acc_p, cnt_p)
         if self.score == 'embed':
             return _finish(acc_e, cnt_e)
+        if self.score == 'window':
+            return _finish(acc_w, cnt_w)
+        if self.score == 'multiscale':
+            se, oke = _finish(acc_e, cnt_e)
+            sw, okw = _finish(acc_w, cnt_w)
+            ze = (se - self.comp_mean_[1]) / self.comp_std_[1]
+            zw = (sw - self.win_comp_mean_) / self.win_comp_std_
+            out = np.where(oke & okw, 0.5 * (ze + zw),
+                           np.where(oke, ze, zw))
+            return out, oke | okw
         sp, okp = _finish(acc_p, cnt_p)
         se, oke = _finish(acc_e, cnt_e)
         zp = (sp - self.comp_mean_[0]) / self.comp_std_[0]

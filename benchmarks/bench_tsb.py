@@ -52,6 +52,9 @@ ap.add_argument('--unit-const', action='store_true',
                 help='ablation: a channel that is constant in the training data is scaled by 1 when scoring, as '
                      'sklearn.preprocessing.StandardScaler does, instead of by the 1e-8 the detector adds to the '
                      'standard deviation')
+ap.add_argument('--window-scores', action='store_true',
+                help="also save the scores 'window' and 'multiscale' of jepa_od 0.6.0 (needs --jepa-od). The fit is "
+                     'the default one; the Gaussian of whole windows is fitted afterwards on the training series')
 ap.add_argument('--tag', default=None, help='name of the output folder; default: built from the options')
 ap.add_argument('--device', default='cuda')
 ap.add_argument('--gpus', default=None,
@@ -141,7 +144,7 @@ tag = args.tag or '_'.join(filter(None, [
     f's{TSJEPA().random_state if args.seed is None else args.seed}', args.mode,
     None if args.window is None else f'w{args.window}', args.params.replace(',', '+').replace('=', '') or None,
     args.variant_params.replace(',', '+').replace('=', '') or None,
-    'unitconst' if args.unit_const else None]))
+    'unitconst' if args.unit_const else None, 'win' if args.window_scores else None]))
 out_dir = os.path.join(args.out, 'scores', f'{args.suite}-{args.split}', tag)
 os.makedirs(out_dir, exist_ok=True)
 
@@ -239,6 +242,8 @@ def run(name):
     start = time.perf_counter()
     X_train = data[:train_len] if args.mode == 'semi' else data
     det = Detector(**KW).fit(X_train)
+    if args.window_scores:
+        det._calibrate_windows((validate_ts_input(X_train) - det.X_mean_) / det.X_std_, det._resolve_device())
     sync(); row['fit_s'] = time.perf_counter() - start
     if args.unit_const:
         # X_std_ is the standard deviation plus 1e-8; the training data of such a channel are all zero either way
@@ -250,6 +255,9 @@ def run(name):
     device = det._resolve_device()
     det.score = 'pred'; s_pred, ok_pred = det._score_series(X_std, device)
     det.score = 'embed'; s_emb, ok_emb = det._score_series(X_std, device)
+    if args.window_scores:
+        det.score = 'window'; s_win, ok_win = det._score_series(X_std, device)
+        assert ok_win.all()
     sync(); row['score_s'] = time.perf_counter() - start
     assert ok_emb.all()
     # what decision_function returns for score='pred' (the threshold of fit is on that scale) ...
@@ -275,6 +283,18 @@ def run(name):
                   np.abs(ref - pred).max() / (ref.max() - ref.min()), spearmanr(ref, pred)[0], plain_fit,
                   plain_all - plain_fit), flush=True)
     scores = dict(pred=pred, embed=s_emb, combined=combined)
+    if args.window_scores:
+        # what _score_series computes for score='multiscale'
+        scores.update(window=s_win, multiscale=0.5 * (z_emb + (s_win - det.win_comp_mean_) / det.win_comp_std_))
+        if args.check:
+            det.score = 'multiscale'; ref, ok = det._score_series(X_std, device)
+            assert ok.all() and np.allclose(ref, scores['multiscale'], rtol=1e-6, atol=1e-9)
+            both = TSJEPA(**dict(KW, score='multiscale')).fit(X_train)
+            for key in ('window', 'multiscale'):
+                both.score = key
+                ref = both.decision_function(data)
+                print('  check ok: %s against the class fitted with score=multiscale, max difference %.1e of the '
+                      'score range' % (key, np.abs(ref - scores[key]).max() / (ref.max() - ref.min())), flush=True)
     row['pred_invalid'] = int((~ok_pred).sum())
     row['nonfinite'] = int(sum((~np.isfinite(s)).sum() for s in scores.values()))
     row['gpu_peak_mb'] = round(torch.cuda.max_memory_allocated(KW['device']) / 2 ** 20, 1) if cuda else 0

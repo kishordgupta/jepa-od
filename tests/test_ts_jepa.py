@@ -247,5 +247,83 @@ class TestTSJEPAODVariants(unittest.TestCase):
         self.assertEqual(short(torch.randn(3, 4, 2)).shape, (3, 4, 8))
 
 
+class TestTSJEPAODWindowScores(unittest.TestCase):
+    """The scores of whole windows, ``'window'`` and ``'multiscale'``."""
+
+    def setUp(self):
+        self.X_train, self.X_test, _, self.y_test = generate_ts_data(
+            n_train=1500, n_test=600, n_channels=2, contamination=0.05,
+            anomaly_type='both', random_state=3)
+        self.kw = dict(window_size=40, patch_len=5, epochs=2, verbose=0)
+
+    def test_scores(self):
+        for score in ('window', 'multiscale'):
+            clf = TSJEPAOD(score=score, **self.kw).fit(self.X_train)
+            s = clf.decision_function(self.X_test)
+            self.assertEqual(s.shape, (len(self.X_test),))
+            self.assertTrue(np.isfinite(s).all())
+            self.assertTrue(np.isfinite(clf.decision_scores_).all())
+            self.assertGreater(roc_auc_score(self.y_test, s), 0.6)
+            self.assertEqual(clf.win_prec_.shape, (8 * 64, 8 * 64))
+
+    def test_window_is_the_distance_of_whole_windows(self):
+        clf = TSJEPAOD(score='window', **self.kw).fit(self.X_train)
+        Xs = (self.X_test - clf.X_mean_) / clf.X_std_
+        W = clf._windows(Xs, clf.window_size, 1)
+        patches = torch.from_numpy(clf._to_patches(W))
+        ctx, tgt = clf._eval_mask_set()
+        H = np.concatenate([h for _, h in clf._raw(patches, 'cpu', ctx, tgt)])
+        d = H.reshape(len(H), -1) - clf.win_mean_
+        dist = np.einsum('bi,ij,bj->b', d, clf.win_prec_, d)
+        n, w = len(self.X_test), clf.window_size
+        want = np.array([dist[max(0, t - w + 1):t + 1].mean()
+                         for t in range(n)])
+        np.testing.assert_allclose(clf.decision_function(self.X_test), want,
+                                   rtol=1e-6)
+
+    def test_multiscale_is_the_mean_of_embed_and_window(self):
+        clf = TSJEPAOD(score='multiscale', **self.kw).fit(self.X_train)
+        both = clf.decision_function(self.X_test)
+        clf.score = 'embed'
+        ze = (clf.decision_function(self.X_test)
+              - clf.comp_mean_[1]) / clf.comp_std_[1]
+        clf.score = 'window'
+        zw = (clf.decision_function(self.X_test)
+              - clf.win_comp_mean_) / clf.win_comp_std_
+        np.testing.assert_allclose(both, 0.5 * (ze + zw), rtol=1e-9)
+
+    def test_other_scores_unchanged(self):
+        clf = TSJEPAOD(score='multiscale', **self.kw).fit(self.X_train)
+        for score in ('pred', 'embed', 'combined'):
+            ref = TSJEPAOD(score=score, **self.kw).fit(self.X_train)
+            clf.score = score
+            np.testing.assert_array_equal(clf.decision_function(self.X_test),
+                                          ref.decision_function(self.X_test))
+
+    def test_max_aggregation_step_and_versions(self):
+        for kw in (dict(score_aggregation='max'), dict(step=4),
+                   dict(variant='ijepa'), dict(variant='lewm'),
+                   dict(variant='cfjepa'), dict(epochs=0)):
+            clf = TSJEPAOD(score='multiscale', **dict(self.kw, **kw))
+            s = clf.fit(self.X_train).decision_function(self.X_test)
+            self.assertTrue(np.isfinite(s).all(), kw)
+
+    def test_needs_a_fit_with_the_score(self):
+        clf = TSJEPAOD(**self.kw).fit(self.X_train)
+        clf.score = 'window'
+        with self.assertRaises(ValueError):
+            clf.decision_function(self.X_test)
+
+    def test_clone_and_pickle(self):
+        clf = TSJEPAOD(score='window', **self.kw).fit(self.X_train)
+        self.assertEqual(clone(clf).get_params(), clf.get_params())
+        again = pickle.loads(pickle.dumps(clf))
+        np.testing.assert_array_equal(again.decision_function(self.X_test),
+                                      clf.decision_function(self.X_test))
+        twice = TSJEPAOD(score='window', **self.kw).fit(self.X_train)
+        np.testing.assert_array_equal(twice.decision_scores_,
+                                      clf.decision_scores_)
+
+
 if __name__ == '__main__':
     unittest.main()

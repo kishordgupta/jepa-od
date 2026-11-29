@@ -19,6 +19,14 @@ and, for the masking of the TS-JEPA paper, the same two commands with
 
 The twelve further versions of section 7.8 use the same two commands (benchmarks/run_ts_versions.sh runs them all);
 lenepa, lewm and cfjepa ignore the mask mode and are run with ``--modes block`` only.
+
+The scores of whole windows of version 0.6.0 (section 7.17; benchmarks/run_ts_window.sh runs the four):
+
+    python benchmarks/bench_ts_jepa_final.py --seeds 5 --threads 2 --modes block --window-scores \
+        --out results/ts_window/default_trained.csv
+    ... --epochs 0 --out results/ts_window/default_untrained.csv
+    ... --tokens 2 --out results/ts_window/tokens2_trained.csv          (two tokens: patch_len = window_size // 2)
+    ... --tokens 2 --epochs 0 --out results/ts_window/tokens2_untrained.csv
 """
 import os, sys, json, glob, time, warnings, argparse
 warnings.filterwarnings('ignore')
@@ -38,6 +46,11 @@ ap.add_argument('--modes', default='block,forecast', help='mask modes to run, co
 ap.add_argument('--mask', default=None, help="MODE:RATIO, e.g. random:0.7; default: block and forecast at the "
                                              "class-default ratio")
 ap.add_argument('--variant-params', default='', help='variant_params as key=value,..., e.g. instance_norm=0')
+ap.add_argument('--window-scores', action='store_true',
+                help="fit with score='multiscale' and record the scores 'window' and 'multiscale' as well")
+ap.add_argument('--tokens', type=int, default=None,
+                help='tokens of a window: patch_len = window_size // TOKENS (default: the patch length of the '
+                     'benchmark, 5 or 10 timestamps)')
 ap.add_argument('--threads', type=int, default=3)
 ap.add_argument('--out', default=os.path.join(ROOT, 'results', 'ts_results_jepa_final.csv'))
 args = ap.parse_args()
@@ -57,22 +70,31 @@ REAL_SEEDS = range(1 if args.seeds is None else args.seeds)
 TAG = args.tag
 out = args.out
 rows = []
+# with --window-scores the network is fitted as before and the windows of the training series are calibrated too
+FIT_SCORE = 'multiscale' if args.window_scores else 'combined'
+SCORES = ('pred', 'embed', 'combined') + (('window', 'multiscale') if args.window_scores else ())
+
+
+def patch_len(window, patch):
+    return window // args.tokens if args.tokens else patch
+
 
 def run(tag, Xtr, Xte, yte, window, patch, seed, protocol):
     for mode in MODES:
         t0 = time.time()
-        clf = TSJEPAOD(window_size=window, patch_len=patch, mask_mode=mode, score='combined',
+        clf = TSJEPAOD(window_size=window, patch_len=patch_len(window, patch), mask_mode=mode, score=FIT_SCORE,
                        random_state=seed, verbose=0, **KW).fit(Xtr)
         tfit = time.time() - t0
-        for sc in ('pred', 'embed', 'combined'):
-            clf.score = sc
+        for sc in SCORES:
+            clf.score = sc; t0 = time.time()
             if Xte is None:
                 Xs = (np.asarray(Xtr, float).reshape(-1, 1) - clf.X_mean_) / clf.X_std_
                 s, valid = clf._score_series(Xs, clf._resolve_device()); s[~valid] = np.nanmedian(s[valid])
             else:
                 s = clf.decision_function(Xte)
             rows.append(dict(dataset=tag, model=f'{TAG}-{mode}[{sc}]', auc=roc_auc_score(yte, s),
-                             ap=average_precision_score(yte, s), time=tfit, protocol=protocol, seed=seed))
+                             ap=average_precision_score(yte, s), time=tfit, protocol=protocol, seed=seed,
+                             time_score=time.time() - t0))
     pd.DataFrame(rows).to_csv(out, index=False); print(tag, seed, 'done', flush=True)
 
 for nch, atype in [(1, 'point'), (1, 'subsequence'), (3, 'both')]:
@@ -95,15 +117,16 @@ fitted = {}
 for seed in REAL_SEEDS:
     for mode in MODES:
         t0 = time.time()
-        fitted[mode, seed] = (TSJEPAOD(window_size=60, patch_len=5, mask_mode=mode, score='combined',
+        fitted[mode, seed] = (TSJEPAOD(window_size=60, patch_len=patch_len(60, 5), mask_mode=mode, score=FIT_SCORE,
                                        random_state=seed, verbose=0, **KW).fit(Xtr), time.time() - t0)
 for f in sorted(glob.glob(os.path.join(ROOT, 'data', 'skab', 'valve1_*.csv'))):
     te = pd.read_csv(f, sep=';'); Xte, yte = te[feat].values.astype(float), te['anomaly'].values.astype(int)
     tag = 'SKAB-' + os.path.basename(f)[:-4]
     for (mode, seed), (clf, tfit) in fitted.items():
-        for sc in ('pred', 'embed', 'combined'):
-            clf.score = sc; s = clf.decision_function(Xte)
+        for sc in SCORES:
+            clf.score = sc; t0 = time.time(); s = clf.decision_function(Xte)
             rows.append(dict(dataset=tag, model=f'{TAG}-{mode}[{sc}]', auc=roc_auc_score(yte, s),
-                             ap=average_precision_score(yte, s), time=tfit, protocol='train-free/test', seed=seed))
+                             ap=average_precision_score(yte, s), time=tfit, protocol='train-free/test', seed=seed,
+                             time_score=time.time() - t0))
     pd.DataFrame(rows).to_csv(out, index=False); print(tag, 'done', flush=True)
 print('ALL DONE')

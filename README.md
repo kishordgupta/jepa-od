@@ -407,6 +407,33 @@ the 14,980 runs gave a score; 52 were stopped after four hours for one series (5
 * With the measure computed on the part after the training prefix only, all 28 differences keep their
   sign.
 
+### Why the default loses on ECG and UCR series (exploratory)
+
+`REPORT.md` section 7.15. No plan was fixed in advance and nothing here is a test.
+
+| mean VUS-PR | ECG, multivariate (49) | ECG, univariate (37) | UCR (60 sampled) | YAHOO (60 sampled) |
+|---|---|---|---|---|
+| `TSJEPAOD()`, `embed`: one token of 10 timestamps | 0.165 | 0.150 | 0.101 | 0.651 |
+| the same network, whole windows of 100, Gaussian | 0.508 | 0.579 | 0.489 | 0.315 |
+| the same network, whole windows, nearest neighbour | 0.553 | 0.629 | 0.505 | 0.198 |
+| `TSJEPAOD(patch_len=50)`, `embed` | 0.398 | 0.421 | 0.373 | 0.430 |
+| no network, raw windows of 100, Gaussian | 0.444 | 0.295 | 0.322 | 0.536 |
+| PyOD `TimeSeriesOD` + `KNN` | 0.497 | 0.554 | 0.498 | 0.176 |
+
+* The cause is the unit that is scored, not the network or its training: the classes score one patch of
+  10 timestamps at a time, and a heartbeat is a hundred timestamps or more. Without any network a
+  Gaussian on patches of 10 timestamps has 0.154 on the multivariate ECG recordings and 0.444 on windows
+  of 100.
+* Scoring whole windows of the same embeddings puts the detector above PyOD's `KNN` on the ECG
+  recordings and level with it on the sampled UCR series. `patch_len=50`, a setting the class already
+  has, recovers much of it.
+* The price is paid on point anomalies (YAHOO), where the short unit is the one that works. The period
+  of a series says which unit fits it.
+* With whole windows and a Gaussian, the embeddings are better than the raw windows on the ECG and UCR
+  series, and training adds 0.04 to 0.09 there. With nearest neighbours neither matters.
+* The classes and their defaults were not changed. A claim would need a run on all series with the
+  comparisons fixed first.
+
 ## Install
 
 ```bash
@@ -613,10 +640,24 @@ python benchmarks/make_tsb_pyod_tables.py            # tables, the 28 tests and 
 python benchmarks/make_leaderboard.py                # LEADERBOARD.md with the PyOD rows
 ```
 
+The diagnosis of section 7.15 (a few minutes without a network on four GPUs, half an hour inside the detector):
+
+```bash
+python -I benchmarks/diag_tsb_nonet.py --data <folder with TSB-AD-M/ and TSB-AD-U/> \
+    --lists <TSB-AD clone>/Datasets/File_List --out <work folder>/results/tsb --device cuda:0
+python -I benchmarks/diag_tsb_window.py --repo <this repository> --data <folder with TSB-AD-M/ and TSB-AD-U/> \
+    --lists <TSB-AD clone>/Datasets/File_List --out <work folder>/results/tsb --tag win_trained
+    # also: --tag win_e0 --params epochs=0   and   --tag win_p50 --params window_size=100,patch_len=50
+python -I benchmarks/eval_tsb.py --tsb <TSB-AD clone> --data <folder with TSB-AD-M/ and TSB-AD-U/> \
+    --results <work folder>/results/tsb --tags 'nonet_*' --jobs 48      # and --tags 'win_*'
+python benchmarks/make_tsb_unit_tables.py            # tables and REPORT.md section 7.15
+```
+
 Result tables for the committed runs are in `results/report_tables.md`, `results/tjepa_tables.md`,
 `results/extended_tables.md`, `results/ts_control_tables.md`, `results/ts_variant_tables.md`,
 `results/ts_versions_tables.md`, `results/tsb_tables.md`, `results/tsb_confirm_tables.md`,
-`results/tsb_more_tables.md`, `results/tsb_scjepa_tables.md`, `results/tsb_pyod_tables.md` and `LEADERBOARD.md`
+`results/tsb_more_tables.md`, `results/tsb_scjepa_tables.md`, `results/tsb_pyod_tables.md`,
+`results/tsb_unit_tables.md` and `LEADERBOARD.md`
 (`benchmarks/make_tjepa_tables.py` builds `results/tjepa_tables.md`; the committed run was five parallel jobs with
 3 threads each, see the header of `bench_tjepa.py`). Runs are deterministic for a fixed seed and thread count; a different thread count
 changes single results (by up to 0.08 ROC-AUC between one and three threads) and leaves the means over datasets within 0.002.

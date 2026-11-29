@@ -79,8 +79,8 @@ def scaled(score):
 
 
 def names(saved):
-    """The score vectors of one file: the three score types, or whatever a reference detector saved."""
-    return [name for name in SCORES if name in saved.files] or list(saved.files)
+    """The score vectors of one file: the three score types, then whatever else a run saved."""
+    return [name for name in SCORES if name in saved.files] + [name for name in saved.files if name not in SCORES]
 
 
 def measures(score, label, window):

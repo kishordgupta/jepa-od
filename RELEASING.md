@@ -12,39 +12,31 @@ once: a file that turns out to be wrong needs a new number.
    python -m pytest tests -q
    ```
 
-3. Build the source distribution and the wheel into `dist/`:
-
-   ```bash
-   rm -rf dist && uv build
-   ```
-
-   (`python -m build` does the same.) The source distribution holds the package, `tests/` and
-   `examples/` (`MANIFEST.in`); the wheel holds the package only.
-4. Check the two files without uploading:
-
-   ```bash
-   uv publish --dry-run
-   ```
-
-5. Upload. The command asks for a username and a password: the username is `__token__`, the password
-   is an API token of the PyPI account (Account settings, API tokens). Do not write the token into a
-   file of the repository.
-
-   ```bash
-   uv publish
-   ```
-
-   To rehearse on TestPyPI first, with a token of a TestPyPI account:
-
-   ```bash
-   uv publish --publish-url https://test.pypi.org/legacy/
-   ```
-
-6. Tag the commit that was uploaded, with the number of the version:
+3. Commit, push, and push a tag `v` + the version. The tag starts the workflow
+   `.github/workflows/publish.yml`, which builds the source distribution and the wheel, checks them,
+   stops if the tag is not the version of the package, and uploads both files to PyPI:
 
    ```bash
    git tag v0.6.1 && git push origin v0.6.1
    ```
+
+   PyPI accepts the upload through a trusted publisher set on the PyPI account (project `jepa-od`,
+   owner `kishordgupta`, repository `jepa-od`, workflow `publish.yml`, environment `pypi`), so no token
+   is stored anywhere. The source distribution holds the package, `tests/` and `examples/`
+   (`MANIFEST.in`); the wheel holds the package only.
+4. Look at the run under Actions on GitHub, then at https://pypi.org/project/jepa-od/.
+
+To build and check the files on a machine before tagging:
+
+```bash
+rm -rf dist && uv build && uv publish --dry-run
+```
+
+To upload by hand instead of through the workflow, `uv publish` asks for a username (`__token__`) and a
+password (an API token of the PyPI account). Do not write the token into a file of the repository.
+
+A change of the workflow file can be pushed only by a GitHub sign-in that may edit workflows (the
+`workflow` scope of `gh`), or made in GitHub's web editor.
 
 What was checked for 0.6.1 (2026-11-29): the wheel was built from the source distribution and installed
 into an empty folder; the tests ran against that copy, outside the repository, with PyOD 3.6.8 and with

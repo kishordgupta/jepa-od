@@ -1,5 +1,6 @@
-# Builds the source distribution and the wheel and uploads them to PyPI when a
-# tag v* is pushed. PyPI accepts the upload through a trusted publisher
+# Builds the source distribution and the wheel, tries the wheel in an empty
+# environment, and uploads both files to PyPI when a tag v* is pushed. PyPI
+# accepts the upload through a trusted publisher
 # (repository kishordgupta/jepa-od, workflow publish.yml, environment pypi),
 # so no token is stored anywhere.
 name: Publish to PyPI
@@ -28,6 +29,13 @@ jobs:
         run: |
           test -f "dist/jepa_od-${GITHUB_REF_NAME#v}.tar.gz"
           test -f "dist/jepa_od-${GITHUB_REF_NAME#v}-py3-none-any.whl"
+      - name: Install the wheel into an empty environment and use it
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          /tmp/clean/bin/python -m pip install dist/*.whl
+          cd /tmp
+          /tmp/clean/bin/python -c "import numpy as np, jepa_od; from jepa_od import JEPAOD, TJEPAOD, TSJEPAOD; TSJEPAOD(window_size=40, patch_len=5, epochs=1, verbose=0).fit(np.random.RandomState(0).randn(600, 1)); print('jepa_od', jepa_od.__version__, 'works in an empty environment')"
       - uses: actions/upload-artifact@v7
         with:
           name: dist

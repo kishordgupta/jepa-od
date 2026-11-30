@@ -34,7 +34,7 @@ once: a file that turns out to be wrong needs a new number.
    and fits a detector there, and uploads both files to PyPI:
 
    ```bash
-   git tag v0.6.2 && git push origin v0.6.2
+   git tag v0.6.3 && git push origin v0.6.3
    ```
 
    PyPI accepts the upload through a trusted publisher set on the PyPI account (project `jepa-od`,
@@ -50,8 +50,8 @@ password (an API token of the PyPI account). Do not write the token into a file 
 A change of the workflow file can be pushed only by a GitHub sign-in that may edit workflows (the
 `workflow` scope of `gh`), or made in GitHub's web editor.
 
-What was checked for 0.6.2 (2026-11-30): the wheel was built from the source distribution and installed
+What was checked for 0.6.3 (2026-11-30): the wheel was built from the source distribution and installed
 with its requirements into a new, empty environment (Python 3.11, PyOD 3.6.9, numpy 2.4, torch 2.15), and
-the whole test suite ran there, outside the repository. For 0.6.1 the same tests had passed against the
-wheel in the development environment, which had `tqdm`; the syntax of the package was checked under
-Python 3.9. No other version of Python, numpy or torch has been tried.
+the whole test suite ran there, outside the repository; the syntax of the package was checked under
+Python 3.9. No other version of Python, numpy or torch has been tried. 0.6.3 has the code of 0.6.2 and a
+new `README.md`, which is the text of the PyPI page.

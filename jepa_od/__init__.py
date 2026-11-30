@@ -12,4 +12,4 @@ from .tjepa import TJEPAOD
 from .ts_jepa import TSJEPAOD
 
 __all__ = ['JEPAOD', 'TJEPAOD', 'TSJEPAOD']
-__version__ = '0.6.1'
+__version__ = '0.6.2'

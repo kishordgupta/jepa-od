@@ -25,8 +25,9 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 # pyod 3.6.7 is the first release whose deep-learning base class is the one the
-# test suite ran against (3.6.8 and 3.6.9)
-dependencies = ["numpy", "scikit-learn", "torch>=2.0", "pyod>=3.6.7"]
+# test suite ran against (3.6.8 and 3.6.9). tqdm is imported by that base class
+# (pyod.models.base_dl) and PyOD does not install it.
+dependencies = ["numpy", "scikit-learn", "torch>=2.0", "pyod>=3.6.7", "tqdm"]
 
 [project.optional-dependencies]
 test = ["pytest"]

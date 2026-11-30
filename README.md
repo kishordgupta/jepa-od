@@ -506,7 +506,7 @@ runs (`results/ts_window_plan.md`).
 ## Install
 
 ```bash
-pip install jepa-od         # installs numpy, scikit-learn, torch and pyod (3.6.7 or later)
+pip install jepa-od         # installs numpy, scikit-learn, torch, tqdm and pyod (3.6.7 or later)
 ```
 
 Python 3.9 or later. For the tests and the benchmarks, install from a clone of the repository:
@@ -785,6 +785,9 @@ the PyOD branch is unchanged and has none of them.
 0.6.1 (2026-11-29) is the first version packaged for PyPI. Its detectors and their scores are those of
 0.6.0; `TSJEPAOD` no longer imports a private module of PyOD, and PyOD 3.6.7 is the lowest version the
 package accepts.
+0.6.2 (2026-11-30) adds `tqdm` to the requirements and changes nothing else. PyOD's deep-learning base
+class imports `tqdm` and PyOD does not install it, so after `pip install jepa-od==0.6.1` into an empty
+environment `import jepa_od` fails until `tqdm` is installed. Use 0.6.2.
 The first comment on the PyOD issue describes four versions. A second one, posted on 2026-11-22, links the
 branch and names the three versions level with the default (`kerjepa`, `vicreg`, `lambdajepa`); its text is
 in `integration/PYOD_ISSUE_COMMENT2_DRAFT.md`. It does not mention the nine other versions in the branch.

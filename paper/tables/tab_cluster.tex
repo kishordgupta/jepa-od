@@ -1,0 +1,50 @@
+\begin{tabular}{@{}llrccrc@{}}
+\toprule
+comparison ($a-b$) & set & mean & 95\% CI, series & 95\% CI, sources & sources $+/-$ & $p$, sources \\
+\midrule
+training, default surprise & M & +0.005 & [+0.001, +0.009] & [-0.001, +0.012] & 12/5 & 0.071 \\
+training, default surprise & U & +0.032 & [+0.026, +0.038] & \textbf{[+0.010, +0.073]} & 20/3 & $<$0.001 \\
+training, \rc{lewm} surprise & M & +0.021 & [+0.010, +0.033] & [-0.004, +0.057] & 10/7 & 0.579 \\
+training, \rc{lewm} surprise & U & +0.077 & [+0.063, +0.091] & \textbf{[+0.008, +0.193]} & 17/6 & 0.002 \\
+frozen random encoder, \rc{lejepa} & M & +0.005 & [+0.003, +0.008] & \textbf{[+0.001, +0.011]} & 13/4 & 0.013 \\
+frozen random encoder, \rc{lejepa} & U & +0.016 & [+0.013, +0.021] & \textbf{[+0.006, +0.038]} & 20/3 & 0.002 \\
+frozen random encoder, \rc{lewm} & M & +0.016 & [+0.008, +0.025] & [-0.002, +0.042] & 11/6 & 0.284 \\
+frozen random encoder, \rc{lewm} & U & +0.104 & [+0.089, +0.119] & \textbf{[+0.032, +0.251]} & 19/4 & $<$0.001 \\
+trained vs.\ frozen encoder, \rc{lejepa} & M & -0.001 & [-0.004, +0.002] & [-0.004, +0.004] & 7/10 & 0.611 \\
+trained vs.\ frozen encoder, \rc{lejepa} & U & +0.015 & [+0.011, +0.020] & \textbf{[+0.001, +0.041]} & 9/14 & 0.893 \\
+trained vs.\ frozen encoder, \rc{lewm} & M & +0.005 & [-0.001, +0.012] & [-0.006, +0.017] & 10/7 & 0.678 \\
+trained vs.\ frozen encoder, \rc{lewm} & U & -0.026 & [-0.036, -0.017] & [-0.068, +0.017] & 11/12 & 0.777 \\
+true vs.\ shuffled order, \rc{lejepa} & M & +0.003 & [+0.001, +0.005] & \textbf{[+0.000, +0.008]} & 10/7 & 0.159 \\
+true vs.\ shuffled order, \rc{lejepa} & U & +0.010 & [+0.007, +0.013] & \textbf{[+0.005, +0.020]} & 17/6 & 0.005 \\
+true vs.\ shuffled order, \rc{lewm} & M & +0.020 & [+0.013, +0.029] & \textbf{[+0.003, +0.048]} & 14/3 & 0.008 \\
+true vs.\ shuffled order, \rc{lewm} & U & +0.047 & [+0.039, +0.056] & \textbf{[+0.018, +0.086]} & 19/4 & $<$0.001 \\
+latent vs.\ observation target, \rc{lejepa} & M & -0.011 & [-0.018, -0.006] & \textbf{[-0.028, -0.000]} & 6/11 & 0.243 \\
+latent vs.\ observation target, \rc{lejepa} & U & -0.067 & [-0.080, -0.056] & \textbf{[-0.139, -0.022]} & 5/18 & $<$0.001 \\
+latent vs.\ observation target, \rc{lewm} & M & +0.013 & [+0.006, +0.020] & \textbf{[+0.002, +0.025]} & 11/6 & 0.225 \\
+latent vs.\ observation target, \rc{lewm} & U & -0.050 & [-0.061, -0.040] & \textbf{[-0.101, -0.008]} & 10/13 & 0.092 \\
+next state vs.\ in-painting (same network) & M & +0.007 & [+0.003, +0.011] & [-0.000, +0.017] & 10/7 & 0.225 \\
+next state vs.\ in-painting (same network) & U & +0.009 & [+0.005, +0.013] & \textbf{[+0.001, +0.018]} & 15/8 & 0.038 \\
+rollout vs.\ teacher forcing, \rc{lewm} & M & +0.001 & [-0.006, +0.009] & [-0.016, +0.026] & 5/12 & 0.109 \\
+rollout vs.\ teacher forcing, \rc{lewm} & U & -0.017 & [-0.024, -0.012] & [-0.041, +0.006] & 7/16 & 0.329 \\
+embedding score vs.\ raw patches & M & +0.007 & [-0.004, +0.017] & [-0.013, +0.021] & 9/8 & 0.927 \\
+embedding score vs.\ raw patches & U & -0.063 & [-0.080, -0.047] & [-0.143, +0.047] & 12/11 & 0.777 \\
+\score{window} vs.\ \score{pred} & M & +0.120 & [+0.085, +0.155] & \textbf{[+0.006, +0.247]} & 11/6 & 0.098 \\
+\score{window} vs.\ \score{pred} & U & +0.192 & [+0.166, +0.218] & \textbf{[+0.059, +0.333]} & 16/7 & 0.016 \\
+\score{window} vs.\ raw windows & M & +0.007 & [-0.030, +0.044] & [-0.058, +0.061] & 7/10 & 0.712 \\
+\score{window} vs.\ raw windows & U & -0.012 & [-0.035, +0.011] & [-0.141, +0.131] & 10/13 & 0.286 \\
+\score{window} vs.\ windowed KNN & M & +0.020 & [-0.015, +0.055] & [-0.031, +0.083] & 11/6 & 0.517 \\
+\score{window} vs.\ windowed KNN & U & +0.054 & [+0.038, +0.070] & [-0.000, +0.093] & 14/9 & 0.315 \\
+default surprise vs.\ windowed KNN & M & -0.100 & [-0.135, -0.066] & \textbf{[-0.218, -0.004]} & 5/12 & 0.120 \\
+default surprise vs.\ windowed KNN & U & -0.138 & [-0.160, -0.115] & [-0.300, +0.007] & 7/16 & 0.015 \\
+\rc{vicreg} vs.\ default & M & +0.011 & [+0.006, +0.016] & \textbf{[+0.001, +0.025]} & 13/4 & 0.017 \\
+\rc{vicreg} vs.\ default & U & +0.055 & [+0.044, +0.066] & \textbf{[+0.012, +0.131]} & 17/6 & 0.010 \\
+\rc{lambdajepa} vs.\ default & M & +0.005 & [+0.002, +0.008] & [-0.002, +0.011] & 13/4 & 0.051 \\
+\rc{lambdajepa} vs.\ default & U & +0.028 & [+0.020, +0.037] & \textbf{[+0.000, +0.089]} & 13/10 & 0.151 \\
+\rc{lewm} vs.\ default & M & +0.040 & [+0.029, +0.051] & \textbf{[+0.012, +0.070]} & 12/5 & 0.071 \\
+\rc{lewm} vs.\ default & U & +0.029 & [+0.016, +0.042] & [-0.020, +0.079] & 14/9 & 0.247 \\
+\rc{straight} vs.\ \rc{lewm} & M & +0.037 & [+0.018, +0.058] & [-0.014, +0.130] & 8/9 & 0.678 \\
+\rc{straight} vs.\ \rc{lewm} & U & +0.012 & [+0.004, +0.020] & [-0.011, +0.031] & 14/9 & 0.211 \\
+\rc{hepa} vs.\ default & M & +0.069 & [+0.045, +0.094] & \textbf{[+0.002, +0.137]} & 12/5 & 0.120 \\
+\rc{hepa} vs.\ default & U & -0.007 & [-0.019, +0.005] & [-0.051, +0.062] & 15/8 & 0.329 \\
+\bottomrule
+\end{tabular}

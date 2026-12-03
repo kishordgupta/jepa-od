@@ -1,0 +1,32 @@
+\begin{tabular}{@{}lccccc|cc@{}}
+\toprule
+ & M-Eva & M-Tun. & U-Eva & U-Tun. & U-Rest & M, all & U, all \\
+ & (180) & (20) & (350) & (48) & (472) & (200) & (870) \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Default recipe (\texttt{lejepa}), five scores}} \\
+\quad \texttt{pred} (token), trained & 0.351 & 0.363 & 0.378 & 0.337 & 0.177 & 0.352 & 0.267 \\
+\quad \texttt{pred} (token), zero epochs & 0.347 & 0.353 & 0.346 & 0.304 & 0.146 & 0.347 & 0.235 \\
+\quad \texttt{embed} (token), trained & 0.353 & 0.373 & 0.461 & 0.449 & 0.432 & 0.355 & 0.445 \\
+\quad \texttt{window}, trained & 0.465 & 0.537 & 0.585 & 0.535 & 0.357 & 0.472 & 0.459 \\
+\quad \texttt{window}, zero epochs & 0.458 & 0.523 & 0.553 & 0.503 & 0.333 & 0.464 & 0.431 \\
+\quad \texttt{multiscale}, trained & 0.453 & 0.529 & 0.597 & 0.558 & 0.381 & 0.461 & 0.478 \\
+\multicolumn{8}{@{}l}{\emph{Other recipes, score \texttt{pred}, trained}} \\
+\quad \texttt{vicreg} & 0.360 & 0.390 & 0.417 & 0.410 & 0.242 & 0.363 & 0.322 \\
+\quad \texttt{lambdajepa} & 0.355 & 0.372 & 0.392 & 0.367 & 0.216 & 0.357 & 0.295 \\
+\quad \texttt{lewm} & 0.386 & 0.441 & 0.394 & 0.398 & 0.213 & 0.392 & 0.296 \\
+\quad \texttt{straight} & 0.427 & 0.444 & 0.398 & 0.396 & 0.232 & 0.429 & 0.308 \\
+\quad \texttt{hepa} & 0.414 & 0.481 & 0.418 & 0.338 & 0.134 & 0.421 & 0.260 \\
+\quad \texttt{scjepa} & 0.122 & 0.184 & 0.150 & 0.150 & 0.132 & 0.128 & 0.140 \\
+\multicolumn{8}{@{}l}{\emph{No network: Gaussian on standardised raw inputs}} \\
+\quad raw patches of 10 & 0.345 & 0.374 & 0.465 & 0.458 & 0.545 & 0.348 & 0.508 \\
+\quad raw windows of 100 & 0.458 & 0.532 & 0.545 & 0.512 & 0.412 & 0.465 & 0.471 \\
+\multicolumn{8}{@{}l}{\emph{PyOD 3.6.9 detectors, class defaults}} \\
+\quad windowed KNN & 0.445 & 0.515 & 0.541 & 0.489 & 0.294 & 0.452 & 0.404 \\
+\quad windowed AutoEncoder & 0.430 & 0.532 & 0.512 & 0.478 & 0.324 & 0.440 & 0.408 \\
+\quad windowed LOF & 0.414 & 0.505 & 0.474 & 0.434 & 0.291 & 0.423 & 0.372 \\
+\quad LSTM-AD & 0.324 & 0.380 & 0.399 & 0.358 & 0.385 & 0.329 & 0.389 \\
+\quad Anomaly Transformer & 0.253 & 0.268 & 0.227 & 0.207 & 0.120 & 0.254 & 0.168 \\
+\multicolumn{8}{@{}l}{\emph{Best mean published by TSB-AD (tuned, other protocol)}} \\
+\quad CNN / Sub-PCA & 0.313 & & 0.423 & & & & \\
+\bottomrule
+\end{tabular}

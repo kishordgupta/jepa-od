@@ -1,0 +1,26 @@
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{masked: \rc{lejepa}} & \multicolumn{2}{c}{next state: \rc{lewm}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+surprise (\score{pred}) & M (200) & U (870) & M (200) & U (870) \\
+\midrule
+trained, 10 epochs & 0.352 & 0.267 & 0.392 & 0.296 \\
+zero epochs (random network) & 0.347$^{\downarrow}$ & 0.235$^{\downarrow}$ & 0.371$^{\downarrow}$ & 0.219$^{\downarrow}$ \\
+frozen random encoder & 0.353$^{\circ}$ & 0.252$^{\downarrow}$ & 0.387$^{\circ}$ & 0.322$^{\uparrow}$ \\
+trained on time-shuffled windows & 0.349$^{\downarrow}$ & 0.257$^{\downarrow}$ & 0.372$^{\downarrow}$ & 0.249$^{\downarrow}$ \\
+predicts observations & 0.363$^{\uparrow}$ & 0.334$^{\uparrow}$ & 0.379$^{\downarrow}$ & 0.346$^{\uparrow}$ \\
+\midrule
+trained, 100 epochs & 0.365$^{\uparrow}$ & 0.362$^{\uparrow}$ & 0.400$^{\circ}$ & 0.323$^{\uparrow}$ \\
+\quad frozen random encoder & -- & -- & & \\
+\quad time-shuffled windows & -- & -- & & \\
+\midrule
+next-state mask (same network) & 0.359$^{\uparrow}$ & 0.276$^{\uparrow}$ & & \\
+\quad zero epochs & 0.348$^{\downarrow}$ & 0.238$^{\downarrow}$ & & \\
+open-loop rollout, 5 horizons & & & 0.394$^{\circ}$ & 0.280$^{\downarrow}$ \\
+\quad teacher forcing, same patches & & & 0.393 & 0.297 \\
+\midrule
+no network: Gaussian, raw patches & 0.348 & 0.508 & 0.348 & 0.508 \\
+no network: Gaussian, raw windows & 0.465 & 0.471 & 0.465 & 0.471 \\
+PyOD windowed KNN & 0.452 & 0.404 & 0.452 & 0.404 \\
+\bottomrule
+\end{tabular}

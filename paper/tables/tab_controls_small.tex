@@ -1,0 +1,20 @@
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{masked: \rc{lejepa}} & \multicolumn{3}{c}{next state: \rc{lewm}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+surprise (\score{pred}) & synth. & SKAB & NAB & synth. & SKAB & NAB \\
+\midrule
+trained, 10 epochs & 0.941 & 0.825 & 0.628 & 0.934 & 0.724 & 0.622 \\
+zero epochs & 0.798 & 0.831 & 0.671 & 0.800 & 0.809 & 0.661 \\
+frozen random encoder, trained predictor & 0.880 & 0.830 & 0.693 & 0.940 & 0.814 & 0.635 \\
+trained on time-shuffled windows & 0.919 & 0.824 & 0.590 & 0.725 & 0.674 & 0.510 \\
+predicts observations, not embeddings & 0.961 & 0.876 & 0.674 & 0.958 & 0.902 & 0.619 \\
+\midrule
+next-state mask, same network & 0.950 & 0.850 & 0.585 & & & \\
+\quad zero epochs & 0.795 & 0.852 & 0.664 & & & \\
+open-loop rollout, mean of horizons & & & & 0.934 & 0.640 & 0.619 \\
+\quad teacher forcing, same patches & & & & 0.939 & 0.721 & 0.628 \\
+\midrule
+no network: raw patches & \multicolumn{6}{c}{0.956 / 0.862 / 0.617 (synthetic / SKAB / NAB)} \\
+\bottomrule
+\end{tabular}

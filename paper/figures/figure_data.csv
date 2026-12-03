@@ -1,0 +1,267 @@
+figure,key,value
+versions,lejepa M,0.3520
+versions,lejepa U,0.2669
+versions,vicreg M,0.3630
+versions,vicreg U,0.3216
+versions,kerjepa M,0.3515
+versions,kerjepa U,0.2674
+versions,lpjepa M,0.3559
+versions,lpjepa U,0.2621
+versions,lambdajepa M,0.3567
+versions,lambdajepa U,0.2953
+versions,ijepa M,0.2950
+versions,ijepa U,0.2218
+versions,tsjepa M,0.3339
+versions,tsjepa U,0.2535
+versions,tjepa M,0.3112
+versions,tjepa U,0.2543
+versions,vjepa M,0.2857
+versions,vjepa U,0.2119
+versions,vjepa21 M,0.2973
+versions,vjepa21 U,0.2077
+versions,cjepa M,0.3015
+versions,cjepa U,0.2239
+versions,sjepa M,0.3016
+versions,sjepa U,0.2194
+versions,salt M,0.3104
+versions,salt U,0.2333
+versions,njepa M,0.2744
+versions,njepa U,0.2063
+versions,gmmjepa M,0.2790
+versions,gmmjepa U,0.2201
+versions,variational M,0.3048
+versions,variational U,0.2486
+versions,phijepa M,0.3077
+versions,phijepa U,0.2282
+versions,ststjepa M,0.3576
+versions,ststjepa U,0.2680
+versions,harjepa M,0.3467
+versions,harjepa U,0.2378
+versions,lenepa M,0.3477
+versions,lenepa U,0.3476
+versions,lewm M,0.3919
+versions,lewm U,0.2960
+versions,subjepa M,0.3846
+versions,subjepa U,0.2918
+versions,straight M,0.4290
+versions,straight U,0.3077
+versions,motionjepa M,0.3885
+versions,motionjepa U,0.2867
+versions,hepa M,0.4210
+versions,hepa U,0.2595
+versions,cfjepa M,0.2647
+versions,cfjepa U,0.2414
+versions,scjepa M,0.1278
+versions,scjepa U,0.1398
+versions,"no network, raw patches M",0.3480
+versions,"no network, raw patches U",0.5083
+versions,"no network, raw windows M",0.4651
+versions,"no network, raw windows U",0.4710
+versions,PyOD windowed KNN M,0.4524
+versions,PyOD windowed KNN U,0.4045
+versions,"default, score window M",0.4720
+versions,"default, score window U",0.4587
+training,scjepa M-all trained,0.1278
+training,scjepa M-all untrained,0.1125
+training,njepa M-all trained,0.2744
+training,njepa M-all untrained,0.1375
+training,vjepa21 M-all trained,0.2973
+training,vjepa21 M-all untrained,0.1477
+training,vjepa M-all trained,0.2857
+training,vjepa M-all untrained,0.1375
+training,sjepa M-all trained,0.3016
+training,sjepa M-all untrained,0.1378
+training,gmmjepa M-all trained,0.2790
+training,gmmjepa M-all untrained,0.1375
+training,ijepa M-all trained,0.2950
+training,ijepa M-all untrained,0.1375
+training,cjepa M-all trained,0.3015
+training,cjepa M-all untrained,0.1375
+training,phijepa M-all trained,0.3077
+training,phijepa M-all untrained,0.1245
+training,salt M-all trained,0.3104
+training,salt M-all untrained,0.1395
+training,harjepa M-all trained,0.3467
+training,harjepa M-all untrained,0.3474
+training,cfjepa M-all trained,0.2647
+training,cfjepa M-all untrained,0.2144
+training,variational M-all trained,0.3048
+training,variational M-all untrained,0.1735
+training,tsjepa M-all trained,0.3339
+training,tsjepa M-all untrained,0.1804
+training,tjepa M-all trained,0.3112
+training,tjepa M-all untrained,0.1763
+training,hepa M-all trained,0.4210
+training,hepa M-all untrained,0.3993
+training,lpjepa M-all trained,0.3559
+training,lpjepa M-all untrained,0.3476
+training,lejepa M-all trained,0.3520
+training,lejepa M-all untrained,0.3474
+training,kerjepa M-all trained,0.3515
+training,kerjepa M-all untrained,0.3474
+training,ststjepa M-all trained,0.3576
+training,ststjepa M-all untrained,0.3477
+training,motionjepa M-all trained,0.3885
+training,motionjepa M-all untrained,0.3707
+training,subjepa M-all trained,0.3846
+training,subjepa M-all untrained,0.3707
+training,lambdajepa M-all trained,0.3567
+training,lambdajepa M-all untrained,0.3474
+training,lewm M-all trained,0.3919
+training,lewm M-all untrained,0.3707
+training,straight M-all trained,0.4290
+training,straight M-all untrained,0.3707
+training,vicreg M-all trained,0.3630
+training,vicreg M-all untrained,0.3474
+training,lenepa M-all trained,0.3477
+training,lenepa M-all untrained,0.3526
+training,scjepa U-all trained,0.1398
+training,scjepa U-all untrained,0.0838
+training,njepa U-all trained,0.2063
+training,njepa U-all untrained,0.0897
+training,vjepa21 U-all trained,0.2077
+training,vjepa21 U-all untrained,0.1329
+training,vjepa U-all trained,0.2119
+training,vjepa U-all untrained,0.0897
+training,sjepa U-all trained,0.2194
+training,sjepa U-all untrained,0.0935
+training,gmmjepa U-all trained,0.2201
+training,gmmjepa U-all untrained,0.0897
+training,ijepa U-all trained,0.2218
+training,ijepa U-all untrained,0.0897
+training,cjepa U-all trained,0.2239
+training,cjepa U-all untrained,0.0897
+training,phijepa U-all trained,0.2282
+training,phijepa U-all untrained,0.0573
+training,salt U-all trained,0.2333
+training,salt U-all untrained,0.0613
+training,harjepa U-all trained,0.2378
+training,harjepa U-all untrained,0.2352
+training,cfjepa U-all trained,0.2414
+training,cfjepa U-all untrained,0.1403
+training,variational U-all trained,0.2486
+training,variational U-all untrained,0.0801
+training,tsjepa U-all trained,0.2535
+training,tsjepa U-all untrained,0.0820
+training,tjepa U-all trained,0.2543
+training,tjepa U-all untrained,0.1134
+training,hepa U-all trained,0.2595
+training,hepa U-all untrained,0.2190
+training,lpjepa U-all trained,0.2621
+training,lpjepa U-all untrained,0.2330
+training,lejepa U-all trained,0.2669
+training,lejepa U-all untrained,0.2352
+training,kerjepa U-all trained,0.2674
+training,kerjepa U-all untrained,0.2352
+training,ststjepa U-all trained,0.2680
+training,ststjepa U-all untrained,0.2364
+training,motionjepa U-all trained,0.2867
+training,motionjepa U-all untrained,0.2188
+training,subjepa U-all trained,0.2918
+training,subjepa U-all untrained,0.2188
+training,lambdajepa U-all trained,0.2953
+training,lambdajepa U-all untrained,0.2352
+training,lewm U-all trained,0.2960
+training,lewm U-all untrained,0.2188
+training,straight U-all trained,0.3077
+training,straight U-all untrained,0.2188
+training,vicreg U-all trained,0.3216
+training,vicreg U-all untrained,0.2352
+training,lenepa U-all trained,0.3476
+training,lenepa U-all untrained,0.2593
+unit,multivariate ECG (49) pred (token),0.1560
+unit,multivariate ECG (49) embed (token),0.1650
+unit,multivariate ECG (49) window,0.5080
+unit,multivariate ECG (49) multiscale,0.4790
+unit,"multivariate ECG (49) no network, raw windows",0.4440
+unit,"multivariate ECG (49) no network, raw patches",0.1510
+unit,multivariate ECG (49) PyOD windowed KNN,0.4970
+unit,multivariate other (151) pred (token),0.4160
+unit,multivariate other (151) embed (token),0.4160
+unit,multivariate other (151) window,0.4600
+unit,multivariate other (151) multiscale,0.4550
+unit,"multivariate other (151) no network, raw windows",0.4720
+unit,"multivariate other (151) no network, raw patches",0.4120
+unit,multivariate other (151) PyOD windowed KNN,0.4380
+unit,univariate ECG (37) pred (token),0.1680
+unit,univariate ECG (37) embed (token),0.1500
+unit,univariate ECG (37) window,0.5790
+unit,univariate ECG (37) multiscale,0.5420
+unit,"univariate ECG (37) no network, raw windows",0.2950
+unit,"univariate ECG (37) no network, raw patches",0.1280
+unit,univariate ECG (37) PyOD windowed KNN,0.5540
+unit,univariate UCR (228) pred (token),0.0360
+unit,univariate UCR (228) embed (token),0.0880
+unit,univariate UCR (228) window,0.4500
+unit,univariate UCR (228) multiscale,0.3830
+unit,"univariate UCR (228) no network, raw windows",0.3000
+unit,"univariate UCR (228) no network, raw patches",0.1250
+unit,univariate UCR (228) PyOD windowed KNN,0.4140
+unit,univariate YAHOO (259) pred (token),0.2150
+unit,univariate YAHOO (259) embed (token),0.6010
+unit,univariate YAHOO (259) window,0.2790
+unit,univariate YAHOO (259) multiscale,0.3320
+unit,"univariate YAHOO (259) no network, raw windows",0.5020
+unit,"univariate YAHOO (259) no network, raw patches",0.8120
+unit,univariate YAHOO (259) PyOD windowed KNN,0.1580
+unit,univariate other (346) pred (token),0.4680
+unit,univariate other (346) embed (token),0.5950
+unit,univariate other (346) window,0.5860
+unit,univariate other (346) multiscale,0.6420
+unit,"univariate other (346) no network, raw windows",0.5800
+unit,"univariate other (346) no network, raw patches",0.5740
+unit,univariate other (346) PyOD windowed KNN,0.5660
+skab,lejepa synthetic,0.9410
+skab,lejepa SKAB,0.8250
+skab,vicreg synthetic,0.9350
+skab,vicreg SKAB,0.8290
+skab,kerjepa synthetic,0.9500
+skab,kerjepa SKAB,0.8290
+skab,lpjepa synthetic,0.8980
+skab,lpjepa SKAB,0.8280
+skab,lambdajepa synthetic,0.9320
+skab,lambdajepa SKAB,0.8280
+skab,ststjepa synthetic,0.9070
+skab,ststjepa SKAB,0.8290
+skab,harjepa synthetic,0.8140
+skab,harjepa SKAB,0.8330
+skab,ijepa synthetic,0.8850
+skab,ijepa SKAB,0.4310
+skab,tsjepa synthetic,0.9310
+skab,tsjepa SKAB,0.4420
+skab,tjepa synthetic,0.9280
+skab,tjepa SKAB,0.6710
+skab,vjepa synthetic,0.8740
+skab,vjepa SKAB,0.4590
+skab,vjepa21 synthetic,0.8600
+skab,vjepa21 SKAB,0.6190
+skab,cjepa synthetic,0.8880
+skab,cjepa SKAB,0.4190
+skab,sjepa synthetic,0.8850
+skab,sjepa SKAB,0.4360
+skab,salt synthetic,0.9190
+skab,salt SKAB,0.6050
+skab,njepa synthetic,0.8790
+skab,njepa SKAB,0.4640
+skab,gmmjepa synthetic,0.8960
+skab,gmmjepa SKAB,0.6730
+skab,variational synthetic,0.8850
+skab,variational SKAB,0.7280
+skab,phijepa synthetic,0.8850
+skab,phijepa SKAB,0.6030
+skab,lenepa synthetic,0.7580
+skab,lenepa SKAB,0.4960
+skab,lewm synthetic,0.9330
+skab,lewm SKAB,0.7260
+skab,cfjepa synthetic,0.8160
+skab,cfjepa SKAB,0.2060
+skab,hepa synthetic,0.8380
+skab,hepa SKAB,0.7800
+skab,subjepa synthetic,0.9460
+skab,subjepa SKAB,0.7620
+skab,straight synthetic,0.8940
+skab,straight SKAB,0.6320
+skab,motionjepa synthetic,0.9360
+skab,motionjepa SKAB,0.7950
+skab,scjepa synthetic,0.9160
+skab,scjepa SKAB,0.4820

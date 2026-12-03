@@ -1,0 +1,50 @@
+\begin{tabular}{@{}rllrrrcl@{}}
+\toprule
+ & comparison $a$ vs.\ $b$ & set & $\bar a-\bar b$ & $+/-$ & $p_\text{Holm}$ & 95\% CI, sources & reading \\
+\midrule
+1 & \rc{lejepa}: trained vs.\ zero epochs & M & +0.005 & 125/68 & 0.003 & [-0.001, +0.013] & ahead \\
+1 & \rc{lejepa}: trained vs.\ zero epochs & U & +0.032 & 641/205 & $<$0.001 & [+0.010, +0.074] & ahead \\
+2 & \rc{lejepa}: trained vs.\ frozen encoder & M & -0.001 & 106/87 & 1.000 & [-0.004, +0.004] & not separated \\
+2 & \rc{lejepa}: trained vs.\ frozen encoder & U & +0.015 & 561/280 & $<$0.001 & [+0.001, +0.041] & ahead \\
+3 & \rc{lejepa}: frozen encoder vs.\ zero epochs & M & +0.005 & 124/70 & $<$0.001 & [+0.001, +0.011] & ahead \\
+3 & \rc{lejepa}: frozen encoder vs.\ zero epochs & U & +0.016 & 618/200 & $<$0.001 & [+0.006, +0.038] & ahead \\
+4 & \rc{lejepa}: trained vs.\ shuffled order & M & +0.003 & 103/91 & 0.045 & [+0.000, +0.008] & ahead \\
+4 & \rc{lejepa}: trained vs.\ shuffled order & U & +0.010 & 523/270 & $<$0.001 & [+0.005, +0.020] & ahead \\
+5 & \rc{lejepa}: trained vs.\ observation target & M & -0.011 & 61/135 & $<$0.001 & [-0.027, -0.000] & behind \\
+5 & \rc{lejepa}: trained vs.\ observation target & U & -0.067 & 218/633 & $<$0.001 & [-0.141, -0.023] & behind \\
+1 & \rc{lewm}: trained vs.\ zero epochs & M & +0.021 & 126/72 & 0.002 & [-0.004, +0.057] & ahead \\
+1 & \rc{lewm}: trained vs.\ zero epochs & U & +0.077 & 569/284 & $<$0.001 & [+0.007, +0.193] & ahead \\
+2 & \rc{lewm}: trained vs.\ frozen encoder & M & +0.005 & 121/77 & 0.143 & [-0.006, +0.017] & not separated \\
+2 & \rc{lewm}: trained vs.\ frozen encoder & U & -0.026 & 317/529 & $<$0.001 & [-0.068, +0.018] & behind \\
+3 & \rc{lewm}: frozen encoder vs.\ zero epochs & M & +0.016 & 132/64 & $<$0.001 & [-0.002, +0.042] & ahead \\
+3 & \rc{lewm}: frozen encoder vs.\ zero epochs & U & +0.104 & 622/211 & $<$0.001 & [+0.033, +0.248] & ahead \\
+4 & \rc{lewm}: trained vs.\ shuffled order & M & +0.020 & 124/73 & $<$0.001 & [+0.003, +0.047] & ahead \\
+4 & \rc{lewm}: trained vs.\ shuffled order & U & +0.047 & 631/191 & $<$0.001 & [+0.018, +0.086] & ahead \\
+5 & \rc{lewm}: trained vs.\ observation target & M & +0.013 & 127/72 & $<$0.001 & [+0.001, +0.026] & ahead \\
+5 & \rc{lewm}: trained vs.\ observation target & U & -0.050 & 323/528 & $<$0.001 & [-0.100, -0.008] & behind \\
+6 & \rc{lejepa}: next-state mask vs.\ trained & M & +0.007 & 119/78 & 0.006 & [+0.000, +0.016] & ahead \\
+6 & \rc{lejepa}: next-state mask vs.\ trained & U & +0.009 & 548/296 & $<$0.001 & [+0.001, +0.018] & ahead \\
+7 & \rc{lejepa}: next-state mask vs.\ next-state mask, 0 ep. & M & +0.011 & 119/76 & 0.003 & [-0.000, +0.028] & ahead \\
+7 & \rc{lejepa}: next-state mask vs.\ next-state mask, 0 ep. & U & +0.038 & 647/198 & $<$0.001 & [+0.016, +0.082] & ahead \\
+8 & \rc{lewm}: rollout vs.\ teacher forcing & M & +0.001 & 76/124 & 0.068 & [-0.016, +0.026] & not separated \\
+8 & \rc{lewm}: rollout vs.\ teacher forcing & U & -0.017 & 319/530 & $<$0.001 & [-0.042, +0.006] & behind \\
+9 & \rc{lejepa}: 100 epochs vs.\ trained & M & +0.013 & 127/66 & $<$0.001 & [-0.001, +0.035] & ahead \\
+9 & \rc{lejepa}: 100 epochs vs.\ trained & U & +0.095 & 718/133 & $<$0.001 & [+0.052, +0.139] & ahead \\
+10 & \rc{lejepa}: large vs.\ trained & M & +0.000 & 93/102 & 1.000 & [-0.003, +0.003] & not separated \\
+10 & \rc{lejepa}: large vs.\ trained & U & +0.006 & 456/392 & 0.589 & [-0.018, +0.026] & not separated \\
+11 & \rc{lejepa}: large vs.\ large, 0 ep. & M & +0.006 & 115/80 & 0.002 & [+0.000, +0.014] & ahead \\
+11 & \rc{lejepa}: large vs.\ large, 0 ep. & U & +0.032 & 632/206 & $<$0.001 & [+0.010, +0.061] & ahead \\
+9 & \rc{lewm}: 100 epochs vs.\ trained & M & +0.008 & 118/82 & 0.143 & [-0.008, +0.024] & not separated \\
+9 & \rc{lewm}: 100 epochs vs.\ trained & U & +0.027 & 521/340 & $<$0.001 & [+0.001, +0.047] & ahead \\
+10 & \rc{lewm}: large vs.\ trained & M & -0.013 & 91/106 & 0.127 & [-0.028, -0.001] & not separated \\
+10 & \rc{lewm}: large vs.\ trained & U & -0.030 & 351/510 & $<$0.001 & [-0.059, +0.012] & behind \\
+11 & \rc{lewm}: large vs.\ large, 0 ep. & M & +0.014 & 138/61 & $<$0.001 & [-0.005, +0.037] & ahead \\
+11 & \rc{lewm}: large vs.\ large, 0 ep. & U & +0.046 & 585/275 & $<$0.001 & [+0.010, +0.110] & ahead \\
+\midrule
+\multicolumn{8}{@{}l}{addendum, family R+ (Holm over its 4 tests)} \\
+12 & \rc{lejepa}: 100 epochs vs.\ shuffled, 100 ep. & M & \multicolumn{5}{c}{(not run yet)} \\
+12 & \rc{lejepa}: 100 epochs vs.\ shuffled, 100 ep. & U & \multicolumn{5}{c}{(not run yet)} \\
+13 & \rc{lejepa}: 100 epochs vs.\ frozen enc., 100 ep. & M & \multicolumn{5}{c}{(not run yet)} \\
+13 & \rc{lejepa}: 100 epochs vs.\ frozen enc., 100 ep. & U & \multicolumn{5}{c}{(not run yet)} \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,560 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[letterpaper,top=0.75in,bottom=0.9in,left=0.75in,right=0.75in,columnsep=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.2em}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{url}
+
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{1.1ex \@plus .4ex \@minus .2ex}{-0.8em}{\normalfont\normalsize\bfseries}}
+\makeatother
+\newcommand{\rc}[1]{\texttt{#1}}
+\newcommand{\score}[1]{\texttt{#1}}
+\newcommand{\tbd}[1]{\textcolor{red}{[TBD: #1]}}
+\raggedbottom
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+
+\title{\Large\bfseries Is a World Model's Surprise Learned? Controls for the Latent Prediction\\ Error of JEPA World Models on 1,070 Time Series}
+
+% ---- EDIT HERE: authors, affiliations and e-mail (ICWM 2027 is single-blind, so they belong in the PDF) ----
+% For several authors: \author{Name One\textsuperscript{1} \and Name Two\textsuperscript{2}\\
+%   \small \textsuperscript{1}Affiliation One \quad \textsuperscript{2}Affiliation Two\\ \small\texttt{one@example.org}}
+\newcommand{\paperauthor}{Kishor Datta Gupta}
+\newcommand{\paperaffiliation}{\textcolor{red}{[Affiliation]}}
+\newcommand{\paperemail}{\textcolor{red}{[e-mail address]}}
+\author{\paperauthor\\
+\small \paperaffiliation \quad \paperemail}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The prediction error of a world model, its surprise, is increasingly read as evidence of what the model has learned, and the latent prediction error of joint-embedding predictive architectures (JEPAs) is now used to detect anomalies. We ask which part of that surprise is learned. On the 1,070 series of TSB-AD we train a next-state latent world model (LeWorldModel without actions) and a masked JEPA (LeJEPA), and remove one possible source of their surprise at a time: all learning, representation learning, the order of time, the latent target and the network itself. At 10 epochs, training adds 0.021 and 0.077 VUS-PR to the next-state surprise on multivariate and univariate series, mostly through the order of time, yet a predictor trained on a frozen random encoder does as well. The masked surprise learns less, and little of it from order. Predicting observations instead of embeddings is better in three of four comparisons, and open-loop rollouts dilute the surprise. Training for 100 epochs quadruples the learned part of the masked surprise on univariate series, while a network 26 to 29 times larger adds nothing. At every budget a Gaussian on raw windows, without a network, detects more than any surprise, and several differences between 27 JEPA recipes vanish when the 28 source datasets are resampled. A world model's surprise should be reported against untrained, frozen-encoder, shuffled-time and no-network controls.
+\end{abstract}
+
+\section{Introduction}
+
+A world model predicts how its environment evolves~\citep{ha2018worldmodels,hafner2023dreamerv3}. In a latent world model built on a joint-embedding predictive architecture (JEPA)~\citep{lecun2022path}, an encoder embeds each observation and a predictor outputs the embedding of what comes next~\citep{bardes2024vjepa,maes2026leworldmodel}. The error of that prediction, the model's \emph{surprise}, is increasingly read as evidence of what the model has learned. Violation-of-expectation tests credit a video JEPA with intuitive physics because impossible events surprise it more than possible ones~\citep{riochet2022intphys,garrido2025intuitive}; curious agents are rewarded by the error of a forward model~\citep{pathak2017curiosity,burda2019curiosity}; and a growing set of anomaly detectors scores inputs by the latent prediction error of a JEPA, on satellite image stacks~\citep{woldesenbet2026tsarjepa}, medical images~\citep{stoian2026madjepa}, automotive telemetry~\citep{fertig2026automotive} and sensor series~\citep{he2026scjepa}.
+
+A surprise can be high for an unusual input for reasons other than learned dynamics. The input may be rare before any model sees it. A randomly initialised network already maps unusual inputs to unusual embeddings~\citep{saxe2011random,burda2019rnd}. And a trained predictor can be surprised by what a patch contains without having learned how the series evolves. Garrido et al.\ therefore compare V-JEPA with untrained networks~\citep{garrido2025intuitive}, and in curiosity-driven exploration random features are competitive with learned ones~\citep{burda2019curiosity}. In time-series anomaly detection, where JEPA surprise is now used as a detector, no such decomposition has been made.
+
+We make it on the 1,070 series of TSB-AD~\citep{liu2024tsbad}. We take a latent world model, LeWorldModel without actions~\citep{maes2026leworldmodel}, in which a per-patch encoder embeds each observation and a causal predictor predicts the next embedding, and its masked counterpart, LeJEPA~\citep{balestriero2025lejepa}, which in-paints a hidden block. For each we remove one possible source of the surprise at a time: all learning (zero epochs), representation learning (a frozen random encoder with a trained predictor), the order of time (training on windows whose patches are shuffled), the latent target (a predictor of observations), and the network (a Gaussian on raw inputs). We also roll the world model forward open loop, sweep the budget from 0 to 100 epochs and the network from 77\,k to 2.3\,M parameters, place 27 published JEPA recipes in the same detector, and compare with 14 standard detectors.
+
+The surprise is partly learned, and the controls tell which part. For the next-state world model most of what training adds is the order of time: trained on shuffled windows it keeps only 0.001 and 0.030 of the 0.021 and 0.077 VUS-PR that training adds on multivariate and univariate series. Yet its encoder learns nothing the surprise uses: a predictor trained on a frozen random encoder is not worse on either set. The masked surprise learns less at the default budget and little of it from order, and does better both when it predicts the next three patches instead of a hidden block and when it predicts observations instead of embeddings; predicting observations is also better for the next-state model on univariate series. Rolling the world model forward dilutes its surprise. Training ten times longer quadruples the learned part of the masked surprise on univariate series, while a network 26 to 29 times larger adds nothing. At every budget, a Gaussian on raw windows, without a network, detects more than any surprise, and several differences between recipes are within the noise of the 28 source datasets.
+
+Our contributions are:
+\begin{itemize}
+\item \textbf{A dissection of a world model's surprise} into input density, architecture, representation, temporal dynamics and latent target, by controls that each remove one, for a next-state and a masked JEPA on 1,070 series (Sec.~\ref{sec:learned}), with a budget and scale sweep (Sec.~\ref{sec:budget}) and open-loop rollouts (Sec.~\ref{sec:rollout}).
+\item \textbf{A testbed of 27 JEPA recipes} with five scores and an untrained and a no-network control for each (Sec.~\ref{sec:recipes}, \ref{sec:unit}), released as an open-source library with a numpy implementation of TSB-AD's nine measures.
+\item \textbf{Planned statistics}: 485 paired tests in fourteen families, a held-out confirmation on 540 series, 14 baselines run with the same protocol, and intervals that resample the 28 source datasets (Sec.~\ref{sec:robust}).
+\item \textbf{Recommendations} for evaluating a world model by its surprise (Sec.~\ref{sec:discussion}).
+\end{itemize}
+
+\section{Background and related work}
+\label{sec:related}
+
+\paragraph{JEPA and latent world models.} A JEPA trains an encoder $f$ and a predictor $g$ so that $g$, given the embeddings of a context, predicts the embeddings of targets~\citep{lecun2022path,assran2023ijepa}. Recipes differ mainly in how they prevent the collapse to a constant embedding: an exponential-moving-average (EMA) copy of the encoder~\citep{assran2023ijepa,bardes2024vjepa} or a frozen teacher~\citep{li2025salt} provides the targets, or a regulariser shapes the embedding distribution~\citep{bardes2022vicreg,balestriero2025lejepa,zimmermann2025kerjepa,kuang2026lpjepa,demirel2026lambdajepa}. Masked recipes predict hidden parts of the input; world-model recipes predict the next state. LeWorldModel trains an encoder and an action-conditioned predictor of the next embedding end to end with the SIGReg regulariser~\citep{maes2026leworldmodel}; temporal straightening adds a curvature penalty on the latent path~\citep{wang2026straightening}; HEPA, LeNEPA and Sub-JEPA predict future embeddings of series or video~\citep{petersen2026hepa,chemeris2026lenepa,zhao2026subjepa}; TS-JEPA and CF-JEPA adapt JEPAs to time series~\citep{ennadir2025tsjepa,lee2026cfjepa}.
+
+\paragraph{Surprise as a probe of a world model.} Violation-of-expectation benchmarks ask whether a model's surprise is higher for impossible videos than for matched possible ones~\citep{riochet2022intphys}. The surprise of V-JEPA separates them on IntPhys, GRASP and InfLevel, while 20 randomly initialised networks stay near chance and pixel-prediction models and multimodal language models are only marginally above them~\citep{garrido2025intuitive}. In reinforcement learning, the error of a forward model in a learned feature space is a curiosity reward~\citep{pathak2017curiosity}; a large study found that random features ``perform quite well'' as that space~\citep{burda2019curiosity}, and random network distillation rewards the error of predicting a fixed random network~\citep{burda2019rnd}. We carry these comparisons (untrained, random features, observation space) to anomaly detection on series, and add a control that separates learned dynamics from learned content: training on shuffled time.
+
+\paragraph{Prediction error and density as anomaly signals.} Forecasting detectors score the error of predicting the next values in observation space~\citep{hundman2018lstm}, reconstruction detectors the error of reconstructing them~\citep{xu2022anomalytransformer,chen2024pyod2}. JEPA detectors move the error to representation space: T-SAR-JEPA scores the latent one-step error of satellite image stacks~\citep{woldesenbet2026tsarjepa}, MADJEPA fuses an I-JEPA error map with other scores~\citep{stoian2026madjepa}, an automotive monitor applies classical detectors to JEPA embeddings~\citep{fertig2026automotive}, CF-JEPA scores embedding distances~\citep{lee2026cfjepa}, and SC-JEPA predicts anomalies from codebook distributions with a supervised head~\citep{he2026scjepa}. A Gaussian on features with a Mahalanobis distance~\citep{lee2018mahalanobis,defard2021padim} is the basis of our density scores, and JEPA embeddings are known to encode the data density~\citep{balestriero2025gaussian}. None of these JEPA detectors was compared with the same network untrained, with random features or with shuffled training.
+
+\paragraph{Random features and simple baselines.} Random weights already give strong features: convolutional architectures~\citep{saxe2011random}, random convolutional kernels for series classification~\citep{dempster2020rocket}, and untrained networks as representations for isolation forests~\citep{xu2023dif}. In time-series anomaly detection, deep detectors often do not beat simple ones~\citep{audibert2022deep,sarfraz2024quovadis}, point-adjusted F1 inflates weak detectors~\citep{kim2022rigorous}, popular benchmarks contain trivial or mislabelled anomalies~\citep{wu2021flawed}, and range-aware measures were proposed~\citep{tatbul2018precision,huet2022local,paparrizos2022vus,boniol2025vus}. TSB-AD~\citep{liu2024tsbad} curates 1,070 series from public sources and publishes tuned results for over thirty detectors; we adopt its data, labels, measures and protocol.
+
+\section{Dissecting a world model's surprise}
+\label{sec:method}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, >={Latex[length=1.4mm]}, x=1cm, y=1cm,
+  obs/.style={draw=black!55, minimum height=4.2mm, inner sep=1.5pt, fill=white},
+  tgt/.style={obs, fill=black!18},
+  box/.style={draw=black!70, rounded corners=1.5pt, inner sep=2.2pt, align=center, fill=white},
+  ctl/.style={text=blue!45!black, align=left, font=\tiny, inner sep=0.5pt}]
+\node[obs] (ctx) at (0,0) {$o_1\,\cdots\,o_t$};
+\node[tgt] (nxt) at (0,-1.05) {$o_{t+1}$};
+\node[box] (f1) at (1.55,0) {encoder $f$\\[-1pt]per patch};
+\node[box] (f2) at (1.55,-1.05) {$f$};
+\node[box] (g) at (3.35,0) {causal\\[-1pt]predictor $g$};
+\node (zh) at (4.75,0) {$\hat z_{t+1}$};
+\node (z) at (4.75,-1.05) {$z_{t+1}$};
+\node[box, draw=blue!50!black, fill=blue!6] (s) at (6.35,-0.52) {surprise\\[-1pt]$\lVert \hat z_{t+1}-z_{t+1}\rVert^2$};
+\draw[->] (ctx) -- (f1);
+\draw[->] (f1) -- node[above] {$z_{1:t}$} (g);
+\draw[->] (g) -- (zh);
+\draw[->] (nxt) -- (f2);
+\draw[->] (f2) -- (z);
+\draw[->] (zh.east) -- (s.north west);
+\draw[->] (z.east) -- (s.south west);
+\draw[->, dashed, black!50] (zh.north) to[out=135, in=45, looseness=0.9] node[above, ctl, pos=0.5] {(6) rollout: $\hat z$ fed back} (g.north);
+\node[ctl, anchor=south] at (0,0.3) {(3) order shuffled\\in training};
+\node[ctl, anchor=south] at (1.55,0.38) {(2) frozen at its\\random initialisation};
+\node[ctl, anchor=north] at (4.75,-1.3) {(4) target $o_{t+1}$\\instead of $z_{t+1}$};
+\node[ctl, anchor=north] at (0,-1.35) {(5) no network:\\Gaussian on $o$};
+\node[ctl, anchor=north] at (1.95,-1.35) {(1) zero epochs:\\$f$ and $g$ random};
+\end{tikzpicture}
+\caption{The next-state world model (\rc{lewm}) and the controls of Table~\ref{tab:ladder}. A window of $N$ patches $o_i$ is embedded patch by patch; the causal predictor predicts the next embedding, and the error is the surprise. The masked recipe (\rc{lejepa}) has the same parts, but $f$ is a Transformer over the visible patches and $g$ predicts the embeddings of a hidden block.}
+\label{fig:method}
+\end{figure}
+
+\subsection{Two predictors on the same tokens}
+\label{sec:detector}
+
+A series $X\in\mathbb{R}^{T\times C}$ is cut into overlapping windows of $W$ steps with stride one, and each window into $N=W/P$ patches of $P$ steps; the $P\cdot C$ values of a patch form one observation $o_i$. On TSB-AD and NAB $W=100$ and $P=10$; on the synthetic series and SKAB $W=60$ and $P=5$.
+
+\emph{Next state} (\rc{lewm}, Fig.~\ref{fig:method}). The encoder $f$, a two-layer MLP of width $d=64$, embeds each patch on its own, $z_i=f(o_i)$; a causal Transformer predictor $g$ (2 layers, 4 heads) predicts $\hat z_{i+1}=g(z_1,\dots,z_i)$. The loss is the squared error plus SIGReg on the embeddings at every position (weight 0.1), as in LeWorldModel with its action input removed~\citep{maes2026leworldmodel}; 77\,k parameters for one channel. The surprise of patch $i+1$ is $\lVert\hat z_{i+1}-z_{i+1}\rVert^2/d$.
+
+\emph{Masked} (\rc{lejepa}, the library's default). A per-patch affine embedding with learned positions feeds a Transformer encoder $f$ (2 layers, $d=64$, 4 heads) over the visible patches; a narrow predictor $g$ (1 layer, width 32) predicts the embeddings of a hidden block of $\lceil 0.3N\rceil$ contiguous patches, whose targets are the same encoder's embeddings of the full window, and SIGReg (weight 0.05) keeps them near $\mathcal N(0,I)$~\citep{balestriero2025lejepa}; 88\,k parameters for one channel. The surprise of a hidden patch is its squared error, averaged over all block positions.
+
+Both are trained for 10 epochs on at most 5,000 windows of the training part of a series (AdamW, learning rate $10^{-3}$, weight decay $10^{-4}$, batch 64, cosine decay). These are class defaults, none tuned on TSB-AD; the budget and the default score were chosen on the three small benchmarks.
+
+\paragraph{Scores.} All scores are computed per window and mapped to time steps by averaging over the windows that cover a step. \score{pred} is the surprise, standardised with the mean and standard deviation of the training errors. \score{embed} is the Mahalanobis distance of each patch embedding to one Gaussian fitted on the embeddings of all training patches; \score{window} the Mahalanobis distance of a window's concatenated embeddings $[z_1,\dots,z_N]\in\mathbb R^{Nd}$ to a Gaussian fitted on at most 50,000 training windows. \score{combined} and \score{multiscale} average \score{pred} with \score{embed}, and \score{embed} with \score{window}, after standardisation. All five come from one fit.
+
+\subsection{Controls}
+\label{sec:controls}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.55cm}>{\raggedright\arraybackslash}p{2.1cm}@{}}
+\toprule
+control & keeps & removes \\
+\midrule
+(1) zero epochs & architecture; statistics fitted on the training data & all learning \\
+(2) frozen random $f$, trained $g$ & a predictor trained on random features & representation learning \\
+(3) shuffled order & what patches contain and which occur together & the order of time \\
+(4) observation target & network, loss, budget & the latent target \\
+(5) no network & the input density & the network \\
+\bottomrule
+\end{tabular}
+\caption{The controls. Each removes one possible source of the surprise and keeps the others; (6) in Fig.~\ref{fig:method} is the open-loop rollout.}
+\label{tab:ladder}
+\end{table}
+
+Each control in Table~\ref{tab:ladder} changes one thing and keeps the class defaults otherwise. (1) \emph{Zero epochs}: the network at its random initialisation, with every Gaussian and standardisation still fitted on the training data. (2) \emph{Frozen random encoder}: $f$ keeps its initialisation and only $g$ is trained (for \rc{lejepa} the patch embedding, the positions and the Transformer encoder are frozen); its embedding scores are those of (1). (3) \emph{Shuffled order}: every training window has its patches in a random order, fixed per window, so the network can learn what patches contain and which occur together in a window but not the order in which they occur; everything fitted after training uses the windows in their true order. (4) \emph{Observation target}: $g$ outputs the raw standardised values of the hidden or next patch instead of its embedding, which turns \rc{lejepa} into a masked autoencoder~\citep{he2022mae,nie2023patchtst} and \rc{lewm} into a patch forecaster in the spirit of~\citet{hundman2018lstm}; SIGReg stays on the encoder's embeddings. (5) \emph{No network}: the Gaussian of \score{embed} or \score{window} on standardised raw patches or windows.
+
+Three further manipulations ask what is specific to a world model. A \emph{next-state mask} lets \rc{lejepa} predict the last three patches of a window from the first seven, so that masked and next-state prediction differ in nothing else. (6) An \emph{open-loop rollout} applies \rc{lewm}'s predictor to its own predictions: from the embeddings of the first $N/2$ patches of a window it predicts the remaining ones, and \score{roll}$h$ is the error at horizon $h$; \score{rollmean} averages the standardised errors of all horizons, and the teacher-forced error of the same patches is its reference. A \emph{budget and scale sweep} trains both recipes for 0, 1, 3, 10, 30 and 100 epochs, and a large network ($d=256$, 4 layers, 20,000 windows, batch 256; 2.3\,M parameters, as many gradient steps per epoch as the default) for 0, 10 and 30.
+
+\subsection{Twenty-seven recipes}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}c>{\raggedright\arraybackslash\footnotesize}p{4.1cm}>{\raggedright\arraybackslash}p{2.85cm}@{}}
+\toprule
+& recipes & target and anti-collapse \\
+\midrule
+S & \rc{lejepa} (default), \rc{vicreg}, \rc{kerjepa}, \rc{lpjepa}, \rc{lambdajepa} & masked; same encoder; a distributional regulariser \\
+E & \rc{ijepa}, \rc{tsjepa}, \rc{tjepa}, \rc{vjepa}, \rc{vjepa21}, \rc{cjepa}, \rc{sjepa}, \rc{salt}, \rc{njepa}, \rc{gmmjepa}, \rc{variational}, \rc{phijepa}, \rc{ststjepa}, \rc{harjepa} & masked; EMA copy or frozen teacher; normalised targets except \rc{ststjepa}, \rc{harjepa} \\
+N & \rc{lenepa}, \rc{lewm}, \rc{subjepa}, \rc{straight}, \rc{motionjepa}, \rc{hepa}, \rc{cfjepa} & next state; SIGReg, stop-gradient or EMA \\
+C & \rc{scjepa} & second half-window as codebook distributions; EMA \\
+\bottomrule
+\end{tabular}
+\caption{The 27 recipes in four families. Each is written from its paper (Appendix Table~\ref{tab:recipes}); it contributes the network, target mechanism and loss, while tokens, budget and scores are shared.}
+\label{tab:families}
+\end{table}
+
+For breadth, 27 JEPA recipes plug into the same detector (Table~\ref{tab:families}): 20 masked recipes with a shared encoder and a regulariser (family S~\citep{balestriero2025lejepa,bardes2022vicreg,terver2026ebjepa,zimmermann2025kerjepa,kuang2026lpjepa,demirel2026lambdajepa}) or an EMA or frozen teacher (family E~\citep{assran2023ijepa,ennadir2025tsjepa,thimonier2025tjepa,bardes2024vjepa,murlabadia2026vjepa21,mo2024cjepa,giakoumoglou2026stochastic,li2025salt,qiu2025njepa,ioannides2026gmm,huang2026vjepa,yamada2026phijepa,segal2026ststjepa,noor2026harjepa}), seven next-state recipes (family N~\citep{chemeris2026lenepa,maes2026leworldmodel,zhao2026subjepa,wang2026straightening,karmann2026motionjepa,petersen2026hepa,lee2026cfjepa}), four of which were published as world models or for planning (\rc{lewm}, \rc{subjepa}, \rc{straight}, \rc{variational}), and SC-JEPA~\citep{he2026scjepa}, the one recipe built for anomalies in multivariate series. Where a paper leaves a constant open we fixed it before any benchmark run. The recipes are the papers' training principles inside one detector at one small budget, not reproductions of their full systems.
+
+\section{Experimental protocol}
+\label{sec:protocol}
+
+\paragraph{Benchmarks.} \emph{TSB-AD}~\citep{liu2024tsbad}: all 200 multivariate and 870 univariate series, in five lists: the two evaluation lists (M-Eva, 180 series; U-Eva, 350), the two tuning lists (M-Tuning, 20; U-Tuning, 48) and the 472 univariate series in neither (U-Rest). Each configuration is fitted on the training prefix TSB-AD gives for a series and scores the whole series, as TSB-AD's script for semi-supervised detectors does; one seed (42). \emph{Small benchmarks}, five seeds each: 15 synthetic series from PyOD's generator, one per seed in each of three kinds (point anomalies, sub-sequence anomalies, three channels with both; 3,000 training and 1,500 test steps, 5\% anomalous), the seed setting both the series and the network; SKAB valve1~\citep{katser2020skab} (16 files of 8 channels, fitted on the anomaly-free recording, so the test files are in another operating regime); and the 7 univariate NAB realKnownCause series~\citep{lavin2015nab}, fitted and scored transductively. The 47 ADBench datasets~\citep{han2022adbench} serve as a non-temporal control (Appendix~\ref{app:tabular}).
+
+\paragraph{Measures.} VUS-PR~\citep{paparrizos2022vus,boniol2025vus} on TSB-AD, as TSB-AD ranks by it, and point-wise ROC-AUC on the small benchmarks. We also compute the nine measures TSB-AD reports with our numpy implementation, which agrees with TSB-AD's code to $3\times10^{-15}$ on 1,000 random cases and 120 stored score vectors while being 28 and 55 times faster.
+
+\paragraph{Baselines.} Fourteen time-series detectors of PyOD 3.6.9~\citep{zhao2019pyod,chen2024pyod2} at their class defaults with the same protocol: the sliding-window wrapper \rc{TimeSeriesOD} with \rc{KNN}, \rc{AutoEncoder}, \rc{LOF}, \rc{COPOD}, \rc{PCA}, \rc{ECOD}, \rc{HBOS} and \rc{IForest}~\citep{liu2008iforest}, and \rc{LSTMAD}, \rc{AnomalyTransformer}, \rc{KShape}, \rc{SpectralResidual}, \rc{SAND} and \rc{MatrixProfile}; 14,928 of the 14,980 runs finished within four hours per series. One preprocessing step differs: our detector divides each channel by its training standard deviation plus $10^{-8}$, while PyOD and the no-network controls divide a channel that is constant in the training prefix by 1; with that rule the default's mean on M-Eva is 0.340 instead of 0.351 (56 of 180 series change). TSB-AD's published tuned means come from another protocol (Sec.~\ref{sec:robust}).
+
+\paragraph{Tests.} Each comparison is a two-sided Wilcoxon signed-rank test paired by series with a Holm correction within its family. Twelve families of 443 tests (Appendix Table~\ref{tab:tests}) were fixed before their results were read, and from the held-out confirmation on each plan was committed to the public repository before its runs started. The controls and the sweep form a thirteenth family of 38 tests on all 1,070 series (family R, Appendix Table~\ref{tab:familyr}), fixed before its results were read but not committed, and a fourteenth of 4 tests (R+), written after R was read and before its runs started, repeats two controls at 100 epochs. \emph{Ahead} and \emph{behind} mean significant after the correction; \emph{not separated} means not significant. Because series of one source are not independent, we also give for the main comparisons a 95\% interval that resamples the 28 source datasets named in the file names and then the series within each (two-stage bootstrap) and a Wilcoxon test over per-source means (Sec.~\ref{sec:robust}). Breakdowns by source and Section~\ref{sec:unit}'s diagnosis are exploratory.
+
+\paragraph{Held-out confirmation.} The comparison of the first sixteen recipes was read on TSB-AD's evaluation lists and then re-tested, with a plan of 18 tests committed before any run, on the 540 series of M-Tuning, U-Tuning and U-Rest.
+
+\section{Results}
+\label{sec:results}
+
+
+\subsection{Which part of a world model's surprise is learned?}
+\label{sec:learned}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\input{tables/tab_controls.tex}
+\caption{Mean VUS-PR of the surprise on all 200 multivariate (M) and 870 univariate (U) TSB-AD series under the controls of Table~\ref{tab:ladder}. Marks give the planned test against the row it is compared with (family R, Holm): $\uparrow$ ahead, $\downarrow$ behind, $^\circ$ not separated; the trained recipe is the reference of the first block.}
+\label{tab:controls}
+\end{table}
+
+\paragraph{The next-state surprise is partly learned, and the learned part is a predictor of order on random features.} Training \rc{lewm} raises its surprise from 0.371 to 0.392 VUS-PR on the multivariate series and from 0.219 to 0.296 on the univariate ones (Table~\ref{tab:controls}). Its encoder contributes none of this: with the encoder frozen at its random initialisation and only the predictor trained, the surprise is 0.387 and 0.322, not separated from the trained model on multivariate series and ahead of it on univariate ones, so a predictor trained on random features recovers the whole gain. The order of time carries most of it: trained on windows whose patches are shuffled, the model keeps 0.372 and 0.249, so the true order is worth 0.020 and 0.047, and what patches contain and which occur together the remaining 0.001 and 0.030. Predicting embeddings rather than observations helps on the multivariate series (0.392 against 0.379) and hurts on the univariate ones (0.296 against 0.346). The density scores of the same network are not learned at all: \score{embed} is 0.369 trained and 0.368 untrained on multivariate series, \score{window} 0.471 and 0.467.
+
+\paragraph{The masked surprise learns less, and less of it from order.} At the default budget of 10 epochs, training \rc{lejepa} adds 0.005 and 0.032 (longer training adds more, Sec.~\ref{sec:budget}). A frozen random encoder with a trained predictor keeps all of the multivariate gain and half of the univariate one (0.353 and 0.252). Training on shuffled windows costs little (0.349 and 0.257): in-painting a block from the patches around it relies on what a window contains more than on the order of time, so the true order is worth 0.003 and 0.010, a seventh and a fifth of what it is worth to the next-state model; both are ahead after correction, the multivariate one only just ($p_\text{Holm}=0.045$). The same network with a next-state mask, predicting the last three patches from the first seven, is ahead of in-painting on both sets (0.359 and 0.276) and gains more from training (0.011 and 0.038). Predicting observations instead of embeddings, which turns the recipe into a masked autoencoder, is ahead of the latent target on both sets (0.363 and 0.334).
+
+\paragraph{Where anomalies break the dynamics, the same pattern is sharper.} On the synthetic series, whose anomalies violate the structure of a clean training series, the trained world model has a ROC-AUC of 0.934 and the untrained one 0.800 (Appendix Table~\ref{tab:controlssmall}). Trained on shuffled windows it falls to 0.725, below the untrained network, while a frozen random encoder with a trained predictor reaches 0.940 and the observation forecaster 0.958, level with the Gaussian on raw patches (0.956). Here the dynamics are clearly learned, but the representation is not needed to learn them, and the latent target adds nothing.
+
+
+\subsection{Does more training or a larger network make it more learned?}
+\label{sec:budget}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/sweep.pdf}
+\caption{Mean VUS-PR against training epochs for the masked (\rc{lejepa}) and next-state (\rc{lewm}) recipes: the surprise (filled) and the \score{window} score (open) of the default network, the surprise of a network 26 to 29 times larger ($d=256$, 4 layers, four times the windows, as many gradient steps per epoch; dashed), and the two no-network controls. The epoch axis is not to scale.}
+\label{fig:sweep}
+\end{figure}
+
+\paragraph{Training longer makes the surprise more learned; a larger network does not.} Both surprises rise with the training budget (Fig.~\ref{fig:sweep}). From 10 to 100 epochs the masked surprise gains 0.013 on multivariate and 0.095 on univariate series (both ahead), so its learned part, the gain over the untrained network, grows from 0.005 to 0.018 and from 0.032 to 0.127. On univariate series it is still rising at 100 epochs and overtakes the next-state surprise (0.362 against 0.323); that gain survives the resampling of sources ($[+0.052, +0.139]$), the multivariate one does not ($[-0.001, +0.035]$). The next-state surprise gains less from the extra epochs (0.008, not separated, and 0.027, ahead). A network 26 to 29 times larger, trained on four times the windows with as many gradient steps per epoch, changes neither: at 10 epochs it is not separated from the default network for the masked recipe and behind it on univariate series for the next-state one ($-0.030$), and at 30 epochs both are within 0.005 of the default network at 30 epochs. Untrained, the large networks are as good as the small ones (0.346 and 0.241 against 0.347 and 0.235 for the masked recipe), so size does not raise the random-feature baseline either, and training them is ahead of not training them in all four tests. The density scores do not follow the budget: \score{window} stays between 0.43 and 0.48 for both recipes at every budget, near the Gaussian on raw windows, and for the masked recipe on univariate series it is lower at 100 epochs than at 10 (0.437 against 0.459). Even at 100 epochs no surprise reaches the Gaussian on raw windows (0.465 and 0.471) or, on univariate series, the one on raw patches (0.508). \tbd{R+ result}
+
+\subsection{Surprise over a horizon}
+\label{sec:rollout}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/horizon.pdf}
+\caption{Open-loop surprise of \rc{lewm} by horizon: from the first five patches of a window, the predictor runs on its own predictions; horizon $h$ scores the patch $h$ steps ahead. Trained and untrained latent rollouts, and the rollout of the observation-space predictor.}
+\label{fig:horizon}
+\end{figure}
+
+Rolling the world model forward does not make its surprise more useful (Fig.~\ref{fig:horizon}). From the first five patches of a window, the open-loop error at horizon 1 is the teacher-forced error, and for the trained model it becomes less informative with every step: on univariate series from 0.294 at horizon 1 to 0.235 at horizon 5, on multivariate ones from 0.391 to 0.353. It approaches the rollout of the untrained model, which is about as informative at every horizon (0.213 to 0.220 on univariate series), and on multivariate series falls below it from horizon 4 on. The mean over horizons is not separated from teacher forcing on the multivariate series and behind it on the univariate ones (0.280 against 0.297). Errors compound on normal and abnormal windows alike, so a longer horizon dilutes the surprise instead of extending it to longer anomalies, which a score on whole windows does (Sec.~\ref{sec:unit}). The observation forecaster's rollout behaves the same way.
+
+% ---------------------------------------------------------------------------------------------------------
+% Results 5.4-5.6 (the earlier results, condensed), discussion, limitations, conclusion.
+% ---------------------------------------------------------------------------------------------------------
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/versions.pdf}
+\caption{All 27 recipes on TSB-AD, score \score{pred} (trained), against the untrained default, two controls without a network, the default with the \score{window} score, and PyOD's windowed KNN. Next-state recipes (triangles) hold the highest multivariate means; scoring whole windows lifts the default above every recipe's surprise, and the input density without a network gets as far.}
+\label{fig:versions}
+\end{figure}
+
+\subsection{Masked and next-state surprise across 27 recipes}
+\label{sec:recipes}
+
+\paragraph{Training helps the recipes that need it to function at all.} For the shared-encoder recipes (S) and the next-state recipes (N) the zero-epoch network is already a usable detector, and training moves it by a few hundredths; the default is among those training helps least (on the 870 univariate series it adds 0.041 to 0.101 to the seven next-state recipes and 0.086 to \rc{vicreg}). For the EMA recipes (E) the untrained \score{pred} is near useless (0.09 to 0.23 VUS-PR on the evaluation lists for \rc{ijepa}, \rc{tsjepa}, \rc{tjepa}, \rc{vjepa}, \rc{vjepa21}, \rc{cjepa}, \rc{sjepa} and \rc{salt}), because an untrained predictor chasing an untrained EMA target produces noise; training repairs this but mostly ends below the \emph{untrained} default (Appendix Fig.~\ref{fig:training}). For ten further recipes training helped in 36 of 50 tests against their untrained controls and hurt in none.
+
+\paragraph{Next-state recipes lead on multivariate series, through particular datasets.} The default is tenth of 27 on both sets (Fig.~\ref{fig:versions}). The two highest multivariate means belong to next-state recipes, \rc{straight} (0.429) and \rc{hepa} (0.421), and \rc{lewm} (0.392) is ahead of the default on both evaluation lists. \rc{straight}'s lead over \rc{lewm}, whose network it shares, comes from one source: on the 25 GHL series it scores 0.348 and every other recipe 0.045 or less, and without them it has 0.441 against 0.446 for \rc{lewm}. On a GHL series its embeddings have an effective rank of 1.7 of 64: the curvature term with only a stop-gradient against collapse lets the representation degenerate, which happens to make it blind to the drift that follows the training prefix there. \rc{hepa} gains on the ECG recordings and SMAP and loses on YAHOO, WSD, IOPS, Stock and TAO.
+
+\paragraph{The comparison of recipes holds out of sample.} \rc{vicreg}, \rc{lambdajepa} and \rc{lewm} are ahead of the default on both evaluation lists. On the 540 held-out series all three have a higher mean than the default on all three lists; six of these nine comparisons hold after correction, and the other three have the expected sign without significance (\rc{vicreg} and \rc{lambdajepa} on the 20 multivariate series, \rc{lewm} on U-Tuning). Of the 18 held-out tests, ten hold, seven have the expected sign without significance (five on the 20 multivariate series) and one is reversed: on U-Rest the embedding score of \rc{cfjepa} is 0.212 behind the Gaussian on raw patches, after being ahead of it on both evaluation lists. \rc{scjepa}, the recipe built for anomalies, is last of 27 (0.128 and 0.140): it normalises every half-window by its own mean and scale, so a change of level never reaches the network (without that normalisation, an ablation, its \score{pred} rises to 0.26--0.35 on the first four lists).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/skab.pdf}
+\caption{ROC-AUC of the surprise (\score{pred}) on SKAB, whose test files are in another operating regime than the training recording, against the synthetic series. Recipes with normalised prediction targets (squares) fall to 0.42--0.73 on SKAB; the seven masked recipes whose targets are not normalised (circles) keep 0.825--0.833.}
+\label{fig:skab}
+\end{figure}
+
+\paragraph{Normalised targets decide what a model can be surprised by.} A target is \emph{normalised} here when each target token is layer-normalised over its own features (the running standardisation of \rc{kerjepa}, one affine map fixed after training, does not count). Of the 19 masked recipes, the seven whose targets are not normalised score 0.825 to 0.833 on SKAB, whose test files are in another operating regime, and the twelve others 0.42 to 0.73, although several of them are among the best on the synthetic series (Fig.~\ref{fig:skab}). The split follows the normalisation, not the EMA teacher: \rc{ststjepa} and \rc{harjepa} have EMA targets that are not normalised and keep SKAB (0.829, 0.833), and \rc{tjepa} recovers from 0.671 to 0.836 when its encoder output is not normalised. A normalised target maps every shifted patch to the same region of the embedding space, so the shift is removed before the surprise is computed.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\input{tables/tab_main.tex}
+\caption{Mean VUS-PR on TSB-AD, per list and pooled. The default recipe with its five scores and zero-epoch controls, five other recipes, the two controls without a network, PyOD detectors run with the same protocol, and the best tuned means TSB-AD publishes for its evaluation lists. Every recipe on every list, trained and untrained, is in Appendix Table~\ref{tab:perlist}; all nine measures in Appendix~\ref{app:nine}.}
+\label{tab:main}
+\end{table*}
+
+\subsection{What is scored matters more than how it is trained}
+\label{sec:unit}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/unit.pdf}
+\caption{Mean VUS-PR of the default recipe's scores by kind of series (trained), with the two controls without a network and PyOD's windowed KNN. Scores of single patches (light) miss anomalies that outlast a patch (ECG, UCR); scores of whole windows (dark) miss point anomalies (YAHOO), where a Gaussian on raw patches is the strongest of all.}
+\label{fig:unit}
+\end{figure*}
+
+With its surprise score the default loses to PyOD's windowed KNN (Table~\ref{tab:main}). Most of the multivariate loss is on the 49 ECG recordings, where it is 0.341 below KNN, against 0.022 on the other 151 series; on univariate series it is largest on the UCR series and the ECG recordings. An exploratory analysis on a stratified sample of 326 series located the cause in the unit that is scored: \score{pred} and \score{embed} judge one patch of 10 steps, while an abnormal heartbeat lasts a hundred steps or more. A plan of 26 tests on all 1,070 series then confirmed it (Fig.~\ref{fig:unit}): \score{window}, \score{multiscale} and \score{embed} with patches of 50 steps are all ahead of \score{pred} on both sets, \score{window} raising the multivariate mean from 0.352 to 0.472 and the univariate one from 0.267 to 0.459; on univariate series all three are also ahead of PyOD's windowed KNN and AutoEncoder, and on multivariate series \score{window} is ahead of the AutoEncoder and not separated from KNN. The multivariate gain comes mostly from the ECG recordings.
+
+The network is not what does it: \score{window} is not separated from the same Gaussian on raw windows (0.465 and 0.471 on the two sets), and training adds 0.01 to 0.03 to it. The unit also has a price: on YAHOO's point anomalies \score{embed} has 0.601 and \score{window} 0.279, and on the synthetic series, one of the three benchmarks the default score was chosen on, \score{window} falls behind \score{pred} (0.823 against 0.941). By a rule fixed before that run the library therefore keeps \score{pred}, and the right unit depends on how long the anomalies last.
+
+\subsection{Robustness and standing}
+\label{sec:robust}
+
+\paragraph{Sources.} Resampling the 28 source datasets, then the series within each, widens every interval (Appendix Table~\ref{tab:cluster}); the univariate means are dominated by YAHOO (259 series) and UCR (228). Of the new comparisons, the value of the true order to the next-state model survives on both sets (intervals $[+0.003, +0.047]$ and $[+0.019, +0.086]$; ahead in 14 of 17 and 19 of 23 sources), and so do the gain of a predictor on random features over the untrained network and the lead of the observation target on univariate series. The training gains of the default and of \rc{lewm} on multivariate series do not ($[-0.001, +0.012]$ and $[-0.004, +0.057]$), nor does the lead of the frozen encoder over the trained \rc{lewm}. Of the earlier results, \rc{vicreg}'s lead over the default and the gain of \score{window} over \score{pred} survive on both sets and \rc{lewm}'s lead over the default on the multivariate set; the leads of \rc{straight} over \rc{lewm}, of \rc{lambdajepa} over the default on multivariate series and of \score{window} over windowed KNN on univariate series are within the source-level noise. Per source rather than per series, the Gaussian on raw patches is 0.019 behind the trained embedding score instead of 0.063 ahead of it.
+
+\paragraph{Measures.} Over the 27 trained recipes, AUC-PR and point-wise F1 rank the recipes like VUS-PR (Spearman 0.95 to 1.00), event- and range-based F1 nearly so (0.86 to 0.89), VUS-ROC and AUC-ROC do not (0.26 to 0.55), and point-adjusted F1 reverses the multivariate ranking ($-0.43$), in line with earlier warnings~\citep{kim2022rigorous}. \rc{vicreg}, \rc{lewm} and \rc{straight} are above the default on all nine measures on both sets, and training the default helps on all nine (Appendix~\ref{app:nine}).
+
+\paragraph{Standing.} With its surprise score the default is in the middle of PyOD's fourteen detectors on both sets (ahead of five, behind five, not separated from four; 28 planned tests): PyOD's windowed KNN, AutoEncoder and LOF are ahead by 0.07 to 0.14 at similar cost and without a GPU. Its 0.351 on the multivariate evaluation list is nevertheless above all 23 means TSB-AD publishes (best 0.313), because TSB-AD runs such detectors on the whole series without a training prefix: PyOD's KNN, run with our protocol, scores 0.445 on that list, where TSB-AD publishes 0.184. A first place among published numbers is not a first place among detectors run alike.
+
+\section{Discussion: evaluating a world model by its surprise}
+\label{sec:discussion}
+
+Prediction error is an attractive window into a world model: it needs no labels, it is what the model is trained to minimise, and an anomaly is what a good model should not expect. Our controls show how much of a JEPA world model's surprise that window shows on real series, and suggest seven practices.
+
+\textbf{Separate the predictor from the representation.} The next-state model's surprise owes nothing to its learned encoder: a predictor trained on a frozen random encoder is as good or better on TSB-AD and on the synthetic series, and for the masked model it keeps all of the multivariate gain and half of the univariate one. What a world model has learned about a domain, read off its surprise, may live in the predictor alone; a frozen-encoder control, as random features are in curiosity~\citep{burda2019curiosity}, tells which.
+
+\textbf{Credit dynamics only against shuffled time.} An untrained control shows that something is learned, not what. Training on shuffled windows separates the order of time from what the patches contain: it accounts for most of the next-state model's gain and little of the masked model's, and where anomalies break the dynamics it is the one control that drops the next-state model below its untrained network.
+
+\textbf{Report the untrained network and a no-network baseline in the same unit.} The untrained default reaches 0.347 of the trained 0.352 (multivariate) and 0.235 of 0.267 (univariate); the density scores of both recipes are not learned at all; a Gaussian on raw windows matches the window score, and one on raw patches is the best univariate detector per series.
+
+\textbf{Sweep the budget before calling a surprise learned or not.} At 10 epochs the masked surprise was barely learned; at 100 epochs its learned part was four times larger on univariate series and still growing, while a network 26 times larger at the same budget changed nothing. That a surprise is or is not learned is a statement about a budget, and the controls belong at the budget that is reported.
+
+\textbf{Do not assume that the latent target is what helps.} Predicting observations was ahead of predicting embeddings in three of the four comparisons on TSB-AD and higher in five of the six on the small benchmarks. A latent target is a design choice whose benefit for surprise has to be shown.
+
+\textbf{Match the horizon and the unit of surprise to the event, and keep the shift visible.} Open-loop rollouts dilute the surprise with every step, while scoring whole windows extends it to events that outlast a patch; normalised targets remove a regime shift before it can surprise the model.
+
+\textbf{Resample the sources.} Several conclusions that series-level tests support, including the training gains on multivariate series and some differences between recipes, do not survive when the source datasets are resampled.
+
+\section{Limitations}
+\label{sec:limitations}
+
+\emph{Budget and scale.} The masked surprise was still rising at 100 epochs on univariate series, so its learned part at larger budgets is unknown; the sweep reaches 2.3\,M parameters and 20,000 windows per series, far below video world models; and the controls other than the untrained network were run at 10 epochs, and for the masked recipe also at 100. \emph{No actions.} Our series have no control inputs, so \rc{lewm} is LeWorldModel without its action input, and action-conditioned prediction is not tested. \emph{Recipes, not papers.} Each recipe keeps its paper's training principle inside a shared detector; image, video, speech and EEG recipes needed counterparts for series, some constants were set by us, and \rc{lenepa} sees 10 patches where its paper uses 200. \emph{Seeds.} One seed on TSB-AD for all configurations except the default (three on the evaluation lists) and \rc{straight} (three on all lists). \emph{Selection.} The evaluation lists had been seen before the held-out confirmation, whose multivariate part has only 20 series; the window scores were chosen on 326 of the 1,070 series they were then tested on; family R was fixed before its results were read, and R+ after R's but before its own runs, neither committed publicly. \emph{Small benchmarks.} NAB has seven series and decides nothing.
+
+\section{Conclusion}
+
+A JEPA world model's surprise on time series is partly learned, and simple controls tell which part. For a next-state model the learned part is mostly the order of time, carried by a predictor that needs no learned encoder; for a masked model it is small at a small budget and grows with long training, while a larger network adds nothing. Predicting observations is at least as useful as predicting embeddings, rollouts dilute the surprise, and the input density without a network remains the stronger detector. We therefore read a world model's surprise as evidence of learned dynamics only against an untrained, a frozen-encoder, a shuffled-time and a no-network control, run at the reported budget, with the sources resampled.
+
+\paragraph{Reproducibility.} The detector is the open-source library \texttt{jepa-od} (\texttt{pip install jepa-od}, version 0.6.3). The repository at \url{https://github.com/kishordgupta/jepa-od} contains every recipe, the benchmark scripts, per-series measures of every run, the plans of the tests with their commit history, and the scripts that produce every figure and table of this paper from the stored results.
+
+\small
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\normalsize
+
+\clearpage
+\onecolumn
+\appendix
+
+\section{The recipes and their sources}
+\label{app:recipes}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}llp{9.2cm}l@{}}
+\toprule
+recipe & fam. & what trains the network in our detector & source \\
+\midrule
+\rc{lejepa} & S & shared encoder without final norm; SIGReg; squared error (default) & \citep{balestriero2025lejepa} \\
+\rc{vicreg} & S & \rc{lejepa} with VICReg variance and covariance terms in place of SIGReg & \citep{bardes2022vicreg,terver2026ebjepa} \\
+\rc{kerjepa} & S & a closed-form kernel discrepancy in place of SIGReg; standardised targets & \citep{zimmermann2025kerjepa} \\
+\rc{lpjepa} & S & non-negative embeddings matched to a rectified Laplace distribution & \citep{kuang2026lpjepa} \\
+\rc{lambdajepa} & S & a Gaussian divergence (SACReg) in place of SIGReg & \citep{demirel2026lambdajepa} \\
+\rc{ijepa} & E & EMA target encoder, normalised targets, squared error & \citep{assran2023ijepa} \\
+\rc{tsjepa} & E & convolutional tokenizer, sinusoidal positions, final LayerNorm; EMA encoder; absolute error & \citep{ennadir2025tsjepa} \\
+\rc{tjepa} & E & [REG] token, post-norm encoder with normalised output; EMA encoder & \citep{thimonier2025tjepa} \\
+\rc{vjepa} & E & \rc{ijepa} with an absolute-error loss & \citep{bardes2024vjepa} \\
+\rc{vjepa21} & E & also predicts the visible patches, at several encoder depths & \citep{murlabadia2026vjepa21} \\
+\rc{cjepa} & E & \rc{ijepa} plus VICReg terms on the context embeddings & \citep{mo2024cjepa} \\
+\rc{sjepa} & E & \rc{ijepa} with a Gaussian latent for the predictor and a KL term & \citep{giakoumoglou2026stochastic} \\
+\rc{salt} & E & a teacher trained by masked reconstruction, then frozen, provides the targets & \citep{li2025salt} \\
+\rc{njepa} & E & \rc{ijepa} with a second predictor whose mask tokens carry Gaussian noise & \citep{qiu2025njepa} \\
+\rc{gmmjepa} & E & \rc{ijepa} plus a cluster head trained on the soft posteriors of a frozen Gaussian mixture & \citep{ioannides2026gmm} \\
+\rc{variational} & E & the predictor returns a Gaussian; \score{pred} is a negative log-likelihood & \citep{huang2026vjepa} \\
+\rc{phijepa} & E & two prediction stages, towards a corrupted and then the clean view; cosine distance & \citep{yamada2026phijepa} \\
+\rc{ststjepa} & E & targets from an EMA copy of the tokenizer, not normalised; reconstruction term & \citep{segal2026ststjepa} \\
+\rc{harjepa} & E & EMA target that is not normalised; VICReg terms and a norm term on the predictions & \citep{noor2026harjepa} \\
+\rc{lenepa} & N & a causal Transformer predicts the next patch embedding; SIGReg per window & \citep{chemeris2026lenepa} \\
+\rc{lewm} & N & next-embedding prediction with SIGReg per position; the action input is removed & \citep{maes2026leworldmodel} \\
+\rc{subjepa} & N & \rc{lewm} with SIGReg in frozen random subspaces & \citep{zhao2026subjepa} \\
+\rc{straight} & N & next-patch prediction with stop-gradient and a curvature term on the latent path & \citep{wang2026straightening} \\
+\rc{motionjepa} & N & \rc{lewm} plus an embedding of the difference of consecutive patches & \citep{karmann2026motionjepa} \\
+\rc{hepa} & N & causal encoder; a horizon-conditioned predictor of the next 1, 2, 4, \dots\ patches; SIGReg & \citep{petersen2026hepa} \\
+\rc{cfjepa} & N & crops as context, forward prediction of three zones, convolutional encoder & \citep{lee2026cfjepa} \\
+\rc{scjepa} & C & first half-window predicts the second as codebook distributions; EMA encoder and codebook; decoder & \citep{he2026scjepa} \\
+\bottomrule
+\end{tabular}
+\caption{The 27 recipes. All are written from their papers; none is the authors' code. Constants a paper leaves open were fixed before any benchmark run and can be overridden with \texttt{variant\_params}.}
+\label{tab:recipes}
+\end{table}
+
+\section{The families of planned tests}
+\label{app:tests}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+question & benchmark & tests \\
+\midrule
+tabular detectors against PyOD detectors and their untrained controls & ADBench (47 datasets) & 17 \\
+first four recipes & synthetic, SKAB, NAB & 18 \\
+twelve further recipes & synthetic, SKAB, NAB & 72 \\
+sixteen recipes against their controls and the default & TSB-AD evaluation lists (530) & 62 \\
+the same comparisons on held-out series & TSB-AD M-Tuning, U-Tuning, U-Rest (540) & 18 \\
+ten further recipes & all of TSB-AD; synthetic, SKAB, NAB & 100; 60 \\
+\rc{scjepa} & all of TSB-AD; synthetic, SKAB, NAB & 10; 6 \\
+default detector against PyOD's fourteen & all of TSB-AD & 28 \\
+window scores & all of TSB-AD & 26 \\
+window scores & synthetic, SKAB & 26 \\
+controls, rollouts, budget and scale (family R, Appendix~\ref{app:familyr}) & all of TSB-AD & 38 \\
+two controls at 100 epochs (family R+, Appendix~\ref{app:familyr}) & all of TSB-AD & 4 \\
+\midrule
+total & & 485 \\
+\bottomrule
+\end{tabular}
+\caption{The fourteen families. Each is a set of two-sided Wilcoxon signed-rank tests paired by series (by dataset for ADBench), Holm-corrected within the family.}
+\label{tab:tests}
+\end{table}
+
+\section{Family R: the controls, rollouts, budget and scale}
+\label{app:familyr}
+
+The plan of these 38 tests (\texttt{paper/revision\_plan.md}) was written after the runs had started and before any of their measures was read. Each test pairs the 200 multivariate or the 870 univariate series; the interval resamples sources, then series within each. Because family R found that 100 epochs make the masked surprise more learned, an addendum to the plan, written before its runs started, added family R+: the frozen-encoder and shuffled-order controls of the masked recipe trained for 100 epochs, compared with the masked recipe at 100 epochs (4 tests, Holm within R+). It reads the extra learning as dynamics if the true order is ahead with a larger gap than at 10 epochs, and as needing representation learning if the trained encoder is ahead.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tables/tab_family_r.tex}
+\caption{Families R and R+, score \score{pred} unless named; $+/-$: series where $a$ is above / below $b$.}
+\label{tab:familyr}
+\end{table}
+
+\section{The controls on the small benchmarks}
+\label{app:controlssmall}
+
+\begin{table}[H]
+\centering
+\small
+\input{tables/tab_controls_small.tex}
+\caption{Mean point-wise ROC-AUC over five seeds of the controls of Table~\ref{tab:ladder} on the three small benchmarks (descriptive).}
+\label{tab:controlssmall}
+\end{table}
+
+\section{Per-source statistics}
+\label{app:sources}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tables/tab_cluster.tex}
+\caption{Mean difference of VUS-PR over all series of a set, with a 95\% bootstrap interval over series and one over sources (two-stage: sources, then series within each; bold when it excludes zero); the number of sources whose mean difference is positive / negative, and a two-sided Wilcoxon test over the per-source means.}
+\label{tab:cluster}
+\end{table}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tables/tab_sources_M.tex}
+\caption{Mean VUS-PR per source, the 200 multivariate series; the best of a row in bold.}
+\label{tab:sourcesm}
+\end{table}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tables/tab_sources_U.tex}
+\caption{Mean VUS-PR per source, the 870 univariate series.}
+\label{tab:sourcesu}
+\end{table}
+
+\section{Every recipe trained and untrained}
+\label{app:training}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/training.pdf}
+\caption{Every recipe trained (filled) and with zero training epochs (open), score \score{pred}, mean VUS-PR over the 200 multivariate and the 870 univariate TSB-AD series, sorted by the univariate mean. \rc{subjepa}, \rc{straight} and \rc{motionjepa} share the untrained network of \rc{lewm}.}
+\label{fig:training}
+\end{figure}
+
+\section{The default recipe on the small benchmarks}
+\label{app:small}
+
+\begin{table}[H]
+\centering
+\small
+\input{tables/tab_small.tex}
+\caption{Small benchmarks: mean point-wise ROC-AUC over five seeds. The default recipe with its five scores (trained\,/\,zero epochs), Gaussians on raw inputs with no network, and PyOD detectors. Windows of 60 steps (synthetic, SKAB) and 100 (NAB).}
+\label{tab:small}
+\end{table}
+
+\section{Every recipe on every TSB-AD list}
+\label{app:perlist}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\input{tables/tab_perlist.tex}
+\caption{Mean VUS-PR of the score \score{pred}, trained / zero epochs. \rc{subjepa}, \rc{straight} and \rc{motionjepa} share the untrained network of \rc{lewm}.}
+\label{tab:perlist}
+\end{table}
+
+\section{Every recipe on the small benchmarks}
+\label{app:smallall}
+
+\begin{table}[H]
+\centering
+\small
+\input{tables/tab_smallall.tex}
+\caption{Mean point-wise ROC-AUC over five seeds, trained / zero epochs.}
+\label{tab:smallall}
+\end{table}
+
+\section{All nine measures}
+\label{app:nine}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/tab_nine_m.tex}
+\caption{All 200 multivariate series, score \score{pred}, sorted by VUS-PR; trained recipes unless a row says otherwise. Std-F1: point-wise F1; PA-F1: point-adjusted F1; Event-F1, R-F1: event- and range-based F1~\citep{tatbul2018precision}; Aff-F: affiliation F~\citep{huet2022local}. The five F measures use the best threshold, as TSB-AD reports them.}
+\label{tab:ninem}
+\end{table}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/tab_nine_u.tex}
+\caption{All 870 univariate series, score \score{pred}, sorted by VUS-PR.}
+\label{tab:nineu}
+\end{table}
+
+\section{PyOD's detectors on every list}
+\label{app:pyod}
+
+\begin{table}[H]
+\centering
+\small
+\input{tables/tab_pyod.tex}
+\caption{Mean VUS-PR per list; in brackets the number of series scored, when not all. The lower rows repeat recipes and controls for comparison.}
+\label{tab:pyod}
+\end{table}
+
+\section{Tabular data: a non-temporal control}
+\label{app:tabular}
+
+The library also has two tabular detectors that share the network and the scores: \rc{JEPAOD} (SIGReg, a feature is a token) and \rc{TJEPAOD} (the T-JEPA recipe~\citep{thimonier2025tjepa}). On the 47 datasets of ADBench~\citep{han2022adbench}, five seeds each, a stratified 60/40 split and no labels in training, they are mid-table (Table~\ref{tab:adbench}): \rc{IForest} is significantly ahead of \rc{JEPAOD} (better on 35 of 47 datasets, corrected $p=0.010$), and with zero epochs the same networks score at least as well as the trained detectors (\rc{JEPAOD} 0.751 against 0.736; the embedding score of the untrained T-JEPA network 0.768 against 0.732 for trained \rc{TJEPAOD}). Tabular rows have no dynamics to learn, and the result agrees with the time-series finding that density-type scores are not learned.
+
+\begin{table}[H]
+\centering
+\small
+\input{tables/tab_adbench.tex}
+\caption{47 ADBench datasets, mean of five seeds, ranked by ROC-AUC. Time is fit plus scoring on one thread.}
+\label{tab:adbench}
+\end{table}
+
+\section{Compute}
+\label{app:compute}
+
+The small benchmarks and ADBench ran on CPU cores of one machine (ADBench: 2.5 hours on 13 cores). The TSB-AD runs of the recipes ran on four shared H100 GPUs, in three batches of 38, 19 and 26 hours of fitting and scoring; PyOD's fourteen detectors took about seven hours on 108 CPU threads. At the class defaults a GPU is slower than 8 CPU threads (median ratio of CPU to GPU time 0.53); with a larger network ($d=256$, 4 layers, batch 256, 20,000 windows) it is 3.2 times faster. The 120 runs of family R (controls, rollouts, budget and scale) took 71 hours of fitting and scoring on five shared H100 GPUs, the 100-epoch runs about four hours per list in parallel; the controls on the small benchmarks ran on CPU. \tbd{R+ compute}
+
+\end{document}

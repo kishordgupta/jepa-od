@@ -31,8 +31,8 @@ class TestSCJEPA(unittest.TestCase):
         cls.clf = TSJEPAOD(**cls.kw).fit(cls.X_train)
 
     def test_registry(self):
-        self.assertEqual(_VARIANTS[26:], ('scjepa',))
-        self.assertEqual(len(set(_VARIANTS)), 27)
+        self.assertEqual(_VARIANTS[26], 'scjepa')
+        self.assertEqual(len(set(_VARIANTS[:27])), 27)
         recipe = RECIPES['scjepa']
         self.assertIn('arXiv:2602.04643', recipe.__doc__)
         self.assertFalse(recipe.masked)

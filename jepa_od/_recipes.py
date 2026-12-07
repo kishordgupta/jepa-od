@@ -75,6 +75,10 @@ class Recipe(object):
     def pretrain(self, det, model, make_loader, device, gen, hp):
         """Anything that has to happen before the main loop."""
 
+    def finish(self, det, model, make_loader, device, gen, hp):
+        """Anything that has to happen after the main loop (later
+        training stages, statistics of the score)."""
+
     def ema_pairs(self, model):
         return [(model.target_encoder, model.encoder)]
 
@@ -413,3 +417,8 @@ from ._recipes2 import MORE_RECIPES, SCJEPA  # noqa: E402
 
 RECIPES.update(MORE_RECIPES)
 RECIPES['scjepa'] = SCJEPA()   # added in version 0.5.1
+
+# the seven versions of version 0.7.0
+from ._recipes3 import NEW_RECIPES  # noqa: E402
+
+RECIPES.update(NEW_RECIPES)

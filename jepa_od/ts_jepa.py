@@ -18,7 +18,7 @@ second score is the Mahalanobis distance of every patch embedding to the
 training embeddings (``score='embed'``).
 
 The detector is a family: ``variant`` selects which JEPA trains the
-network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and twenty-three further
+network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and thirty further
 versions, see :class:`TSJEPAOD`). Scores, training budget and the PyOD interface are
 the same for all of them.
 """
@@ -189,6 +189,37 @@ class TSJEPAOD(BaseDetector):
     distributions. Constants are the paper's (``jepa_od/_recipes2.py``;
     REPORT.md, section 7.13).
 
+    Version 0.7.0 adds seven versions from papers of November 2026
+    (``jepa_od/_recipes3.py``; REPORT.md, sections 4.12 and 7.18):
+
+    =================  ===================================================
+    ``variant``        what trains the network
+    =================  ===================================================
+    ``'logcosh'``      ReJEPA: ``'lewm'`` with the squared error of the
+                       prediction replaced by ``log cosh``; no masks
+    ``'lindjepa'``     LiND-JEPA: a quarter of the embedding follows a
+                       learned linear map, the rest a causal Transformer
+                       with an additive update; no masks
+    ``'svreg'``        Slow SVReg: a floor on the spread of the embeddings
+                       along random directions, slow channels and a gated
+                       residual predictor; no stop-gradient, no masks
+    ``'sadl'``         SADL: ``'lewm'`` with a projector, and a penalty
+                       when the encoder output supplies less than the
+                       projected embedding demands; no masks
+    ``'hitsjepa'``     JEPA-HITS: Huber loss on layer-normalised
+                       embeddings, a spectral term and VICReg terms; EMA
+    ``'rejepa'``       Re-JEPA: latent prediction at several depths plus
+                       reconstruction of the Fourier amplitudes and phases
+                       of the hidden patches; EMA
+    ``'madjepa'``      MADJEPA, built for anomaly detection: I-JEPA, then
+                       a student distilled from the target encoder, then a
+                       classifier of pseudo-abnormal windows; ``pred`` is
+                       the weighted sum of the three parts
+    =================  ===================================================
+
+    Two names are close: ``'rejepa'`` is Re-JEPA (arXiv:2611.27299) and
+    ``'logcosh'`` is ReJEPA (arXiv:2611.31910).
+
     Parameters
     ----------
     window_size : int, optional (default=100)
@@ -233,14 +264,16 @@ class TSJEPAOD(BaseDetector):
         Overrides of the constants of a version of the second or third
         table, e.g. ``{'var_weight': 1.0, 'cov_weight': 40.0}`` for
         ``'vicreg'``. The names and published values are in
-        ``jepa_od/_recipes.py`` and ``jepa_od/_recipes2.py``; the resolved
+        ``jepa_od/_recipes.py``, ``_recipes2.py`` and ``_recipes3.py``; the
+        resolved
         values are in ``variant_params_`` after ``fit``.
 
     sigreg_weight, sigreg_slices
         SIGReg settings of ``variant='lejepa'``, see
         :class:`jepa_od.JEPAOD`. ``sigreg_slices`` is also the number of
         random projections of ``'lenepa'``, ``'lewm'``, ``'lpjepa'``,
-        ``'hepa'``, ``'subjepa'`` and ``'motionjepa'``; the other versions
+        ``'hepa'``, ``'subjepa'``, ``'motionjepa'``, ``'logcosh'``,
+        ``'lindjepa'``, ``'svreg'`` and ``'sadl'``; the other versions
         ignore both.
 
     ema_momentum : float or None, optional (default=None)
@@ -251,7 +284,8 @@ class TSJEPAOD(BaseDetector):
         fixed) for ``'vjepa21'``, 0.983 (cosine schedule) for
         ``'cfjepa'`` and 0.9996 (rising to 0.9999) for ``'ststjepa'``;
         ``'njepa'``, ``'gmmjepa'``, ``'variational'``, ``'phijepa'`` and
-        ``'harjepa'`` use 0.996, and so does ``'scjepa'`` (held fixed).
+        ``'harjepa'`` use 0.996, and so does ``'scjepa'`` (held fixed);
+        ``'rejepa'`` and ``'madjepa'`` use 0.996 and ``'hitsjepa'`` 0.99.
         Ignored by the versions without an EMA target.
 
     recon_weight : float, optional (default=0.0)
@@ -604,6 +638,8 @@ class TSJEPAOD(BaseDetector):
             if self.verbose:
                 print('Epoch %d/%d, latent pred loss=%.4f'
                       % (epoch + 1, n_epochs, float(np.mean(run))))
+        if recipe is not None:
+            recipe.finish(self, model, make_loader, device, gen, hp)
         model.eval()
 
     def _eval_mask_set(self):

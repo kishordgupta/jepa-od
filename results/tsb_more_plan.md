@@ -80,3 +80,50 @@ code distributions, 128 values per patch, not on encoder outputs); its place amo
 measures; a view per source dataset; the comparison with the control without a network.
 
 **Not done.** No tuning; one seed on TSB-AD; the default stays as it is.
+
+## Addendum, 2026-12-06: seven versions from papers of November 2026 (version 0.7.0)
+
+Written after the seven versions were implemented and their unit tests passed, and before any benchmark run. One
+thing was seen before: as a check that the code runs, each of the seven and `lewm` was fitted on a sine series
+with noise made for that check (one and three channels, a level shift of 60 steps as the anomaly; zero and two
+epochs), and its ROC-AUC was printed. That series belongs to no benchmark. Nothing was changed afterwards.
+
+**The versions** (`jepa_od/_recipes3.py`; REPORT.md, section 4.12, says for each what is the paper's and what is
+ours):
+
+| key | paper | arXiv | what it changes |
+|---|---|---|---|
+| `logcosh` | ReJEPA | 2611.31910 | `lewm` with the squared prediction error replaced by log cosh |
+| `lindjepa` | LiND-JEPA | 2611.40543 | `lewm` with a linear and a nonlinear part of the embedding |
+| `svreg` | Slow SVReg | 2611.35007 | `lewm` with a variance floor along random directions instead of SIGReg, slow channels and a gated residual predictor |
+| `sadl` | SADL | 2611.21596 | `lewm` with a projector and a supply regulariser on the encoder output |
+| `hitsjepa` | JEPA-HITS | 2611.02489 | masked, EMA; Huber loss on normalised embeddings, a spectral term, VICReg terms |
+| `rejepa` | Re-JEPA | 2611.27299 | masked, EMA; latent prediction at several depths plus reconstruction of Fourier amplitudes and phases |
+| `madjepa` | MADJEPA | 2611.25194 | I-JEPA, then a distilled student, then a classifier of pseudo-abnormal windows; the score sums the three |
+
+**What is run.** The protocol above: all five TSB-AD lists and the small benchmarks with 5 seeds, each version
+trained and with zero epochs. `logcosh` has the network of `lewm`, so its zero-epoch control is that of `lewm`
+and is not run again: 13 runs per list and 13 on the small benchmarks.
+
+**Tests fixed in advance.** Default score `pred`, two-sided Wilcoxon signed-rank test, paired by series.
+
+* TSB-AD, VUS-PR, on each of the five lists:
+  (A) each of the seven, trained, against the default version `lejepa`, trained (35 tests);
+  (B) each of the seven, trained, against its zero-epoch control (35 tests);
+  (C) each of the four that change `lewm` (`logcosh`, `lindjepa`, `svreg`, `sadl`), trained, against `lewm`,
+  trained (20 tests). C asks whether the paper's change helps in this detector.
+  Holm over these 90. The tests of the earlier parts of this plan keep their corrections.
+* Small benchmarks, ROC-AUC of `block[pred]`: the same three comparisons in the three groups (synthetic, SKAB,
+  NAB): 21 + 21 + 12 = 54 tests, Holm over the 54.
+
+**Reading.** A version is ahead of (behind) the other side of a test when the test is significant after the
+correction and the mean difference is positive (negative). Where a significant test has a mean difference and
+signed ranks of opposite sign, it is reported as mixed, with both numbers. Not significant: not separated.
+
+**Reported without a test.** The `embed` and `combined` scores; the place of each version among the 34; a view
+per source dataset; the comparison with the control without a network (raw patches); for `madjepa` the three
+parts of its score one at a time, if they are computed; fitting time.
+
+**Not done.** No tuning: every constant, also those marked "ours" in the code, stays as committed with this
+addendum, and anything varied after results are read is exploratory and labelled so. One seed on TSB-AD. The
+default version and the default score stay as they are whatever the outcome.

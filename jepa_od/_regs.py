@@ -135,3 +135,133 @@ def sac_reg(z, eps=1e-4, generator=None):
     cov = cov + eps * torch.eye(D, device=z.device, dtype=z.dtype)
     logdet = torch.linalg.eigvalsh(cov).clamp_min(1e-12).log().sum()
     return 0.5 * (mu.pow(2).sum() + cov.diagonal().sum() - logdet - D) / D
+
+
+# ----------------------------------------------------------------------
+# terms of the versions added in 0.7.0
+# ----------------------------------------------------------------------
+def log_cosh(u):
+    """Element-wise ``log cosh(u)`` in the overflow-free form of ReJEPA
+    (Lin et al., arXiv:2611.31910, Eq. 8):
+    ``|u| + softplus(-2 |u|) - log 2``."""
+    a = u.abs()
+    return a + F.softplus(-2.0 * a) - math.log(2.0)
+
+
+def sliced_variance_floor(z, num_slices=128, floor=1.0, generator=None):
+    """SVReg (Ren et al., arXiv:2611.35007, Eq. 1): a one-sided floor on
+    the standard deviation of the embeddings along random unit directions,
+    ``E_u max(0, floor - std(z . u))^2``. ``z`` is ``(N, D)``; the
+    directions are drawn anew at every call."""
+    A = torch.randn(z.size(-1), num_slices, generator=generator)
+    A = (A / A.norm(dim=0, keepdim=True).clamp_min(1e-12)).to(
+        device=z.device, dtype=z.dtype)
+    if z.size(0) < 2:
+        return z.sum() * 0.0
+    return F.relu(floor - (z @ A).std(dim=0)).pow(2).mean()
+
+
+def slowness(b, eps=1e-8):
+    """Variance-normalised slowness of Slow SVReg (arXiv:2611.35007,
+    Eq. 2): ``E_t |b_{t+1} - b_t|^2 / (2 tr Var(b))`` for ``b`` of shape
+    ``(B, T, d)``, the variance taken over all ``B * T`` embeddings."""
+    if b.size(1) < 2:
+        return b.sum() * 0.0
+    step = (b[:, 1:] - b[:, :-1]).pow(2).sum(-1).mean()
+    var = b.reshape(-1, b.size(-1)).var(dim=0, unbiased=False).sum()
+    return step / (2.0 * var.clamp_min(eps))
+
+
+def squared_variance_hinge(z, gamma=1.0, eps=1e-4):
+    """Variance term of LiND-JEPA (Shen et al., arXiv:2611.40543, Eq. 5):
+    ``mean_j max(0, gamma - sqrt(Var(z_j) + eps))^2`` for ``z`` of shape
+    ``(N, D)``."""
+    std = torch.sqrt(z.var(dim=0, unbiased=False) + eps)
+    return F.relu(gamma - std).pow(2).mean()
+
+
+def correlation_loss(z, eps=1e-8):
+    """Correlation term of LiND-JEPA (arXiv:2611.40543, Eq. 6): the mean
+    squared off-diagonal entry of the correlation matrix of the columns,
+    per group of ``z`` (``(N, D)`` or ``(G, N, D)``) and averaged."""
+    z = _groups(z)
+    D = z.size(-1)
+    if D < 2:
+        return z.sum() * 0.0
+    x = z - z.mean(dim=1, keepdim=True)
+    x = x / x.std(dim=1, unbiased=False, keepdim=True).clamp_min(eps)
+    corr = x.transpose(1, 2) @ x / z.size(1)
+    off = corr.pow(2).sum(dim=(1, 2)) \
+        - corr.diagonal(dim1=1, dim2=2).pow(2).sum(1)
+    return (off / (D * (D - 1))).mean()
+
+
+def _centred_cov(u):
+    """(N, d) -> centred rows and the covariance with divisor N."""
+    uc = u - u.mean(dim=0, keepdim=True)
+    return uc, uc.T @ uc / u.size(0)
+
+
+def excitation(u, gamma=9.0, eps=1e-6):
+    """Excitation capacity of SADL (arXiv:2611.21596, Eq. 2 and 3):
+    ``logdet(I + gamma S / e) / (m log(1 + gamma d / m))`` with ``S`` the
+    covariance of the rows of ``u`` (N, d), ``e`` their mean square and
+    ``m = min(d, N - 1)``. It is 1 for isotropic rows and near 0 when
+    they lie on a line."""
+    N, d = u.shape
+    _, cov = _centred_cov(u)
+    e = (u.pow(2).sum() / (N * d)).clamp_min(eps)
+    m = max(1, min(d, N - 1))
+    eye = torch.eye(d, device=u.device, dtype=u.dtype)
+    logdet = torch.linalg.slogdet(eye + gamma * cov / e)[1]
+    return logdet / (m * math.log(1.0 + gamma * d / m))
+
+
+def transmission(h, z, gamma=9.0, rho=1e-3, eps=1e-6):
+    """Transmission capacity of SADL (arXiv:2611.21596, Eq. 4 and 5):
+    ``logdet(I + gamma K'K) / (m log(1 + gamma))`` with
+    ``K = A_h^{-1/2} S_hz A_z^{-1/2}`` the regularised canonical
+    correlations of the rows of ``h`` (N, d_h) and ``z`` (N, d_z). The
+    determinant is taken of the similar matrix
+    ``I + gamma A_z^{-1} S_zh A_h^{-1} S_hz``, which needs no matrix
+    square root."""
+    N = h.size(0)
+    hc, s_h = _centred_cov(h)
+    zc, s_z = _centred_cov(z)
+    s_hz = hc.T @ zc / N
+    d_h, d_z = h.size(1), z.size(1)
+
+    def ridge(s, d):
+        tau = (s.diagonal().sum() / d).clamp_min(eps)
+        return s + rho * tau * torch.eye(d, device=s.device, dtype=s.dtype)
+
+    inner = s_hz.T @ torch.linalg.solve(ridge(s_h, d_h), s_hz)
+    eye = torch.eye(d_z, device=z.device, dtype=z.dtype)
+    logdet = torch.linalg.slogdet(
+        eye + gamma * torch.linalg.solve(ridge(s_z, d_z), inner))[1]
+    m = max(1, min(d_h, d_z, N - 1))
+    return logdet / (m * math.log(1.0 + gamma))
+
+
+def sadl_supply(h, z, demand_ratio, alpha=0.5, gamma=9.0, rho=1e-3,
+                eps=1e-6):
+    """Supply Regularizer of SADL (arXiv:2611.21596, Eq. 6 to 9).
+
+    ``h`` (N, d_h) is the encoder output and ``z`` (N, d_z) the endpoint
+    after the projector, rows aligned. ``demand_ratio`` is ``D(z) / D(0)``
+    for the Demand Regularizer ``D`` of the model (here SIGReg). The
+    demand ``q`` is read from the detached endpoint, the supply ``k`` is
+    the smaller of the excitation of ``h`` and its transmission to the
+    endpoint, and the term ``max(0, log((q + eps) / (k + eps)))^2`` is
+    zero whenever the supply meets the demand.
+    """
+    zs = z.detach()
+    with torch.no_grad():
+        q_reg = (1.0 - torch.as_tensor(demand_ratio, dtype=zs.dtype,
+                                       device=zs.device)).clamp(0.0, 1.0)
+        q_exc = excitation(zs, gamma, eps)
+        q = torch.exp((1.0 - alpha) * torch.log(q_reg + eps)
+                      + alpha * torch.log(q_exc.clamp_min(0.0) + eps))
+    k = torch.minimum(excitation(h, gamma, eps),
+                      transmission(h, zs, gamma, rho, eps))
+    return F.relu(torch.log((q + eps) / (k.clamp_min(0.0) + eps))).pow(2)

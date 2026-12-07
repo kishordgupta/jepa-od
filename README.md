@@ -1,6 +1,6 @@
 # JEPA-OD: Joint-Embedding Predictive Architectures for Outlier Detection
 
-**Final report of the study and documentation of the library, version 0.6.3.**
+**Final report of the study and documentation of the library, version 0.7.0.**
 
 JEPA-OD is a family of PyOD-compatible outlier detectors that use a Joint-Embedding Predictive
 Architecture (JEPA) as the anomaly model, for tabular rows and for time series, together with the study
@@ -1724,11 +1724,10 @@ python -m pytest tests -q
 ```
 
 **Releases.** The package is on PyPI as [`jepa-od`](https://pypi.org/project/jepa-od/); the current
-version is 0.6.3. A pushed tag `v*` builds the package, tries it in an empty environment and uploads it
-(`.github/workflows/publish.yml`, `RELEASING.md`). A release holds the library only: the package, and
-`PYPI_README.md` as the text of its PyPI page. This report, the tests, the benchmarks and the results are
-in the repository and not in a release. Version 0.7.0, with the seven versions of November
-2026, is in the repository and has not been released.
+version is 0.7.0, which adds the seven versions of November 2026. A pushed tag `v*` builds the package,
+tries it in an empty environment and uploads it (`.github/workflows/publish.yml`, `RELEASING.md`). A
+release holds the library only: the package, and `PYPI_README.md` as the text of its PyPI page. This
+report, the tests, the benchmarks and the results are in the repository and not in a release.
 
 **The PyOD port.** `JEPAOD` and `TSJEPAOD` are also ported to PyOD, as `pyod.models.jepa.JEPA` and
 `pyod.models.ts_jepa.TSJEPA`, on two branches of a PyOD fork:

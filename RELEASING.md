@@ -44,7 +44,7 @@ once: a file that turns out to be wrong needs a new number.
    and fits a detector there, and uploads both files to PyPI:
 
    ```bash
-   git tag v0.6.3 && git push origin v0.6.3
+   git tag v0.7.0 && git push origin v0.7.0
    ```
 
    PyPI accepts the upload through a trusted publisher set on the PyPI account (project `jepa-od`,

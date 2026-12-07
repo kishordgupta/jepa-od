@@ -1,4 +1,12 @@
-# the source distribution holds the package, its tests and one example;
-# benchmarks, results and the report stay in the repository
-recursive-include tests *.py *.npz
-include examples/*.py
+# The release holds the library only: the package, PYPI_README.md (the text of
+# the PyPI page), LICENSE and pyproject.toml. Tests, examples, benchmarks,
+# results and every report stay in the repository. setuptools adds README.md
+# and tests/ to a source distribution on its own, so they are taken out here.
+exclude README.md
+prune tests
+prune examples
+prune benchmarks
+prune results
+prune integration
+prune paper
+global-exclude *.tex *.pdf *.zip

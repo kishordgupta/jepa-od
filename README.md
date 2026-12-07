@@ -1475,7 +1475,8 @@ ts_scores = ts.decision_function(X_test)    # shape (n_timestamps,)
 # the same detector trained with another JEPA version: 'lejepa' (default), 'ijepa', 'tsjepa', 'tjepa',
 # 'vjepa', 'vjepa21', 'cjepa', 'sjepa', 'salt', 'vicreg', 'kerjepa', 'lpjepa', 'lambdajepa', 'lenepa',
 # 'lewm', 'cfjepa', 'ststjepa', 'hepa', 'subjepa', 'straight', 'motionjepa', 'njepa', 'gmmjepa',
-# 'variational', 'phijepa', 'harjepa', 'scjepa'
+# 'variational', 'phijepa', 'harjepa', 'scjepa', 'logcosh', 'lindjepa', 'svreg', 'sadl', 'hitsjepa',
+# 'rejepa', 'madjepa'
 ts2 = TSJEPAOD(window_size=100, patch_len=10, variant='tsjepa').fit(X_train)
 
 # score whole windows instead of single patches: much stronger on anomalies of shape that are
@@ -1711,6 +1712,7 @@ examples/           a runnable example
 REPORT.md           the laboratory notebook of the study
 LEADERBOARD.md      the 27 versions of November on TSB-AD, nine measures
 JEPA_VERSIONS_SURVEY.md   the JEPA recipes that were surveyed
+PYPI_README.md      the text of the PyPI page: the library only
 RELEASING.md        how a version is built and uploaded to PyPI
 data/               benchmark datasets, not in the repository (fetched by benchmarks/download_data.py)
 ```
@@ -1723,7 +1725,9 @@ python -m pytest tests -q
 
 **Releases.** The package is on PyPI as [`jepa-od`](https://pypi.org/project/jepa-od/); the current
 version is 0.6.3. A pushed tag `v*` builds the package, tries it in an empty environment and uploads it
-(`.github/workflows/publish.yml`, `RELEASING.md`). Version 0.7.0, with the seven versions of November
+(`.github/workflows/publish.yml`, `RELEASING.md`). A release holds the library only: the package, and
+`PYPI_README.md` as the text of its PyPI page. This report, the tests, the benchmarks and the results are
+in the repository and not in a release. Version 0.7.0, with the seven versions of November
 2026, is in the repository and has not been released.
 
 **The PyOD port.** `JEPAOD` and `TSJEPAOD` are also ported to PyOD, as `pyod.models.jepa.JEPA` and

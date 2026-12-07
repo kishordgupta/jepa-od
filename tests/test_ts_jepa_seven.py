@@ -103,6 +103,17 @@ class TestSevenVersions(unittest.TestCase):
                              epochs=1, random_state=0).fit(self.X_train[:400])
             self.assertTrue(np.isfinite(small.decision_scores_).all(), v)
 
+    def test_logcosh_shares_the_untrained_lewm(self):
+        kw = dict(self.kw, epochs=0)
+        a = TSJEPAOD(variant='logcosh', **kw).fit(self.X_train)
+        b = TSJEPAOD(variant='lewm', **kw).fit(self.X_train)
+        np.testing.assert_array_equal(a.decision_scores_, b.decision_scores_)
+        # and no other of the seven does
+        for v in ('lindjepa', 'svreg', 'sadl'):
+            c = TSJEPAOD(variant=v, **kw).fit(self.X_train)
+            self.assertFalse(np.allclose(c.decision_scores_,
+                                         b.decision_scores_), v)
+
     def test_mask_free_versions_ignore_the_mask(self):
         for v in MASK_FREE:
             other = TSJEPAOD(variant=v, **dict(self.kw, mask_mode='forecast',

@@ -38,6 +38,19 @@ codebook, the coarse view and the reconstruction branch are. As an unsupervised 
 detector's scores it is the weakest of the 27 versions, because the paper's per-window normalisation
 hides changes of level.
 
+**Status, 2026-12-06 (version 0.7.0).** A third pass looked for papers that appeared after the second one: the
+larger curated list again (422 entries by then, 60 with arXiv numbers of November or December 2026) and arXiv's own
+listing of papers naming JEPA back to 16 November 2026 (88 papers; the days before were not reached). For 86 of them
+the abstract was read as a two-sentence summary of the method, for ten the method section. Seven recipes are
+implemented as `variant` values: `logcosh` (ReJEPA, arXiv 2611.31910), `lindjepa` (LiND-JEPA, 2611.40543), `svreg`
+(Slow SVReg, 2611.35007), `sadl` (SADL, 2611.21596), `hitsjepa` (JEPA-HITS, 2611.02489), `rejepa` (Re-JEPA,
+2611.27299) and `madjepa` (MADJEPA, 2611.25194, the second JEPA of this file built for anomaly detection, after
+SC-JEPA; its domain is medical images). `REPORT.md` section 4.12 says for each what is the paper's and what is ours;
+section 7.18 has the benchmark. JEPA-HITS is the "cross-domain pre-training paper for industrial series" of "Not
+read" below. SADL had been judged to need more than a recipe change (the `lewm` network has no projector); it is
+implemented with one. Read and not implemented: Func-JEPA (2611.19542), Market-Conditioned JEPA (2611.13572) and
+BRepJEPA (2611.35067). Of the other papers of "Not read", none was read in this pass.
+
 ## How the candidates were found and judged
 
 * Two curated lists were read in full: [AbdelStark/awesome-jepa](https://github.com/AbdelStark/awesome-jepa)
@@ -140,7 +153,8 @@ ELBO with decoders for both views and is evaluated on tabular data only: a diffe
 
 C-JEPA (Mo & Tong's VICReg version; also Causal-JEPA), S-JEPA (Signal-JEPA for EEG; also the stochastic-latent
 JEPA), T-JEPA (tabular; also trajectory similarity), ER-JEPA (ECG; also an experience-replay paper on
-language), D-JEPA (denoising; also "design-recoverable"). Keys for `variant` have to avoid these.
+language), D-JEPA (denoising; also "design-recoverable"), ReJEPA (bounded predictive regulation, a log-cosh loss;
+also Re-JEPA for EMG, with a hyphen; the keys are `logcosh` and `rejepa`). Keys for `variant` have to avoid these.
 
 ## Not read
 

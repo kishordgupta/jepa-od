@@ -24,7 +24,7 @@ pip install jepa-od
 Three files hold what does not fit on this page. [`REPORT.md`](https://github.com/kishordgupta/jepa-od/blob/main/REPORT.md) is the
 laboratory notebook: every run in the order it was made, with the literature study, the design rationale,
 the pilot runs and the readings that later runs revised. [`LEADERBOARD.md`](https://github.com/kishordgupta/jepa-od/blob/main/LEADERBOARD.md)
-has every version on TSB-AD with nine measures. [`results/`](https://github.com/kishordgupta/jepa-od/tree/main/results) has the per-series
+has the 27 versions of the November runs on TSB-AD with nine measures. [`results/`](https://github.com/kishordgupta/jepa-od/tree/main/results) has the per-series
 numbers behind every table. The files and folders this text names are in the
 [repository](https://github.com/kishordgupta/jepa-od); the package on PyPI holds the detectors and `jepa_od.metrics` only.
 
@@ -34,7 +34,7 @@ numbers behind every table. The files and folders this text names are in the
 * [2. Method](#2-method)
   * [2.1 The idea](#21-the-idea)
   * [2.2 Three detectors](#22-three-detectors)
-  * [2.3 Twenty-seven JEPA versions of the time-series detector](#23-twenty-seven-jepa-versions-of-the-time-series-detector)
+  * [2.3 Thirty-four JEPA versions of the time-series detector](#23-thirty-four-jepa-versions-of-the-time-series-detector)
   * [2.4 Five scores](#24-five-scores)
 * [3. Experimental design](#3-experimental-design)
   * [3.1 Benchmarks](#31-benchmarks)
@@ -87,8 +87,11 @@ PyOD's detectors in general, and JEPA training explains its strength for one kin
 4. **Several JEPA versions improve on the default** (Sections 4.3.1 and 4.3.2). `vicreg`, `lambdajepa` and
    `lewm` are ahead of it on the 530 series where this was first seen and again on 540 held-out series.
    `kerjepa` is level with it at about half the fitting time. `straight` and `hepa` have the highest
-   multivariate means (0.429 and 0.421), through particular source datasets.
-5. **A library, not only a result.** Three detectors with the PyOD interface, 27 JEPA versions behind
+   multivariate means (0.429 and 0.421), through particular source datasets. Of seven versions from
+   papers of November 2026 (Section 4.3.7), `sadl`, `madjepa`, `lindjepa` and `svreg` are ahead of the
+   default on two to four of the five TSB-AD lists; three of them change `lewm`, and none is first on
+   any list.
+5. **A library, not only a result.** Three detectors with the PyOD interface, 34 JEPA versions behind
    one option, five scores, and `jepa_od.metrics`, which computes the nine measures of TSB-AD to within
    3e-15 of TSB-AD's own code in a fraction of its time.
 
@@ -108,7 +111,8 @@ PyOD's detectors in general, and JEPA training explains its strength for one kin
    right score depends on how long the anomalies are.
 9. **Real series in another regime** (Section 4.2). On SKAB and NAB training adds nothing to the default
    score (0.825 against 0.831, 0.628 against 0.671), PyOD's windowed `KNN` reaches 0.994 on SKAB, and the
-   versions that normalise their prediction targets fail there.
+   versions that normalise their prediction targets fail there. Six of the seven versions of November
+   2026 are behind the default on SKAB as well (Section 4.3.7).
 10. **Tabular data** (Section 4.1). `JEPAOD` and `TJEPAOD` are mid-table on the 47 datasets of ADBench
     (mean ROC-AUC 0.736 and 0.732, 9th and 11th of 16 columns). `IForest` (0.763) is significantly ahead,
     and the same networks with zero training epochs score at least as well (0.751 and 0.768).
@@ -145,7 +149,7 @@ For time series two further scores look at a whole window instead of one token (
 |---|---|---|---|
 | data | tabular rows; a feature is a token | tabular rows; a feature is a token | uni- and multivariate series; a patch of `patch_len` timestamps is a token |
 | PyOD base class | `pyod.models.base_dl.BaseDeepLearningDetector` | `jepa_od.JEPAOD` | `pyod.models.base.BaseDetector` (PyOD time-series API) |
-| origin | this project, built on I-JEPA and LeJEPA | training recipe of T-JEPA (Thimonier et al., ICLR 2025, [arXiv 2410.05016](https://arxiv.org/abs/2410.05016)) | this project; twenty-seven selectable JEPA versions (Section 2.3) |
+| origin | this project, built on I-JEPA and LeJEPA | training recipe of T-JEPA (Thimonier et al., ICLR 2025, [arXiv 2410.05016](https://arxiv.org/abs/2410.05016)) | this project; thirty-four selectable JEPA versions (Section 2.3) |
 | collapse prevention | SIGReg, one shared encoder | EMA target encoder and a [REG] token | SIGReg by default; the mechanism of the chosen version otherwise |
 | context / targets | 70 % of the tokens visible, one mask per row | 20-40 % visible, four target subsets per row | block or causal patch masks |
 | encoder output | not normalised | LayerNorm'ed | not normalised by default; normalised in the versions whose recipe says so |
@@ -169,7 +173,7 @@ Two design lessons came out of building the detectors:
 * A pooled (mean) row embedding is a poor density score, because the token embeddings of an outlier are
   incoherent and average out towards the origin. The `embed` score is therefore computed per token.
 
-### 2.3 Twenty-seven JEPA versions of the time-series detector
+### 2.3 Thirty-four JEPA versions of the time-series detector
 
 `TSJEPAOD(variant=...)` selects which JEPA trains the time-series network. The scores, the model sizes,
 the training budget and the PyOD interface are the same for all versions, so the benchmarks compare
@@ -201,6 +205,9 @@ training recipes inside one detector. The versions fall into four groups:
 | `'phijepa'` | E | two prediction stages, towards a corrupted and then the clean view; cosine distance | [PhiJEPA](https://arxiv.org/abs/2611.27516) |
 | `'ststjepa'` | E | the targets come from an EMA copy of the tokenizer, not of the encoder, and are not normalised; a reconstruction term on the predictions | [STST-JEPA](https://arxiv.org/abs/2607.06629) (EEG) |
 | `'harjepa'` | E | an EMA target that is not normalised; VICReg terms and a norm term on the predictions | [HAR-JEPA](https://arxiv.org/abs/2607.16350) (wearable sensors) |
+| `'hitsjepa'` | E | Huber loss between layer-normalised predictions and targets, a spectral term on the embeddings, VICReg terms on the online embeddings | [JEPA-HITS](https://arxiv.org/abs/2611.02489) (industrial sensor series) |
+| `'rejepa'` | E | the network of `'vjepa21'` plus two decoders that reconstruct the Fourier amplitudes and phases of the hidden patches | [Re-JEPA](https://arxiv.org/abs/2611.27299) (surface EMG) |
+| `'madjepa'` | E | three stages: `'ijepa'` with a smooth L1 loss, a student distilled from the frozen target encoder, a classifier of pseudo-abnormal windows; `pred` is the weighted sum of the three parts | [MADJEPA](https://arxiv.org/abs/2611.25194) (anomaly detection in medical images) |
 | `'lenepa'` | N | a causal Transformer predicts the embedding of the next patch; SIGReg per window | [LeNEPA](https://arxiv.org/abs/2607.00958) |
 | `'lewm'` | N | next-patch embedding prediction with SIGReg per patch position; the paper's action input is removed | [LeWorldModel](https://arxiv.org/abs/2603.19312) |
 | `'subjepa'` | N | `'lewm'` with SIGReg in frozen random subspaces | [Sub-JEPA](https://arxiv.org/abs/2605.09241) |
@@ -208,6 +215,10 @@ training recipes inside one detector. The versions fall into four groups:
 | `'motionjepa'` | N | `'lewm'` plus an embedding of the difference of consecutive patches (DISReg) | [MotionJEPA](https://arxiv.org/abs/2609.23881) |
 | `'hepa'` | N | a causal encoder and a horizon-conditioned predictor predict the embedding of the next 1, 2, 4, ... patches; SIGReg on the predictions | [HEPA](https://arxiv.org/abs/2605.11130) (event prediction in time series) |
 | `'cfjepa'` | N | crops as context, forward prediction of three zones, convolutional encoder | [CF-JEPA](https://arxiv.org/abs/2606.07031) |
+| `'logcosh'` | N | `'lewm'` with `log cosh` of the prediction error in place of its square | [ReJEPA](https://arxiv.org/abs/2611.31910) |
+| `'lindjepa'` | N | `'lewm'` with a quarter of the embedding following one learned linear map and the rest an additive update from the Transformer | [LiND-JEPA](https://arxiv.org/abs/2611.40543) |
+| `'svreg'` | N | a floor on the spread of the embeddings along random directions in place of SIGReg, slow channels and a gated residual predictor | [Slow SVReg](https://arxiv.org/abs/2611.35007) |
+| `'sadl'` | N | `'lewm'` with a projector, and a penalty when the encoder output supplies less than the projected embedding demands | [SADL](https://arxiv.org/abs/2611.21596) |
 | `'scjepa'` | C | the first half of a window predicts the second half, one variable at a time, as distributions over the prototypes of a soft codebook; EMA copies of the encoder and the codebook give the targets; a decoder reconstructs the first half | [SC-JEPA](https://arxiv.org/abs/2602.04643), first published as MTS-JEPA |
 
 * Every version is written from its paper. For TS-JEPA and T-JEPA the defaults of the released code were
@@ -215,16 +226,19 @@ training recipes inside one detector. The versions fall into four groups:
   None is the authors' code.
 * A version contributes its network, target mechanism and loss. The masking is the detector's own
   (`mask_mode`, `mask_ratio`); TS-JEPA's paper masks 70 % of the patches at random, which is
-  `mask_mode='random', mask_ratio=0.7`. The seven versions of group N do not hide patches, so the two
+  `mask_mode='random', mask_ratio=0.7`. The eleven versions of group N do not hide patches, so the two
   options do not apply to them.
-* None of the papers defines an unsupervised anomaly score; the scores are this project's. SC-JEPA, the
+* With one exception, none of the papers defines an unsupervised anomaly score; the scores are this
+  project's. The exception is MADJEPA, built for anomalies in medical images: `'madjepa'` uses its
+  weighted sum of three parts, with pseudo-abnormal windows of our own making in place of the paper's
+  generated images. SC-JEPA, the
   one JEPA here that its authors built for anomalies in multivariate series, trains a classifier on labels
   instead. Its objective and all its constants are those of the paper's Appendix B.1; ours are the
   mapping of the paper's two consecutive windows onto the two halves of the detector's window, the
   tokenizer and decoder, and the scores.
 * Where a paper leaves a constant or a step open, it was fixed before the benchmark was run. `REPORT.md`
-  Sections 4.8 to 4.11 name each such choice, paper by paper; `'variational'` has the most (its paper is
-  a framework without fixed networks or constants). `variant_params` overrides any constant, e.g.
+  Sections 4.8 to 4.12 name each such choice, paper by paper; `'variational'` has the most (its paper is
+  a framework without fixed networks or constants), and `'hitsjepa'` and `'madjepa'` have many. `variant_params` overrides any constant, e.g.
   `TSJEPAOD(variant='vicreg', variant_params={'cov_weight': 40.0})`.
 * [`JEPA_VERSIONS_SURVEY.md`](https://github.com/kishordgupta/jepa-od/blob/main/JEPA_VERSIONS_SURVEY.md) lists the further JEPA recipes that
   fit this family and the ones that do not.
@@ -305,6 +319,7 @@ their results was read. "Not separated" means not significant after the correcti
 | the same comparisons on series no run had used | TSB-AD held-out lists (540 series) | 18 | `results/tsb_confirm_plan.md` |
 | ten further versions | all of TSB-AD; synthetic series, SKAB, NAB | 100; 60 | `results/tsb_more_plan.md` |
 | `scjepa` | all of TSB-AD; synthetic series, SKAB, NAB | 10; 6 | addendum of `results/tsb_more_plan.md` |
+| seven versions of November 2026 | all of TSB-AD; synthetic series, SKAB, NAB | 90; 54 | second addendum of `results/tsb_more_plan.md` |
 | the default detector against PyOD's fourteen | all of TSB-AD | 28 | `results/tsb_pyod_plan.md` |
 | the window scores | all of TSB-AD | 26 | `results/tsb_window_plan.md` |
 | the window scores | synthetic series, SKAB | 26 | `results/ts_window_plan.md` |
@@ -326,7 +341,9 @@ differs in VUS-PR) and the stored results of the small benchmarks to the last di
 series and a seed). The other versions were not re-run. On TSB-AD the first sixteen versions ran as
 `pyod.models.ts_jepa.TSJEPA`, the port of the same code to a PyOD branch (Section 9), which returns the
 same scores as `TSJEPAOD`; the eleven other versions and the window scores ran as `TSJEPAOD`. The
-releases since the last of these runs changed the packaging only.
+releases since the last of these runs changed the packaging only. The seven versions of November 2026
+were added and run on 6 December 2026 (version 0.7.0); they add modules and leave the existing versions
+as they were.
 
 Compute: the tabular and the small benchmarks ran on CPU cores of one machine (2.5 hours on 13 cores for
 ADBench); TSB-AD ran on four shared H100 GPUs (38, 19 and 26 hours of fitting and scoring for the three
@@ -446,6 +463,8 @@ All sixteen columns per dataset, the average precision and the 17 tests are in
 ### 4.2 Time series: synthetic series, SKAB and NAB
 
 #### All 27 versions
+
+The seven versions of November 2026 are in Section 4.3.7, with their numbers on these three benchmarks.
 
 Mean point-wise ROC-AUC, trained / zero-epoch control, 5 seeds, block masking for the versions that hide
 patches. `pred` is the default score. `straight`, `subjepa` and `motionjepa` have the network of `lewm`
@@ -1189,6 +1208,88 @@ which A is better among those where the two differ. No tests.
 
 </details>
 
+#### 4.3.7 Seven versions of November 2026
+
+Version 0.7.0 adds seven recipes from papers that appeared in November 2026 (Section 2.3). Four change
+`lewm`, which predicts the next patch: `logcosh` (a robust loss), `lindjepa` (part of the embedding
+follows one linear map), `svreg` (a gated residual predictor with a variance floor) and `sadl` (a
+projector with a second regulariser on the encoder). Three hide patches: `hitsjepa` and `rejepa` add
+spectral terms, and `madjepa`, the one recipe of the seven written for anomaly detection, adds a
+distilled student and a classifier of pseudo-anomalies to the score. The tests were committed before the
+runs: on each of the five TSB-AD lists every version against the default, against its zero-epoch control
+and, for the four, against `lewm` (90 tests, Holm over the 90); the same on the small benchmarks (54
+tests). Default score `pred`, class defaults, one seed on TSB-AD and five on the small benchmarks.
+
+Mean of `pred`, trained / zero-epoch control: VUS-PR on all 200 multivariate and all 870 univariate
+series of TSB-AD, point-wise ROC-AUC on the small benchmarks; the highest trained value of a column is
+bold. The last three columns give the tests after correction; TSB-AD has five lists.
+
+| version | TSB-AD-M (200) | TSB-AD-U (870) | synthetic | SKAB | NAB | TSB-AD lists ahead of / behind the default | TSB-AD lists ahead of / behind `lewm` | SKAB against the default |
+|---|---|---|---|---|---|---|---|---|
+| `lejepa` (default) | 0.352 / 0.347 | 0.267 / 0.235 | **0.941** / 0.798 | 0.825 / 0.831 | 0.628 / 0.671 | | | |
+| `lewm` | 0.392 / 0.371 | 0.296 / 0.219 | 0.933 / 0.799 | 0.726 / 0.810 | 0.622 / 0.661 | | | |
+| `logcosh` | 0.388 / 0.371 | 0.288 / 0.219 | 0.934 / 0.799 | 0.714 / 0.810 | 0.619 / 0.661 | 1 / 0 | 0 / 3 | behind |
+| `lindjepa` | **0.401** / 0.368 | **0.338** / 0.313 | 0.930 / 0.845 | 0.663 / 0.754 | 0.623 / 0.550 | 2 / 0 | 1 / 0 | behind |
+| `svreg` | 0.385 / 0.355 | 0.330 / 0.323 | 0.920 / 0.870 | 0.481 / 0.545 | 0.620 / 0.557 | 2 / 0 | 1 / 1 | behind |
+| `sadl` | 0.393 / 0.352 | 0.303 / 0.166 | 0.915 / 0.578 | 0.295 / 0.734 | 0.590 / 0.603 | 4 / 0 | 2 / 0 | behind |
+| `hitsjepa` | 0.289 / 0.126 | 0.240 / 0.129 | 0.859 / 0.507 | 0.618 / 0.398 | 0.607 / 0.552 | 0 / 1 | | behind |
+| `rejepa` | 0.286 / 0.148 | 0.168 / 0.133 | 0.816 / 0.455 | 0.584 / 0.458 | 0.616 / 0.479 | 0 / 3 | | behind |
+| `madjepa` | 0.365 / 0.349 | 0.296 / 0.239 | 0.930 / 0.802 | **0.840** / 0.839 | **0.650** / 0.653 | 3 / 0 | | ahead |
+
+On the synthetic series and on NAB no version is separated from the default.
+
+* **Five of the seven are ahead of the default somewhere on TSB-AD and behind it nowhere there.** `sadl`
+  is ahead on four of the five lists (by 0.029 to 0.085), `madjepa` on three (0.011 to 0.033), `lindjepa`
+  and `svreg` on two (by 0.12 on the 472 further univariate series), `logcosh` on one. `rejepa` is behind
+  on three lists and `hitsjepa` on one.
+* **Four of those five change `lewm`, which was ahead already, and against `lewm` they add something on
+  univariate series only.** `logcosh` is behind `lewm` on three lists, by 0.003 to 0.010: the robust loss
+  does not help. `lindjepa` and `svreg` are ahead of it on the 472 further univariate series (+0.085 and
+  +0.086), `sadl` on the two larger univariate lists (+0.013 and +0.007). On the multivariate lists none
+  is ahead of `lewm`.
+* **The gain of `lindjepa` and `svreg` is the YAHOO series, and their untrained networks have it too**
+  (not a planned test). They have 0.370 and 0.387 on the 259 YAHOO series against 0.208 for `lewm`, and
+  0.362 and 0.390 with zero epochs; on the other 611 univariate series they are slightly below `lewm`.
+  Both predictors start near "the next embedding is the current one". On the 29 univariate OPPORTUNITY
+  series they fall to 0.214 and 0.083, against 0.804 for the default.
+* **`sadl` gains on ECG and UCR series, where the default is weakest** (not a planned test): 0.281 against
+  0.156 on the 49 multivariate ECG recordings and 0.146 against 0.036 on the 228 UCR series, from
+  training. The window scores of Section 4.3.3 are far above that on the same series.
+* **`madjepa` is the only one that is never behind the default.** It is ahead on three TSB-AD lists and
+  on SKAB, by small margins (0.013 and 0.029 in the pooled means, 0.015 on SKAB), and better on 132 of
+  200 multivariate and 547 of 870 univariate series.
+* **SKAB turns the picture around.** Six of the seven are behind the default there. `sadl` falls below
+  chance after training (0.295; 0.734 with zero epochs), for a reason that was not looked for.
+* **Training helps the default score of all seven on TSB-AD**: 26 of the 35 tests are significant, all
+  with the trained model ahead.
+* **None of them changes the conclusions of this report.** None is first of the 34 versions on any list.
+  The highest pooled means, those of `lindjepa`, are below PyOD's windowed `KNN` (0.452 and 0.404) and
+  `AutoEncoder` (0.440 and 0.408), below `score='window'` of the default version (0.472 and 0.459) and,
+  on the univariate series, below the Gaussian on raw patches without a network (0.508). The default
+  version and score stay as they are.
+
+<details>
+<summary>Mean VUS-PR of <code>pred</code> on each of the five lists, trained / zero-epoch control, and
+the place among the 34 trained versions</summary>
+
+| version | M-Eva (180) | M-Tuning (20) | U-Eva (350) | U-Tuning (48) | U-Rest (472) |
+|---|---|---|---|---|---|
+| `lejepa` (default) | 0.351 / 0.347 | 0.363 / 0.353 | 0.378 / 0.346 | 0.337 / 0.304 | 0.177 / 0.146 |
+| `lewm` | 0.386 / 0.369 | 0.441 / 0.391 | 0.394 / 0.309 | 0.398 / 0.304 | 0.213 / 0.143 |
+| `logcosh` | 0.383 / 0.369, 7th | 0.426 / 0.391, 9th | 0.387 / 0.309, 11th | 0.400 / 0.304, 3rd | 0.203 / 0.143, 10th |
+| `lindjepa` | 0.395 / 0.366, 3rd | 0.453 / 0.385, 2nd | 0.390 / 0.357, 9th | 0.362 / 0.331, 10th | 0.297 / 0.279, 3rd |
+| `svreg` | 0.379 / 0.352, 9th | 0.437 / 0.380, 6th | 0.372 / 0.345, 15th | 0.340 / 0.339, 14th | 0.298 / 0.306, 2nd |
+| `sadl` | 0.386 / 0.348, 4th | 0.448 / 0.384, 3rd | 0.408 / 0.230, 3rd | 0.367 / 0.201, 8th | 0.219 / 0.114, 6th |
+| `hitsjepa` | 0.285 / 0.123, 28th | 0.325 / 0.155, 31st | 0.360 / 0.226, 18th | 0.329 / 0.172, 19th | 0.143 / 0.053, 26th |
+| `rejepa` | 0.283 / 0.144, 29th | 0.312 / 0.182, 32nd | 0.269 / 0.226, 33rd | 0.217 / 0.141, 33rd | 0.089 / 0.063, 34th |
+| `madjepa` | 0.362 / 0.348, 10th | 0.396 / 0.352, 10th | 0.401 / 0.348, 4th | 0.373 / 0.305, 7th | 0.210 / 0.152, 9th |
+| first of the 34 | `straight` 0.427 | `hepa` 0.481 | `hepa` 0.418 | `vicreg` 0.410 | `lenepa` 0.342 |
+
+</details>
+
+All 144 tests, the other two scores, the means per source dataset and the fitting times are in
+`results/tsb_seven_tables.md` and in Section 7.18 of `REPORT.md`.
+
 ### 4.4 Why: six analyses
 
 #### The unit that is scored (exploratory)
@@ -1281,7 +1382,7 @@ No score and no version is best on every kind of data.
 | unknown or mixed anomalies | `TSJEPAOD(score='multiscale')`: never the worst of the three, although it loses point anomalies to `embed` | Sections 4.2 and 4.3.3 |
 | test data that may be in another regime than the training data | a version whose targets are not normalised: the default, `vicreg`, `kerjepa`, `lpjepa`, `lambdajepa`, `ststjepa` or `harjepa` | SKAB |
 | a shorter fit | `variant='kerjepa'`, level with the default on the small benchmarks and on TSB-AD | Sections 4.2 and 4.3.1 |
-| a higher mean on TSB-AD with the default score | `variant='vicreg'`, `'lambdajepa'` or `'lewm'`, ahead of the default on the evaluation and on the held-out lists | Sections 4.3.1 and 4.3.2 |
+| a higher mean on TSB-AD with the default score | `variant='vicreg'`, `'lambdajepa'` or `'lewm'`, ahead of the default on the evaluation and on the held-out lists; of the versions of November 2026 `'lindjepa'`, `'sadl'` and `'madjepa'`, of which only `'madjepa'` is not behind the default on SKAB | Sections 4.3.1, 4.3.2 and 4.3.7 |
 | tabular rows | a PyOD detector such as `IForest`; `JEPAOD` has no measured advantage and is much slower | Section 4.1 |
 
 `multiscale` is between `embed` and `window` on the synthetic series, on SKAB and on the multivariate
@@ -1300,13 +1401,16 @@ beat the JEPA detector on much of what was measured here.
   than the others, because image, speech and EEG recipes needed counterparts for a series, and
   `variational` is mostly ours; `lewm` runs without the action input its paper always uses, `lenepa` has
   10 to 12 patches a window where its paper has 200, and `scjepa` is the paper's objective with our
-  scores in place of its classifier. The results say how each recipe does in this detector at this
-  budget and nothing about the papers' own results.
+  scores in place of its classifier. Of the seven versions of November 2026, `lindjepa` and `svreg` run
+  without the action input of their papers, `madjepa` uses score weights that its paper sets per dataset
+  with labels and pseudo-anomalies of our own, and the paper of `hitsjepa` leaves the most open. The
+  results say how each recipe does in this detector at this budget and nothing about the papers' own
+  results.
 * **One seed on TSB-AD** for every version but the default (three seeds on the evaluation lists) and
   `straight` (three), and no tuning on either side of any comparison.
 * **Selection.** The evaluation lists had been looked at before the confirmation, whose multivariate
-  part has 20 series. All five lists had been used before the ten later versions and `scjepa` were run,
-  although nothing about them was chosen there. The window scores were chosen on a sample of 326 series
+  part has 20 series. All five lists had been used before the ten later versions, `scjepa` and the seven
+  versions of November 2026 were run, although nothing about them was chosen there. The window scores were chosen on a sample of 326 series
   that is part of the 1070 they were tested on. The reading of `straight` on GHL rests on one series.
 * **The small time-series benchmarks are modest**: seven NAB series, one SKAB test bed, synthetic
   series. They are read by point-wise ROC-AUC and TSB-AD by VUS-PR, so the two verdicts on the window
@@ -1469,8 +1573,8 @@ python benchmarks/make_ts_variant_tables.py          # tables and REPORT.md sect
 ```
 
 The header of `bench_ts_jepa_final.py` has the two extra commands for the masking of the TS-JEPA paper.
-The other versions (six runs at a time, two threads each; `SET=ten` and `SET=scjepa` select the later
-ones):
+The other versions (six runs at a time, two threads each; `SET=ten`, `SET=scjepa` and `SET=seven` select the
+later ones):
 
 ```bash
 sh benchmarks/run_ts_versions.sh 6                   # writes results/ts_variants/V_{trained,untrained}.csv
@@ -1528,6 +1632,9 @@ QUEUE=scjepa ROOT=<work folder> GPUS=0,1 JOBS=5 sh benchmarks/run_tsb.sh    # sc
 QUEUE=scjepa_nonorm ROOT=<work folder> GPUS=0,1 JOBS=5 sh benchmarks/run_tsb.sh    # its ablation,
 SET=scjepa sh benchmarks/run_ts_versions.sh 2        # eval_tsb.py as above, and
 python benchmarks/make_tsb_scjepa_tables.py          # tables and REPORT.md section 7.13
+QUEUE=seven ROOT=<work folder> GPUS=0,1 JOBS=13 sh benchmarks/run_tsb.sh    # the seven versions of 0.7.0,
+SET=seven sh benchmarks/run_ts_versions.sh 6         # their small benchmarks, eval_tsb.py as above, and
+python benchmarks/make_tsb_seven_tables.py           # tables and REPORT.md section 7.18
 python benchmarks/make_leaderboard.py                # LEADERBOARD.md and REPORT.md section 7.12
 python -I benchmarks/diag_ts_collapse.py --pyod <pyod checkout> <a TSB-AD csv file>   # finding 4 of 7.11
 ```
@@ -1596,13 +1703,13 @@ committed before their runs: `results/tsb_confirm_plan.md`, `results/tsb_more_pl
 
 ```
 jepa_od/            the package: detectors, shared networks and regularisers, metrics.py
-tests/              PyOD-style unittest suites (141 tests)
+tests/              PyOD-style unittest suites (158 tests)
 benchmarks/         the benchmark runs and the scripts that build the tables
 results/            per-series results, run logs, tables and the plans of the tests
 integration/        the PyOD port: patches, hand-off notes, drafted knowledge-base entries
 examples/           a runnable example
 REPORT.md           the laboratory notebook of the study
-LEADERBOARD.md      every version on TSB-AD, nine measures
+LEADERBOARD.md      the 27 versions of November on TSB-AD, nine measures
 JEPA_VERSIONS_SURVEY.md   the JEPA recipes that were surveyed
 RELEASING.md        how a version is built and uploaded to PyPI
 data/               benchmark datasets, not in the repository (fetched by benchmarks/download_data.py)
@@ -1616,7 +1723,8 @@ python -m pytest tests -q
 
 **Releases.** The package is on PyPI as [`jepa-od`](https://pypi.org/project/jepa-od/); the current
 version is 0.6.3. A pushed tag `v*` builds the package, tries it in an empty environment and uploads it
-(`.github/workflows/publish.yml`, `RELEASING.md`).
+(`.github/workflows/publish.yml`, `RELEASING.md`). Version 0.7.0, with the seven versions of November
+2026, is in the repository and has not been released.
 
 **The PyOD port.** `JEPAOD` and `TSJEPAOD` are also ported to PyOD, as `pyod.models.jepa.JEPA` and
 `pyod.models.ts_jepa.TSJEPA`, on two branches of a PyOD fork:
@@ -1625,7 +1733,7 @@ PyOD 3.6.8 (patches in `integration/pyod-patches/`), and
 [`feature/ts-jepa`](https://github.com/kishordgupta/pyod/tree/feature/ts-jepa) has the narrowed proposal,
 `TSJEPA` alone with the `variant` option, as three commits on top of PyOD 3.6.9 (patches in
 `integration/pyod-patches-ts-jepa/`). The port has the first sixteen versions and the scores `pred`,
-`embed` and `combined`, and returns the same scores as `TSJEPAOD` for them. The eleven other versions,
+`embed` and `combined`, and returns the same scores as `TSJEPAOD` for them. The eighteen other versions,
 the window scores, `TJEPAOD` and `jepa_od.metrics` are in this package only.
 `integration/PYOD_PR_CHECKLIST.md` has the file map, the checks that ran, the four speed and scaling
 issues the TSB-AD runs showed on long series, and the steps to a pull request. The inclusion is proposed

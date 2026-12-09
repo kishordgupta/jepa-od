@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in the library fails or gives a wrong result
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code that shows it
+      description: The shortest code that reproduces the problem, with generated data if possible.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output or traceback
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version of jepa-od
+      description: The output of `python -c "import jepa_od; print(jepa_od.__version__)"`
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Python version, operating system, and the versions of torch, numpy, scikit-learn and pyod. Say if a GPU is used.
+      render: text
+    validations:
+      required: true

@@ -1,0 +1,124 @@
+# Changelog
+
+What changed in the library, version by version. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The version numbers follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html) as the
+[stability policy](https://github.com/kishordgupta/jepa-od/blob/main/docs/stability.md) describes it: before 1.0.0 a minor version may change behaviour,
+and such a change is listed under "Changed" or "Removed".
+
+The benchmark results of each version are in the study ([`study/README.md`](https://github.com/kishordgupta/jepa-od/blob/main/study/README.md)), not here.
+
+## [Unreleased]
+
+### Added
+
+- Type hints on the public API (the three detector classes and `jepa_od.metrics`) and a `py.typed`
+  marker, so that type checkers read them.
+- `jepa_od.VARIANTS`, `jepa_od.STABLE_VARIANTS` and `jepa_od.EXPERIMENTAL_VARIANTS`: the names that
+  `TSJEPAOD(variant=...)` accepts, and which of them the stability policy covers.
+- A documentation site built from `docs/` and the docstrings.
+
+### Changed
+
+- Python 3.11 or later is required. Earlier versions of the package also installed on Python 3.9 and
+  3.10, which are past their end of life and were never tested. The tests now run on Python 3.11 to 3.15.
+- The requirements have lower bounds, and the tests run against them: numpy 1.24, scikit-learn 1.3,
+  torch 2.0, pyod 3.6.7 and tqdm 4.60.
+
+No detector, score or default changed: for a fixed `random_state` the scores are those of 0.7.0.
+
+## [0.7.0](https://pypi.org/project/jepa-od/0.7.0/) - 2026-12-07
+
+### Added
+
+- Seven versions of `TSJEPAOD` from papers of November 2026: `'logcosh'`, `'lindjepa'`, `'svreg'`,
+  `'sadl'`, `'hitsjepa'`, `'rejepa'` and `'madjepa'` (34 versions in all).
+
+### Changed
+
+- A release holds the library only. The source distribution no longer has the tests, the example or the
+  report of the study, and the PyPI page describes the library.
+
+## [0.6.3](https://pypi.org/project/jepa-od/0.6.3/) - 2026-11-30
+
+### Changed
+
+- The code of 0.6.2 with a new text for the PyPI page.
+
+## [0.6.2](https://pypi.org/project/jepa-od/0.6.2/) - 2026-11-30
+
+### Fixed
+
+- `tqdm` is a requirement. PyOD's deep-learning base class imports it and PyOD does not install it, so
+  `import jepa_od` failed after a clean install of 0.6.1.
+
+## [0.6.1](https://pypi.org/project/jepa-od/0.6.1/) - 2026-11-30 [YANKED]
+
+Yanked: the import fails after a clean install because the requirement `tqdm` is missing. Use 0.6.2 or
+later.
+
+### Added
+
+- The first version on PyPI, with the detectors and scores of 0.6.0.
+
+## [0.6.0] - 2026-11-29
+
+Not on PyPI.
+
+### Added
+
+- `TSJEPAOD(score='window')` and `TSJEPAOD(score='multiscale')`: scores of whole windows, for anomalies
+  that last longer than a patch.
+
+## [0.5.1] - 2026-11-27
+
+Not on PyPI.
+
+### Added
+
+- `TSJEPAOD(variant='scjepa')`: the SC-JEPA recipe (27 versions in all).
+
+## [0.5.0] - 2026-11-25
+
+Not on PyPI.
+
+### Added
+
+- Ten versions of `TSJEPAOD`: `'ststjepa'`, `'hepa'`, `'subjepa'`, `'straight'`, `'motionjepa'`,
+  `'njepa'`, `'gmmjepa'`, `'variational'`, `'phijepa'` and `'harjepa'` (26 versions in all).
+- `jepa_od.metrics`: the nine evaluation measures of the TSB-AD benchmark for a score vector.
+
+## [0.4.0] - 2026-11-22
+
+Not on PyPI.
+
+### Added
+
+- Twelve versions of `TSJEPAOD`: `'vjepa'`, `'vjepa21'`, `'cjepa'`, `'sjepa'`, `'salt'`, `'vicreg'`,
+  `'kerjepa'`, `'lpjepa'`, `'lambdajepa'`, `'lenepa'`, `'lewm'` and `'cfjepa'` (16 versions in all).
+
+## [0.3.0] - 2026-11-21
+
+Not on PyPI.
+
+### Added
+
+- `TSJEPAOD(variant=...)` selects the JEPA version that trains the network: `'lejepa'` (the default),
+  `'ijepa'`, `'tsjepa'` or `'tjepa'`.
+
+## [0.2.0] - 2026-11-21
+
+Not on PyPI.
+
+### Added
+
+- `TJEPAOD`: a tabular detector trained with the T-JEPA recipe.
+
+## [0.1.0] - 2026-11-20
+
+Not on PyPI.
+
+### Added
+
+- `JEPAOD` for tabular rows and `TSJEPAOD` for time series, with the scores `pred`, `embed` and
+  `combined` and the interface of PyOD.

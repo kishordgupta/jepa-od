@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://kishordgupta.github.io/jepa-od/
+    about: Usage, the choice of a score and a version, and the API
+  - name: Security problem
+    url: https://github.com/kishordgupta/jepa-od/security
+    about: Report it in private, not in an issue

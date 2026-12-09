@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "JEPA-OD: Joint-Embedding Predictive Architectures for outlier detection"
+abstract: >-
+  Outlier detectors built on Joint-Embedding Predictive Architectures (JEPA) with the interface of PyOD,
+  for tabular rows and for univariate and multivariate time series.
+authors:
+  - family-names: Gupta
+    given-names: Kishor Datta
+version: 0.7.0
+date-released: "2026-12-07"
+license: BSD-2-Clause
+url: "https://github.com/kishordgupta/jepa-od"
+repository-code: "https://github.com/kishordgupta/jepa-od"
+repository-artifact: "https://pypi.org/project/jepa-od/"
+keywords:
+  - outlier detection
+  - anomaly detection
+  - time series
+  - JEPA
+  - self-supervised learning
+  - PyOD

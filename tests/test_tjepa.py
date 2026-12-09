@@ -1,33 +1,24 @@
-# -*- coding: utf-8 -*-
 """PyOD-style unit tests for TJEPAOD (mirrors tests/test_jepa.py)."""
-import os
-import sys
+
 import unittest
 
 import numpy as np
 import torch
+from pyod.utils.data import generate_data
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from pyod.utils.data import generate_data
 from jepa_od import JEPAOD, TJEPAOD
-from jepa_od._tjepa_nets import (TJEPACore, tjepa_size_ranges,
-                                 sample_tjepa_sizes, sample_tjepa_masks,
-                                 eval_tjepa_masks)
+from jepa_od._tjepa_nets import TJEPACore, eval_tjepa_masks, sample_tjepa_masks, sample_tjepa_sizes, tjepa_size_ranges
 
 
 class TestTJEPAMasks(unittest.TestCase):
     def test_size_ranges(self):
-        self.assertEqual(tjepa_size_ranges(20, 0.2, 0.4, 0.2, 0.4),
-                         ((4, 8), (4, 8)))
+        self.assertEqual(tjepa_size_ranges(20, 0.2, 0.4, 0.2, 0.4), ((4, 8), (4, 8)))
         # tiny tables still get one context and one target token
-        self.assertEqual(tjepa_size_ranges(2, 0.2, 0.4, 0.2, 0.4),
-                         ((1, 1), (1, 1)))
+        self.assertEqual(tjepa_size_ranges(2, 0.2, 0.4, 0.2, 0.4), ((1, 1), (1, 1)))
         for T in range(2, 70):
-            (c_lo, c_hi), (t_lo, t_hi) = tjepa_size_ranges(T, 0.2, 0.4,
-                                                           0.2, 0.4)
+            (c_lo, c_hi), (t_lo, t_hi) = tjepa_size_ranges(T, 0.2, 0.4, 0.2, 0.4)
             self.assertTrue(1 <= c_lo <= c_hi and 1 <= t_lo <= t_hi)
             self.assertLessEqual(c_lo + t_lo, T)
 
@@ -62,17 +53,26 @@ class TestTJEPAMasks(unittest.TestCase):
         for k in range(8):
             self.assertFalse(set(ctx[k].tolist()) & set(tgt[k].tolist()))
         # the first full permutation covers every token once as a target
-        self.assertEqual(sorted(tgt[:4].reshape(-1).tolist()),
-                         list(range(20)))
+        self.assertEqual(sorted(tgt[:4].reshape(-1).tolist()), list(range(20)))
 
 
 class TestTJEPACore(unittest.TestCase):
     def setUp(self):
         torch.manual_seed(0)
-        self.net = TJEPACore(n_tokens=10, in_dim=1, d_model=16, n_heads=2,
-                             n_layers=1, dim_feedforward=32, dropout=0.0,
-                             pred_dim=16, pred_heads=2, pred_layers=1,
-                             pred_feedforward=32, n_reg_tokens=1)
+        self.net = TJEPACore(
+            n_tokens=10,
+            in_dim=1,
+            d_model=16,
+            n_heads=2,
+            n_layers=1,
+            dim_feedforward=32,
+            dropout=0.0,
+            pred_dim=16,
+            pred_heads=2,
+            pred_layers=1,
+            pred_feedforward=32,
+            n_reg_tokens=1,
+        )
         self.x = torch.randn(6, 10, 1)
 
     def test_shapes(self):
@@ -83,12 +83,10 @@ class TestTJEPACore(unittest.TestCase):
         self.assertEqual(tuple(h_tgt.shape), (24, 2, 16))
         # the [REG] output is dropped
         self.assertEqual(tuple(h_all.shape), (6, 10, 16))
-        self.assertEqual(tuple(self.net.encoder(self.x, ctx).shape),
-                         (6, 3, 16))
+        self.assertEqual(tuple(self.net.encoder(self.x, ctx).shape), (6, 3, 16))
 
     def test_target_encoder_is_ema_only(self):
-        self.assertFalse(any(p.requires_grad
-                             for p in self.net.target_encoder.parameters()))
+        self.assertFalse(any(p.requires_grad for p in self.net.target_encoder.parameters()))
         gen = torch.Generator().manual_seed(0)
         ctx, tgt = sample_tjepa_masks(6, 10, 3, 2, 4, gen)
         pred, h_tgt, _ = self.net(self.x, ctx, tgt)
@@ -107,20 +105,18 @@ class TestTJEPACore(unittest.TestCase):
 
     def test_ema_update(self):
         from jepa_od._sigreg import ema_update
+
         before = self.net.target_encoder.tokenizer.weight.clone()
         with torch.no_grad():
             self.net.encoder.tokenizer.weight.copy_(before + 1.0)
         ema_update(self.net.target_encoder, self.net.encoder, 0.75)
-        np.testing.assert_allclose(
-            self.net.target_encoder.tokenizer.weight.numpy(),
-            (before + 0.25).numpy(), atol=1e-6)
+        np.testing.assert_allclose(self.net.target_encoder.tokenizer.weight.numpy(), (before + 0.25).numpy(), atol=1e-6)
 
     def test_encoder_norm_switch(self):
-        normed = TJEPACore(10, 1, d_model=16, n_heads=2, n_layers=1,
-                           pred_dim=16, pred_heads=2, pred_layers=1)
-        plain = TJEPACore(10, 1, d_model=16, n_heads=2, n_layers=1,
-                          pred_dim=16, pred_heads=2, pred_layers=1,
-                          encoder_norm=False)
+        normed = TJEPACore(10, 1, d_model=16, n_heads=2, n_layers=1, pred_dim=16, pred_heads=2, pred_layers=1)
+        plain = TJEPACore(
+            10, 1, d_model=16, n_heads=2, n_layers=1, pred_dim=16, pred_heads=2, pred_layers=1, encoder_norm=False
+        )
         self.assertIsInstance(normed.encoder.body.norm2, torch.nn.LayerNorm)
         self.assertIsInstance(plain.encoder.body.norm2, torch.nn.Identity)
 
@@ -140,11 +136,13 @@ class TestTJEPAOD(unittest.TestCase):
         self.contamination = 0.1
         self.roc_floor = 0.8
         self.X_train, self.X_test, self.y_train, self.y_test = generate_data(
-            n_train=self.n_train, n_test=self.n_test,
-            n_features=self.n_features, contamination=self.contamination,
-            random_state=42)
-        self.clf = TJEPAOD(epoch_num=5, contamination=self.contamination,
-                           verbose=0)
+            n_train=self.n_train,
+            n_test=self.n_test,
+            n_features=self.n_features,
+            contamination=self.contamination,
+            random_state=42,
+        )
+        self.clf = TJEPAOD(epoch_num=5, contamination=self.contamination, verbose=0)
         self.clf.fit(self.X_train)
 
     def test_is_family_member(self):
@@ -152,10 +150,22 @@ class TestTJEPAOD(unittest.TestCase):
         self.assertIsInstance(self.clf.model, TJEPACore)
 
     def test_parameters(self):
-        for attr in ('decision_scores_', 'labels_', 'threshold_', '_mu',
-                     '_sigma', 'model', 'err_mean_', 'err_std_',
-                     'emb_mean_', 'emb_prec_', 'ctx_range_', 'tgt_range_',
-                     'n_ctx_', 'n_tgt_'):
+        for attr in (
+            'decision_scores_',
+            'labels_',
+            'threshold_',
+            '_mu',
+            '_sigma',
+            'model',
+            'err_mean_',
+            'err_std_',
+            'emb_mean_',
+            'emb_prec_',
+            'ctx_range_',
+            'tgt_range_',
+            'n_ctx_',
+            'n_tgt_',
+        ):
             self.assertHasAttr(self.clf, attr)
             self.assertIsNotNone(getattr(self.clf, attr))
         self.assertEqual(self.clf.ctx_range_, (4, 8))
@@ -168,8 +178,7 @@ class TestTJEPAOD(unittest.TestCase):
     def test_prediction_scores(self):
         pred_scores = self.clf.decision_function(self.X_test)
         self.assertEqual(pred_scores.shape[0], self.X_test.shape[0])
-        self.assertGreaterEqual(roc_auc_score(self.y_test, pred_scores),
-                                self.roc_floor)
+        self.assertGreaterEqual(roc_auc_score(self.y_test, pred_scores), self.roc_floor)
 
     def test_prediction_deterministic(self):
         s1 = self.clf.decision_function(self.X_test)
@@ -177,11 +186,8 @@ class TestTJEPAOD(unittest.TestCase):
         np.testing.assert_allclose(s1, s2)
 
     def test_fit_reproducible(self):
-        clf = TJEPAOD(epoch_num=5, contamination=self.contamination,
-                      verbose=0).fit(self.X_train)
-        np.testing.assert_allclose(clf.decision_scores_,
-                                   self.clf.decision_scores_, rtol=1e-4,
-                                   atol=1e-4)
+        clf = TJEPAOD(epoch_num=5, contamination=self.contamination, verbose=0).fit(self.X_train)
+        np.testing.assert_allclose(clf.decision_scores_, self.clf.decision_scores_, rtol=1e-4, atol=1e-4)
 
     def test_prediction_labels(self):
         pred_labels = self.clf.predict(self.X_test)
@@ -193,8 +199,7 @@ class TestTJEPAOD(unittest.TestCase):
             self.assertInRange(pred_proba, 0, 1)
 
     def test_prediction_labels_confidence(self):
-        pred_labels, confidence = self.clf.predict(self.X_test,
-                                                   return_confidence=True)
+        pred_labels, confidence = self.clf.predict(self.X_test, return_confidence=True)
         self.assertEqual(pred_labels.shape, self.y_test.shape)
         self.assertEqual(confidence.shape, self.y_test.shape)
         self.assertInRange(confidence, 0, 1)
@@ -213,48 +218,47 @@ class TestTJEPAOD(unittest.TestCase):
             clf.fit(self.X_train)
             s = clf.decision_function(self.X_test)
             self.assertEqual(s.shape[0], self.n_test)
-            self.assertGreaterEqual(roc_auc_score(self.y_test, s),
-                                    self.roc_floor)
+            self.assertGreaterEqual(roc_auc_score(self.y_test, s), self.roc_floor)
 
     def test_variants(self):
-        for kw in (dict(encoder_norm=False), dict(n_reg_tokens=0),
-                   dict(n_reg_tokens=2, n_pred_masks=1),
-                   dict(warmup_epochs=0, lr_schedule=False)):
+        for kw in (
+            dict(encoder_norm=False),
+            dict(n_reg_tokens=0),
+            dict(n_reg_tokens=2, n_pred_masks=1),
+            dict(warmup_epochs=0, lr_schedule=False),
+        ):
             clf = TJEPAOD(epoch_num=5, verbose=0, **kw).fit(self.X_train)
             s = clf.decision_function(self.X_test)
-            self.assertGreaterEqual(roc_auc_score(self.y_test, s),
-                                    self.roc_floor)
+            self.assertGreaterEqual(roc_auc_score(self.y_test, s), self.roc_floor)
 
     def test_token_embeddings(self):
         emb = self.clf.token_embeddings(self.X_test)
-        self.assertEqual(emb.shape, (self.n_test, self.clf.n_tokens_,
-                                     self.clf.d_model))
-        np.testing.assert_allclose(emb,
-                                   self.clf.token_embeddings(self.X_test))
-        emb = JEPAOD(epoch_num=2, verbose=0).fit(
-            self.X_train).token_embeddings(self.X_test)
+        self.assertEqual(emb.shape, (self.n_test, self.clf.n_tokens_, self.clf.d_model))
+        np.testing.assert_allclose(emb, self.clf.token_embeddings(self.X_test))
+        emb = JEPAOD(epoch_num=2, verbose=0).fit(self.X_train).token_embeddings(self.X_test)
         self.assertEqual(emb.shape, (self.n_test, self.n_features, 64))
 
     def test_two_features(self):
-        Xtr, Xte, ytr, yte = generate_data(n_train=600, n_test=200,
-                                           n_features=2, random_state=0)
+        Xtr, Xte, ytr, yte = generate_data(n_train=600, n_test=200, n_features=2, random_state=0)
         clf = TJEPAOD(epoch_num=5, verbose=0).fit(Xtr)
         self.assertEqual((clf.n_ctx_, clf.n_tgt_), (1, 1))
         self.assertEqual(clf.decision_function(Xte).shape[0], 200)
 
     def test_feature_grouping(self):
-        Xtr, Xte, ytr, yte = generate_data(n_train=600, n_test=200,
-                                           n_features=150, random_state=0)
+        Xtr, Xte, ytr, yte = generate_data(n_train=600, n_test=200, n_features=150, random_state=0)
         clf = TJEPAOD(epoch_num=3, max_tokens=32, verbose=0).fit(Xtr)
         self.assertEqual(clf.n_tokens_, 30)
         self.assertEqual(clf.token_dim_, 5)
         self.assertEqual(clf.decision_function(Xte).shape[0], 200)
 
     def test_invalid_params(self):
-        for kw in (dict(score='bad'), dict(min_ctx_share=0.5,
-                                           max_ctx_share=0.3),
-                   dict(max_tgt_share=1.5), dict(n_pred_masks=0),
-                   dict(n_reg_tokens=-1)):
+        for kw in (
+            dict(score='bad'),
+            dict(min_ctx_share=0.5, max_ctx_share=0.3),
+            dict(max_tgt_share=1.5),
+            dict(n_pred_masks=0),
+            dict(n_reg_tokens=-1),
+        ):
             with self.assertRaises(ValueError):
                 TJEPAOD(epoch_num=1, verbose=0, **kw).fit(self.X_train)
         with self.assertRaises(ValueError):

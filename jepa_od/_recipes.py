@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Training recipes of the further JEPA versions of
 :class:`jepa_od.TSJEPAOD`.
 
@@ -15,20 +14,27 @@ paper gives one, otherwise a value fixed here before any benchmark was run
 # License: BSD 2 clause
 
 import math
+from typing import Any
 
 import torch
 import torch.nn.functional as F
 
-from ._nets import JEPACore, sample_masks, _gather_tokens
-from ._regs import (variance_loss, covariance_loss, cw_mmd, rdm_reg,
-                    sac_reg)
+from ._nets import JEPACore, _gather_tokens, sample_masks
+from ._regs import covariance_loss, cw_mmd, rdm_reg, sac_reg, variance_loss
 from ._sigreg import sigreg_loss
-from ._variant_nets import (CJEPACore, StochasticJEPACore, DenseJEPACore,
-                            SALTCore, KerJEPACore, RectifiedJEPACore,
-                            NextLatentCore, CFJEPACore)
+from ._variant_nets import (
+    CFJEPACore,
+    CJEPACore,
+    DenseJEPACore,
+    KerJEPACore,
+    NextLatentCore,
+    RectifiedJEPACore,
+    SALTCore,
+    StochasticJEPACore,
+)
 
 
-class Recipe(object):
+class Recipe:
     """Base class of a JEPA version.
 
     Attributes
@@ -50,12 +56,13 @@ class Recipe(object):
     params : dict
         Constants of the version.
     """
-    encoder_norm = False
-    ema_momentum = None
-    ema_schedule = None
-    ema_end = 1.0
-    masked = True
-    params = {}
+
+    encoder_norm: bool = False
+    ema_momentum: float | None = None
+    ema_schedule: str | None = None
+    ema_end: float = 1.0
+    masked: bool = True
+    params: dict[str, Any] = {}
 
     def build(self, det, n_tokens, n_channels, size, hp):
         raise NotImplementedError
@@ -101,11 +108,11 @@ class VJEPA(Recipe):
     """V-JEPA (Bardes et al., arXiv:2404.08471): EMA target with momentum
     0.998 -> 1 and an L1 loss. Network and target normalisation are those
     of ``'ijepa'``."""
+
     ema_momentum, ema_schedule = 0.998, 'linear'
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return JEPACore(n_tokens, _token_dim(det, n_channels),
-                        target_mode='ema', **size)
+        return JEPACore(n_tokens, _token_dim(det, n_channels), target_mode='ema', **size)
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         pred, h_tgt, _ = model(xb, ctx, tgt)
@@ -120,27 +127,23 @@ class VJEPA21(Recipe):
     EMA momentum 0.99925. The context weight is ramped from 0 over the
     first ``warmup`` share of training (the paper ramps it during its
     schedule without giving the shape; ours)."""
+
     ema_momentum, ema_schedule = 0.99925, 'fixed'
     params = dict(context_weight=0.5, warmup=0.5, max_levels=4)
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return DenseJEPACore(n_tokens, _token_dim(det, n_channels),
-                             max_levels=hp['max_levels'], **size)
+        return DenseJEPACore(n_tokens, _token_dim(det, n_channels), max_levels=hp['max_levels'], **size)
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         preds, targets = model(xb, ctx, tgt)
         c = ctx.size(1)
-        ramp = 1.0 if hp['warmup'] <= 0 else min(1.0,
-                                                 state['frac'] / hp['warmup'])
+        ramp = 1.0 if hp['warmup'] <= 0 else min(1.0, state['frac'] / hp['warmup'])
         dist = (ctx.unsqueeze(2) - tgt.unsqueeze(1)).abs().min(dim=2).values
-        w = (hp['context_weight'] * ramp
-             / dist.clamp_min(1).to(xb.dtype).sqrt()).unsqueeze(-1)  # (B,c,1)
+        w = (hp['context_weight'] * ramp / dist.clamp_min(1).to(xb.dtype).sqrt()).unsqueeze(-1)  # (B,c,1)
         l_pred = l_ctx = 0.0
         for pred, h_all in zip(preds, targets):
-            l_pred = l_pred + F.l1_loss(pred[:, c:],
-                                        _gather_tokens(h_all, tgt))
-            l_ctx = l_ctx + (w * (pred[:, :c]
-                                  - _gather_tokens(h_all, ctx)).abs()).mean()
+            l_pred = l_pred + F.l1_loss(pred[:, c:], _gather_tokens(h_all, tgt))
+            l_ctx = l_ctx + (w * (pred[:, :c] - _gather_tokens(h_all, ctx)).abs()).mean()
         l_pred, l_ctx = l_pred / len(preds), l_ctx / len(preds)
         return l_pred + l_ctx, l_pred
 
@@ -150,26 +153,24 @@ class CJEPA(Recipe):
     projected mean context embeddings of two mask draws of the same window
     (the paper: of the mask blocks of the same image), at overall weight
     0.001 with VICReg's own weights 25 / 25 / 1."""
+
     ema_momentum, ema_schedule = 0.996, 'linear'
-    params = dict(vicreg_weight=0.001, sim_weight=25.0, var_weight=25.0,
-                  cov_weight=1.0)
+    params = dict(vicreg_weight=0.001, sim_weight=25.0, var_weight=25.0, cov_weight=1.0)
 
     def build(self, det, n_tokens, n_channels, size, hp):
         return CJEPACore(n_tokens, _token_dim(det, n_channels), **size)
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
-        ctx2, tgt2 = sample_masks(xb.size(0), det.n_tokens_, det.n_mask_,
-                                  det.mask_mode, gen)
+        ctx2, tgt2 = sample_masks(xb.size(0), det.n_tokens_, det.n_mask_, det.mask_mode, gen)
         ctx2, tgt2 = ctx2.to(xb.device), tgt2.to(xb.device)
         p1, t1, _, z1 = model.forward_views(xb, ctx, tgt)
         p2, t2, _, z2 = model.forward_views(xb, ctx2, tgt2)
-        l_pred = 0.5 * (F.mse_loss(p1, t1.detach())
-                        + F.mse_loss(p2, t2.detach()))
-        reg = (hp['sim_weight'] * F.mse_loss(z1, z2)
-               + hp['var_weight'] * 0.5 * (variance_loss(z1)
-                                           + variance_loss(z2))
-               + hp['cov_weight'] * (covariance_loss(z1)
-                                     + covariance_loss(z2)))
+        l_pred = 0.5 * (F.mse_loss(p1, t1.detach()) + F.mse_loss(p2, t2.detach()))
+        reg = (
+            hp['sim_weight'] * F.mse_loss(z1, z2)
+            + hp['var_weight'] * 0.5 * (variance_loss(z1) + variance_loss(z2))
+            + hp['cov_weight'] * (covariance_loss(z1) + covariance_loss(z2))
+        )
         return l_pred + hp['vicreg_weight'] * reg, l_pred
 
 
@@ -179,16 +180,15 @@ class SJEPA(Recipe):
     paper's objective is the summed squared error plus ``beta * KL``;
     ``kl_weight`` is that ``beta`` (1, ours: the text read gives no
     default). ``latent_dim`` None is ``d_model // 4`` (ours)."""
+
     ema_momentum, ema_schedule = 0.996, 'linear'
     params = dict(kl_weight=1.0, latent_dim=None)
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return StochasticJEPACore(n_tokens, _token_dim(det, n_channels),
-                                  latent_dim=hp['latent_dim'], **size)
+        return StochasticJEPACore(n_tokens, _token_dim(det, n_channels), latent_dim=hp['latent_dim'], **size)
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
-        noise = torch.randn(xb.size(0), model.latent_dim,
-                            generator=gen).to(xb)
+        noise = torch.randn(xb.size(0), model.latent_dim, generator=gen).to(xb)
         pred, h_tgt, _, kl = model.forward_latent(xb, ctx, tgt, noise)
         l_pred = F.mse_loss(pred, h_tgt.detach())
         # the squared error is averaged over m * D elements here
@@ -202,6 +202,7 @@ class SALT(Recipe):
     L1 loss. No EMA and no regulariser. The teacher gets ``teacher_share``
     of the epochs (1/6, the 1 : 5 split the paper found best), at least
     one."""
+
     params = dict(teacher_share=1.0 / 6.0)
 
     def build(self, det, n_tokens, n_channels, size, hp):
@@ -222,32 +223,28 @@ class SALT(Recipe):
         n_epochs = self._teacher_epochs(det, hp)
         if n_epochs > 0:
             loader = make_loader()
-            opt = torch.optim.AdamW(model.teacher_parameters(), lr=det.lr,
-                                    weight_decay=det.weight_decay)
-            sched = torch.optim.lr_scheduler.CosineAnnealingLR(
-                opt, T_max=n_epochs, eta_min=det.lr * 0.05)
+            opt = torch.optim.AdamW(model.teacher_parameters(), lr=det.lr, weight_decay=det.weight_decay)
+            sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=n_epochs, eta_min=det.lr * 0.05)
             model.train()
             for epoch in range(n_epochs):
                 run = []
                 for (xb,) in loader:
                     xb = xb.to(device)
-                    ctx, tgt = sample_masks(xb.size(0), det.n_tokens_,
-                                            det.n_mask_, det.mask_mode, gen)
+                    ctx, tgt = sample_masks(xb.size(0), det.n_tokens_, det.n_mask_, det.mask_mode, gen)
                     ctx, tgt = ctx.to(device), tgt.to(device)
                     opt.zero_grad()
-                    loss = F.mse_loss(model.reconstruct(xb, ctx, tgt),
-                                      _gather_tokens(xb, tgt))
+                    loss = F.mse_loss(model.reconstruct(xb, ctx, tgt), _gather_tokens(xb, tgt))
                     loss.backward()
                     if det.grad_clip:
-                        torch.nn.utils.clip_grad_norm_(
-                            model.teacher_parameters(), det.grad_clip)
+                        torch.nn.utils.clip_grad_norm_(model.teacher_parameters(), det.grad_clip)
                     opt.step()
                     run.append(loss.item())
                 sched.step()
                 if det.verbose:
-                    print('Teacher epoch %d/%d, reconstruction loss=%.4f'
-                          % (epoch + 1, n_epochs,
-                             sum(run) / max(1, len(run))))
+                    print(
+                        'Teacher epoch %d/%d, reconstruction loss=%.4f'
+                        % (epoch + 1, n_epochs, sum(run) / max(1, len(run)))
+                    )
         model.freeze_teacher()
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
@@ -259,12 +256,12 @@ class SALT(Recipe):
 class _Regularised(Recipe):
     """Shared-encoder versions: squared error against stop-gradient
     targets, as ``'lejepa'``, plus the version's own regulariser."""
-    core = JEPACore
+
+    core: type[torch.nn.Module] = JEPACore
 
     def build(self, det, n_tokens, n_channels, size, hp):
         if self.core is JEPACore:
-            return JEPACore(n_tokens, _token_dim(det, n_channels),
-                            target_mode='sigreg', **size)
+            return JEPACore(n_tokens, _token_dim(det, n_channels), target_mode='sigreg', **size)
         return self.core(n_tokens, _token_dim(det, n_channels), **size)
 
     def regulariser(self, det, h_all, gen, hp):
@@ -280,24 +277,24 @@ class VICRegJEPA(_Regularised):
     """JEPA regularised by the variance and covariance terms of VICReg,
     with the image defaults of EB-JEPA (Terver et al., arXiv:2602.03604):
     weights 1 and 80. Computed per patch position over the batch."""
+
     params = dict(var_weight=1.0, cov_weight=80.0)
 
     def regulariser(self, det, h_all, gen, hp):
         z = h_all.transpose(0, 1)
-        return (hp['var_weight'] * variance_loss(z)
-                + hp['cov_weight'] * covariance_loss(z, pairwise=True))
+        return hp['var_weight'] * variance_loss(z) + hp['cov_weight'] * covariance_loss(z, pairwise=True)
 
 
 class KerJEPA(_Regularised):
     """KerJEPA (Zimmermann et al., arXiv:2512.19605): the closed-form
     Cramer-Wold MMD to a Gaussian prior at weight 7.5, with standardised
     prediction targets. Computed per patch position over the batch."""
+
     core = KerJEPACore
     params = dict(reg_weight=7.5, prior_scale=1.0)
 
     def regulariser(self, det, h_all, gen, hp):
-        return hp['reg_weight'] * cw_mmd(h_all.transpose(0, 1),
-                                         sigma=hp['prior_scale'])
+        return hp['reg_weight'] * cw_mmd(h_all.transpose(0, 1), sigma=hp['prior_scale'])
 
 
 class LpJEPA(_Regularised):
@@ -305,13 +302,14 @@ class LpJEPA(_Regularised):
     embeddings matched to a rectified Laplace (``p=1``) by RDMReg. The
     weight is 5, the ratio of the released code's 125 to its 25 on the
     invariance term; the projections are ``sigreg_slices`` many."""
+
     core = RectifiedJEPACore
     params = dict(reg_weight=5.0, p=1.0, mean_shift=0.0)
 
     def regulariser(self, det, h_all, gen, hp):
         return hp['reg_weight'] * rdm_reg(
-            h_all.transpose(0, 1), p=hp['p'], mean_shift=hp['mean_shift'],
-            num_slices=det.sigreg_slices, generator=gen)
+            h_all.transpose(0, 1), p=hp['p'], mean_shift=hp['mean_shift'], num_slices=det.sigreg_slices, generator=gen
+        )
 
 
 class LambdaJEPA(_Regularised):
@@ -319,23 +317,28 @@ class LambdaJEPA(_Regularised):
     encoder output, over all patch embeddings of the batch. The paper
     calibrates its weights per model; the weight here is 1 on the
     per-dimension value (ours)."""
+
     params = dict(reg_weight=1.0, eps=1e-4)
 
     def regulariser(self, det, h_all, gen, hp):
-        return hp['reg_weight'] * sac_reg(
-            h_all.reshape(-1, h_all.size(-1)), eps=hp['eps'], generator=gen)
+        return hp['reg_weight'] * sac_reg(h_all.reshape(-1, h_all.size(-1)), eps=hp['eps'], generator=gen)
 
 
 class _NextLatent(Recipe):
     masked = False
-    style = None
+    style: str | None = None
 
     def build(self, det, n_tokens, n_channels, size, hp):
         return NextLatentCore(
-            n_tokens, _token_dim(det, n_channels), d_model=size['d_model'],
-            n_heads=size['n_heads'], n_layers=size['n_layers'],
-            dropout=size['dropout'], encoder_norm=size['encoder_norm'],
-            style=self.style)
+            n_tokens,
+            _token_dim(det, n_channels),
+            d_model=size['d_model'],
+            n_heads=size['n_heads'],
+            n_layers=size['n_layers'],
+            dropout=size['dropout'],
+            encoder_norm=size['encoder_norm'],
+            style=self.style,
+        )
 
     def ema_pairs(self, model):
         return []
@@ -347,14 +350,14 @@ class LeNEPA(_NextLatent):
     space, plus SIGReg computed for every window over its own patches, on
     the projected input and output of the Transformer, at weight 20. No
     EMA, no stop-gradient, no masks."""
+
     style = 'lenepa'
     params = dict(sigreg_weight=20.0)
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         pred, target, reg, _ = model(xb)
         l_pred = (pred - target).pow(2).sum(-1).mean()
-        l_reg = sum(sigreg_loss(u, num_slices=det.sigreg_slices,
-                                generator=gen) for u in reg) / len(reg)
+        l_reg = sum(sigreg_loss(u, num_slices=det.sigreg_slices, generator=gen) for u in reg) / len(reg)
         return l_pred + hp['sigreg_weight'] * l_reg, l_pred
 
 
@@ -362,14 +365,14 @@ class LeWM(_NextLatent):
     """LeWorldModel (Maes et al., arXiv:2603.19312) without its action
     input: next-embedding squared error plus SIGReg over the batch at every
     patch position, at weight 0.1. No EMA, no stop-gradient, no masks."""
+
     style = 'lewm'
     params = dict(sigreg_weight=0.1)
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         pred, target, reg, _ = model(xb)
         l_pred = F.mse_loss(pred, target)
-        l_reg = sigreg_loss(reg[0].transpose(0, 1),
-                            num_slices=det.sigreg_slices, generator=gen)
+        l_reg = sigreg_loss(reg[0].transpose(0, 1), num_slices=det.sigreg_slices, generator=gen)
         return l_pred + hp['sigreg_weight'] * l_reg, l_pred
 
 
@@ -380,43 +383,59 @@ class CFJEPA(Recipe):
     covariance on the mean crop embeddings, a multi-scale invariance term
     across the crops of a window, and an EMA target with a cosine
     momentum schedule from 0.983. All constants are the published ones."""
+
     ema_momentum, ema_schedule = 0.983, 'cosine'
     masked = False
-    params = dict(n_crops=4, var_weight=0.081, cov_weight=0.076,
-                  inv_weight=1.101, n_blocks=5, crop_ratio=None)
+    params = dict(n_crops=4, var_weight=0.081, cov_weight=0.076, inv_weight=1.101, n_blocks=5, crop_ratio=None)
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return CFJEPACore(n_tokens, det.patch_len, n_channels,
-                          d_model=size['d_model'], n_blocks=hp['n_blocks'],
-                          n_crops=hp['n_crops'], crop_ratio=hp['crop_ratio'])
+        return CFJEPACore(
+            n_tokens,
+            det.patch_len,
+            n_channels,
+            d_model=size['d_model'],
+            n_blocks=hp['n_blocks'],
+            n_crops=hp['n_crops'],
+            crop_ratio=hp['crop_ratio'],
+        )
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         horizon, crops = model.training_terms(xb, gen)
         pooled = torch.cat([z.mean(1) for z in crops], dim=0)
         inv = 0.0
         for p in (2, 4, 8):
-            views = torch.stack([F.adaptive_avg_pool1d(z.transpose(1, 2), p)
-                                 for z in crops], dim=0)
+            views = torch.stack([F.adaptive_avg_pool1d(z.transpose(1, 2), p) for z in crops], dim=0)
             inv = inv + views.var(dim=0, unbiased=False).mean() / 3.0
         w = 1.0 - (state['epoch'] + 1) / max(1, state['n_epochs'])
-        loss = (w * horizon + hp['var_weight'] * variance_loss(pooled)
-                + hp['cov_weight'] * covariance_loss(pooled)
-                + hp['inv_weight'] * inv)
+        loss = (
+            w * horizon
+            + hp['var_weight'] * variance_loss(pooled)
+            + hp['cov_weight'] * covariance_loss(pooled)
+            + hp['inv_weight'] * inv
+        )
         return loss, horizon
 
 
 RECIPES = {
-    'vjepa': VJEPA(), 'vjepa21': VJEPA21(), 'cjepa': CJEPA(),
-    'sjepa': SJEPA(), 'salt': SALT(), 'vicreg': VICRegJEPA(),
-    'kerjepa': KerJEPA(), 'lpjepa': LpJEPA(), 'lambdajepa': LambdaJEPA(),
-    'lenepa': LeNEPA(), 'lewm': LeWM(), 'cfjepa': CFJEPA(),
+    'vjepa': VJEPA(),
+    'vjepa21': VJEPA21(),
+    'cjepa': CJEPA(),
+    'sjepa': SJEPA(),
+    'salt': SALT(),
+    'vicreg': VICRegJEPA(),
+    'kerjepa': KerJEPA(),
+    'lpjepa': LpJEPA(),
+    'lambdajepa': LambdaJEPA(),
+    'lenepa': LeNEPA(),
+    'lewm': LeWM(),
+    'cfjepa': CFJEPA(),
 }
 
 # the ten versions of version 0.5.0 (the module needs the classes above)
 from ._recipes2 import MORE_RECIPES, SCJEPA  # noqa: E402
 
 RECIPES.update(MORE_RECIPES)
-RECIPES['scjepa'] = SCJEPA()   # added in version 0.5.1
+RECIPES['scjepa'] = SCJEPA()  # added in version 0.5.1
 
 # the seven versions of version 0.7.0
 from ._recipes3 import NEW_RECIPES  # noqa: E402

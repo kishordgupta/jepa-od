@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Networks and mask sampling for the T-JEPA member of the JEPA-OD family.
 
 T-JEPA (Thimonier et al., ICLR 2025, arXiv:2410.05016) is a JEPA for
@@ -38,8 +37,7 @@ def sincos_positions(n_positions, dim, base=10000.0):
     """Fixed sinusoidal position table of shape (n_positions, dim)."""
     half = (dim + 1) // 2
     pos = torch.arange(n_positions, dtype=torch.float32).unsqueeze(1)
-    freq = torch.exp(torch.arange(half, dtype=torch.float32)
-                     * (-math.log(base) / half))
+    freq = torch.exp(torch.arange(half, dtype=torch.float32) * (-math.log(base) / half))
     ang = pos * freq
     return torch.cat([torch.sin(ang), torch.cos(ang)], dim=1)[:, :dim]
 
@@ -65,15 +63,18 @@ class NormHeadStack(nn.Module):
     (the JEPA-OD finding of REPORT.md section 4.6 applied to T-JEPA).
     """
 
-    def __init__(self, dim, n_heads, n_layers, dim_feedforward, dropout=0.0,
-                 output_norm=True):
+    def __init__(self, dim, n_heads, n_layers, dim_feedforward, dropout=0.0, output_norm=True):
         super().__init__()
         layer = nn.TransformerEncoderLayer(
-            d_model=dim, nhead=n_heads, dim_feedforward=dim_feedforward,
-            dropout=dropout, activation='relu', batch_first=True,
-            norm_first=not output_norm)
-        self.layers = nn.TransformerEncoder(layer, num_layers=n_layers,
-                                            enable_nested_tensor=False)
+            d_model=dim,
+            nhead=n_heads,
+            dim_feedforward=dim_feedforward,
+            dropout=dropout,
+            activation='relu',
+            batch_first=True,
+            norm_first=not output_norm,
+        )
+        self.layers = nn.TransformerEncoder(layer, num_layers=n_layers, enable_nested_tensor=False)
         self.drop = nn.Dropout(dropout)
         self.norm1 = nn.LayerNorm(dim) if output_norm else nn.Identity()
         self.fc = nn.Linear(dim, dim)
@@ -97,15 +98,14 @@ class TJEPAEncoder(nn.Module):
         See :class:`NormHeadStack`.
     """
 
-    def __init__(self, n_tokens, in_dim, d_model, n_heads, n_layers,
-                 dim_feedforward, dropout, n_reg_tokens, output_norm):
+    def __init__(
+        self, n_tokens, in_dim, d_model, n_heads, n_layers, dim_feedforward, dropout, n_reg_tokens, output_norm
+    ):
         super().__init__()
         self.tokenizer = Tokenizer(n_tokens, in_dim, d_model)
-        self.register_buffer('pos', sincos_positions(n_tokens, d_model, 100.))
-        self.reg = (nn.Parameter(torch.randn(n_reg_tokens, d_model) * 0.02)
-                    if n_reg_tokens > 0 else None)
-        self.body = NormHeadStack(d_model, n_heads, n_layers, dim_feedforward,
-                                  dropout, output_norm)
+        self.register_buffer('pos', sincos_positions(n_tokens, d_model, 100.0))
+        self.reg = nn.Parameter(torch.randn(n_reg_tokens, d_model) * 0.02) if n_reg_tokens > 0 else None
+        self.body = NormHeadStack(d_model, n_heads, n_layers, dim_feedforward, dropout, output_norm)
 
     def forward(self, x, idx=None):
         """Encode the tokens ``idx`` (all tokens when None) of ``x``.
@@ -126,8 +126,7 @@ class TJEPAEncoder(nn.Module):
 # ----------------------------------------------------------------------
 # masking
 # ----------------------------------------------------------------------
-def tjepa_size_ranges(n_tokens, min_ctx_share, max_ctx_share,
-                      min_tgt_share, max_tgt_share):
+def tjepa_size_ranges(n_tokens, min_ctx_share, max_ctx_share, min_tgt_share, max_tgt_share):
     """Token-count ranges ``(c_lo, c_hi), (t_lo, t_hi)`` for the shares.
 
     Counts are ``round(share * n_tokens)`` as in T-JEPA's ``MaskCollator``,
@@ -158,8 +157,7 @@ def sample_tjepa_sizes(n_tokens, ctx_range, tgt_range, generator=None):
     return c_lo, t_lo
 
 
-def sample_tjepa_masks(batch_size, n_tokens, n_ctx, n_tgt, n_pred,
-                       generator=None):
+def sample_tjepa_masks(batch_size, n_tokens, n_ctx, n_tgt, n_pred, generator=None):
     """Sample T-JEPA masks for training, one independent draw per row.
 
     The context is a random subset of ``n_ctx`` tokens. Each of the
@@ -176,8 +174,7 @@ def sample_tjepa_masks(batch_size, n_tokens, n_ctx, n_tgt, n_pred,
     perm = torch.rand(B, T, generator=generator).argsort(dim=1)
     ctx = perm[:, :n_ctx].sort(dim=1).values
     rest = perm[:, n_ctx:].unsqueeze(1).expand(-1, n_pred, -1)
-    pick = torch.rand(B, n_pred, T - n_ctx,
-                      generator=generator).argsort(dim=2)[:, :, :n_tgt]
+    pick = torch.rand(B, n_pred, T - n_ctx, generator=generator).argsort(dim=2)[:, :, :n_tgt]
     tgt = torch.gather(rest, 2, pick).sort(dim=2).values
     return ctx, tgt
 
@@ -199,7 +196,7 @@ def eval_tjepa_masks(n_tokens, n_ctx, n_tgt, n_samples=8, generator=None):
     while len(tgt_rows) < n_samples:
         perm = torch.randperm(T, generator=generator)
         for s in range(0, T - n_tgt + 1, n_tgt):
-            tgt = perm[s:s + n_tgt]
+            tgt = perm[s : s + n_tgt]
             is_tgt = torch.zeros(T, dtype=torch.bool)
             is_tgt[tgt] = True
             rest = torch.arange(T)[~is_tgt]
@@ -238,22 +235,33 @@ class TJEPACore(nn.Module):
         :class:`NormHeadStack` for what False changes.
     """
 
-    def __init__(self, n_tokens, in_dim, d_model=64, n_heads=8, n_layers=4,
-                 dim_feedforward=256, dropout=0.1, pred_dim=64, pred_heads=4,
-                 pred_layers=2, pred_feedforward=256, n_reg_tokens=1,
-                 encoder_norm=True):
+    def __init__(
+        self,
+        n_tokens,
+        in_dim,
+        d_model=64,
+        n_heads=8,
+        n_layers=4,
+        dim_feedforward=256,
+        dropout=0.1,
+        pred_dim=64,
+        pred_heads=4,
+        pred_layers=2,
+        pred_feedforward=256,
+        n_reg_tokens=1,
+        encoder_norm=True,
+    ):
         super().__init__()
         self.n_tokens = n_tokens
         self.d_model = d_model
-        self.encoder = TJEPAEncoder(n_tokens, in_dim, d_model, n_heads,
-                                    n_layers, dim_feedforward, dropout,
-                                    n_reg_tokens, encoder_norm)
+        self.encoder = TJEPAEncoder(
+            n_tokens, in_dim, d_model, n_heads, n_layers, dim_feedforward, dropout, n_reg_tokens, encoder_norm
+        )
         self.pred_in = nn.Linear(d_model, pred_dim)
         self.register_buffer('pred_pos', sincos_positions(n_tokens, pred_dim))
         self.mask_token = nn.Parameter(torch.zeros(pred_dim))
         nn.init.trunc_normal_(self.mask_token, std=0.02)
-        self.predictor = NormHeadStack(pred_dim, pred_heads, pred_layers,
-                                       pred_feedforward, dropout)
+        self.predictor = NormHeadStack(pred_dim, pred_heads, pred_layers, pred_feedforward, dropout)
         self.pred_norm = nn.LayerNorm(pred_dim)
         self.pred_out = nn.Linear(pred_dim, d_model)
         self.apply(_init_weights)
@@ -274,7 +282,7 @@ class TJEPACore(nn.Module):
         c = self.pred_in(h_ctx) + self.pred_pos[ctx_idx]
         q = self.mask_token + self.pred_pos[tgt_idx]
         out = self.pred_norm(self.predictor(torch.cat([c, q], dim=1)))
-        return self.pred_out(out[:, c.size(1):])
+        return self.pred_out(out[:, c.size(1) :])
 
     def forward(self, x, ctx_idx, tgt_idx):
         """T-JEPA training pass.
@@ -310,7 +318,7 @@ class TJEPACore(nn.Module):
         B = x.size(0)
         K, m = tgt_idx.shape
         h_all = self.token_embeddings(x)
-        ctx = ctx_idx.to(x.device).repeat(B, 1)   # row b -> masks 0..K-1
+        ctx = ctx_idx.to(x.device).repeat(B, 1)  # row b -> masks 0..K-1
         tgt = tgt_idx.to(x.device).repeat(B, 1)
         h_ctx = self.encoder(x.repeat_interleave(K, dim=0), ctx)
         pred = self.predict(h_ctx, ctx, tgt)

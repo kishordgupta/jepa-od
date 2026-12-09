@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Training recipes of the seven JEPA versions added to
 :class:`jepa_od.TSJEPAOD` in version 0.7.0, all from papers of November
 2026.
@@ -15,19 +14,24 @@ import torch.nn.functional as F
 
 from ._nets import _gather_tokens
 from ._recipes import Recipe, _NextLatent, _token_dim
-from ._recipes2 import _sizes, _CAUSAL
-from ._regs import (variance_loss, covariance_loss, log_cosh,
-                    sliced_variance_floor, slowness, squared_variance_hinge,
-                    correlation_loss, sadl_supply)
+from ._recipes2 import _CAUSAL, _sizes
+from ._regs import (
+    correlation_loss,
+    covariance_loss,
+    log_cosh,
+    sadl_supply,
+    sliced_variance_floor,
+    slowness,
+    squared_variance_hinge,
+    variance_loss,
+)
 from ._sigreg import sigreg_loss
-from ._variant_nets3 import (LiNDCore, GatedResidualCore, SADLCore, HITSCore,
-                             ReJEPACore, MADJEPACore, pseudo_anomalies)
+from ._variant_nets3 import GatedResidualCore, HITSCore, LiNDCore, MADJEPACore, ReJEPACore, SADLCore, pseudo_anomalies
 
 
 def _sigreg_per_position(det, z, gen):
     """SIGReg over the batch at every patch position, as for ``'lewm'``."""
-    return sigreg_loss(z.transpose(0, 1), num_slices=det.sigreg_slices,
-                       generator=gen)
+    return sigreg_loss(z.transpose(0, 1), num_slices=det.sigreg_slices, generator=gen)
 
 
 # ----------------------------------------------------------------------
@@ -39,14 +43,14 @@ class LogCosh(_NextLatent):
     straightening and V-JEPA 2.1 and changes nothing else; this version
     is ``'lewm'`` with that loss. At inference the paper keeps the squared
     distance, and so does the score here."""
+
     style = 'lewm'
     params = dict(sigreg_weight=0.1)
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         pred, target, reg, _ = model(xb)
         l_pred = log_cosh(pred - target).mean()
-        return (l_pred + hp['sigreg_weight']
-                * _sigreg_per_position(det, reg[0], gen)), l_pred
+        return (l_pred + hp['sigreg_weight'] * _sigreg_per_position(det, reg[0], gen)), l_pred
 
 
 class LiNDJEPA(_NextLatent):
@@ -59,22 +63,20 @@ class LiNDJEPA(_NextLatent):
     patch position, as in the paper. No EMA, no stop-gradient, no masks.
     The Transformer sees the whole window so far, as that of ``'lewm'``
     here (three steps in the paper)."""
-    params = dict(lin_share=0.25, var_weight=0.10, corr_weight=0.01,
-                  sigreg_weight=0.09)
+
+    params = dict(lin_share=0.25, var_weight=0.10, corr_weight=0.01, sigreg_weight=0.09)
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return LiNDCore(n_tokens, _token_dim(det, n_channels),
-                        lin_share=hp['lin_share'], **_sizes(size, *_CAUSAL))
+        return LiNDCore(n_tokens, _token_dim(det, n_channels), lin_share=hp['lin_share'], **_sizes(size, *_CAUSAL))
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         pred, target, reg, _ = model(xb)
         l_pred = F.mse_loss(pred, target)
         z_lin, z_nl = model.split(reg[0])
-        lin_reg = (hp['var_weight'] * squared_variance_hinge(
-            z_lin.reshape(-1, z_lin.size(-1)))
-            + hp['corr_weight'] * correlation_loss(z_lin.transpose(0, 1)))
-        return (l_pred + lin_reg + hp['sigreg_weight']
-                * _sigreg_per_position(det, z_nl, gen)), l_pred
+        lin_reg = hp['var_weight'] * squared_variance_hinge(z_lin.reshape(-1, z_lin.size(-1))) + hp[
+            'corr_weight'
+        ] * correlation_loss(z_lin.transpose(0, 1))
+        return (l_pred + lin_reg + hp['sigreg_weight'] * _sigreg_per_position(det, z_nl, gen)), l_pred
 
 
 class SlowSVReg(_NextLatent):
@@ -87,21 +89,21 @@ class SlowSVReg(_NextLatent):
     of its sensitivity figure and ours as a default. The floor is taken
     over all patch embeddings of a batch and along ``sigreg_slices``
     directions (the paper gives neither)."""
-    params = dict(reg_weight=10.0, slow_weight=1.0, slow_share=0.125,
-                  gate_init=0.1)
+
+    params = dict(reg_weight=10.0, slow_weight=1.0, slow_share=0.125, gate_init=0.1)
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return GatedResidualCore(n_tokens, _token_dim(det, n_channels),
-                                 gate_init=hp['gate_init'],
-                                 **_sizes(size, *_CAUSAL))
+        return GatedResidualCore(
+            n_tokens, _token_dim(det, n_channels), gate_init=hp['gate_init'], **_sizes(size, *_CAUSAL)
+        )
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         pred, target, reg, _ = model(xb)
         z = reg[0]
         l_pred = F.mse_loss(pred, target)
         loss = l_pred + hp['reg_weight'] * sliced_variance_floor(
-            z.reshape(-1, z.size(-1)), num_slices=det.sigreg_slices,
-            generator=gen)
+            z.reshape(-1, z.size(-1)), num_slices=det.sigreg_slices, generator=gen
+        )
         n_slow = int(round(z.size(-1) * hp['slow_share']))
         if n_slow > 0 and hp['slow_weight'] > 0:
             loss = loss + hp['slow_weight'] * slowness(z[..., -n_slow:])
@@ -116,12 +118,11 @@ class SADL(_NextLatent):
     ``gamma`` 9, ``rho`` 0.001). The supply term is computed over all
     patch embeddings of a batch, flattened in batch-time order as in the
     paper. No EMA, no stop-gradient on the prediction target, no masks."""
-    params = dict(sigreg_weight=0.03, supply_weight=0.01, alpha=0.5,
-                  gamma=9.0, rho=1e-3, eps=1e-6)
+
+    params = dict(sigreg_weight=0.03, supply_weight=0.01, alpha=0.5, gamma=9.0, rho=1e-3, eps=1e-6)
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return SADLCore(n_tokens, _token_dim(det, n_channels),
-                        **_sizes(size, *_CAUSAL))
+        return SADLCore(n_tokens, _token_dim(det, n_channels), **_sizes(size, *_CAUSAL))
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         pred, target, reg, _ = model(xb)
@@ -130,16 +131,19 @@ class SADL(_NextLatent):
         demand = _sigreg_per_position(det, z, gen)
         # the regulariser on an all-zero endpoint of the same shape; it
         # does not depend on the directions, so one direction is enough
-        zero = sigreg_loss(z.new_zeros(z.size(1), z.size(0), 1),
-                           num_slices=1,
-                           generator=torch.Generator().manual_seed(0))
+        zero = sigreg_loss(
+            z.new_zeros(z.size(1), z.size(0), 1), num_slices=1, generator=torch.Generator().manual_seed(0)
+        )
         supply = sadl_supply(
-            h.reshape(-1, h.size(-1)), z.reshape(-1, z.size(-1)),
+            h.reshape(-1, h.size(-1)),
+            z.reshape(-1, z.size(-1)),
             (demand.detach() / zero.clamp_min(hp['eps'])).item(),
-            alpha=hp['alpha'], gamma=hp['gamma'], rho=hp['rho'],
-            eps=hp['eps'])
-        return (l_pred + hp['sigreg_weight'] * demand
-                + hp['supply_weight'] * supply), l_pred
+            alpha=hp['alpha'],
+            gamma=hp['gamma'],
+            rho=hp['rho'],
+            eps=hp['eps'],
+        )
+        return (l_pred + hp['sigreg_weight'] * demand + hp['supply_weight'] * supply), l_pred
 
 
 # ----------------------------------------------------------------------
@@ -158,6 +162,7 @@ class HITSJEPA(Recipe):
     variance and covariance terms on the online embeddings of the visible
     patches, at weight 1). The paper feeds every channel on its own
     through one encoder; the patches here hold all channels."""
+
     ema_momentum, ema_schedule = 0.99, 'linear'
     params = dict(spec_weight=0.1, ac_weight=1.0, huber_delta=1.0)
 
@@ -175,8 +180,7 @@ class HITSJEPA(Recipe):
         l_spec = (self._spectrum(pred) - self._spectrum(h_tgt)).abs().mean()
         flat = h_ctx.reshape(-1, h_ctx.size(-1))
         l_ac = variance_loss(flat) + covariance_loss(flat)
-        return (l_pred + hp['ac_weight'] * l_ac
-                + hp['spec_weight'] * l_spec), l_pred
+        return (l_pred + hp['ac_weight'] * l_ac + hp['spec_weight'] * l_spec), l_pred
 
 
 class ReJEPA(Recipe):
@@ -191,42 +195,48 @@ class ReJEPA(Recipe):
     capped at 4) of the hidden patches, each at weight 1. The auxiliary
     terms are ramped up linearly over the first 2.5 % of training (ten of
     400 epochs in the paper). EMA momentum 0.996 to 1, linear."""
+
     ema_momentum, ema_schedule = 0.996, 'linear'
-    params = dict(context_weight=0.5, var_weight=1e-3, cov_weight=1e-4,
-                  amp_weight=1.0, phase_weight=1.0, phase_cap=4.0,
-                  warmup=0.025, max_levels=4)
+    params = dict(
+        context_weight=0.5,
+        var_weight=1e-3,
+        cov_weight=1e-4,
+        amp_weight=1.0,
+        phase_weight=1.0,
+        phase_cap=4.0,
+        warmup=0.025,
+        max_levels=4,
+    )
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return ReJEPACore(n_tokens, _token_dim(det, n_channels),
-                          patch_len=det.patch_len, n_channels=n_channels,
-                          max_levels=hp['max_levels'], **size)
+        return ReJEPACore(
+            n_tokens,
+            _token_dim(det, n_channels),
+            patch_len=det.patch_len,
+            n_channels=n_channels,
+            max_levels=hp['max_levels'],
+            **size,
+        )
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         preds, targets = model(xb, ctx, tgt)
         c = ctx.size(1)
-        ramp = 1.0 if hp['warmup'] <= 0 else min(1.0,
-                                                 state['frac'] / hp['warmup'])
+        ramp = 1.0 if hp['warmup'] <= 0 else min(1.0, state['frac'] / hp['warmup'])
         dist = (ctx.unsqueeze(2) - tgt.unsqueeze(1)).abs().min(dim=2).values
         w = (1.0 / dist.clamp_min(1).to(xb.dtype).sqrt()).unsqueeze(-1)
         l_lat = l_ctx = l_var = l_cov = 0.0
         for pred, h_all in zip(preds, targets):
             hidden = pred[:, c:]
-            l_lat = l_lat + F.smooth_l1_loss(hidden,
-                                             _gather_tokens(h_all, tgt))
-            l_ctx = l_ctx + (w * F.smooth_l1_loss(
-                pred[:, :c], _gather_tokens(h_all, ctx),
-                reduction='none')).mean()
+            l_lat = l_lat + F.smooth_l1_loss(hidden, _gather_tokens(h_all, tgt))
+            l_ctx = l_ctx + (w * F.smooth_l1_loss(pred[:, :c], _gather_tokens(h_all, ctx), reduction='none')).mean()
             flat = hidden.reshape(-1, hidden.size(-1))
             l_var = l_var + variance_loss(flat)
             l_cov = l_cov + covariance_loss(flat)
         n = len(preds)
         l_lat = l_lat / n
-        aux = (hp['context_weight'] * l_ctx + hp['var_weight'] * l_var
-               + hp['cov_weight'] * l_cov) / n
-        l_amp, l_phase = model.reconstruction_losses(
-            xb, preds, tgt, c, phase_cap=hp['phase_cap'])
-        return (l_lat + hp['amp_weight'] * l_amp
-                + hp['phase_weight'] * l_phase + ramp * aux), l_lat
+        aux = (hp['context_weight'] * l_ctx + hp['var_weight'] * l_var + hp['cov_weight'] * l_cov) / n
+        l_amp, l_phase = model.reconstruction_losses(xb, preds, tgt, c, phase_cap=hp['phase_cap'])
+        return (l_lat + hp['amp_weight'] * l_amp + hp['phase_weight'] * l_phase + ramp * aux), l_lat
 
 
 class MADJEPA(Recipe):
@@ -250,13 +260,12 @@ class MADJEPA(Recipe):
     model (see :func:`jepa_od._variant_nets3.pseudo_anomalies`). The paper
     starts from pretrained DINOv3 and I-JEPA weights; here every part is
     trained from scratch on the series."""
+
     ema_momentum, ema_schedule = 0.996, 'linear'
-    params = dict(stage_shares=(0.4, 0.5, 0.1), weights=(0.45, 0.45, 0.10),
-                  max_segments=3, shift=(0.5, 2.0))
+    params = dict(stage_shares=(0.4, 0.5, 0.1), weights=(0.45, 0.45, 0.10), max_segments=3, shift=(0.5, 2.0))
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return MADJEPACore(n_tokens, _token_dim(det, n_channels),
-                           weights=hp['weights'], **size)
+        return MADJEPACore(n_tokens, _token_dim(det, n_channels), weights=hp['weights'], **size)
 
     @staticmethod
     def stage_epochs(det, hp):
@@ -282,10 +291,8 @@ class MADJEPA(Recipe):
             return
         params = list(params)
         loader = make_loader()
-        opt = torch.optim.AdamW(params, lr=det.lr,
-                                weight_decay=det.weight_decay)
-        sched = torch.optim.lr_scheduler.CosineAnnealingLR(
-            opt, T_max=n_epochs, eta_min=det.lr * 0.05)
+        opt = torch.optim.AdamW(params, lr=det.lr, weight_decay=det.weight_decay)
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=n_epochs, eta_min=det.lr * 0.05)
         for epoch in range(n_epochs):
             run = []
             for (xb,) in loader:
@@ -298,27 +305,20 @@ class MADJEPA(Recipe):
                 run.append(loss.item())
             sched.step()
             if det.verbose:
-                print('%s epoch %d/%d, loss=%.4f'
-                      % (name, epoch + 1, n_epochs,
-                         sum(run) / max(1, len(run))))
+                print('%s epoch %d/%d, loss=%.4f' % (name, epoch + 1, n_epochs, sum(run) / max(1, len(run))))
 
     def finish(self, det, model, make_loader, device, gen, hp):
         _, e2, e3 = self.stage_epochs(det, hp)
         model.train()
-        self._run(det, model.student.parameters(), e2, make_loader, device,
-                  model.distillation_loss, 'Distillation')
+        self._run(det, model.student.parameters(), e2, make_loader, device, model.distillation_loss, 'Distillation')
 
         def classify(xb):
-            fake = pseudo_anomalies(xb, det.patch_len, gen,
-                                    max_segments=hp['max_segments'],
-                                    shift=hp['shift'])
+            fake = pseudo_anomalies(xb, det.patch_len, gen, max_segments=hp['max_segments'], shift=hp['shift'])
             logits = model.classifier_logits(torch.cat([xb, fake]))
             labels = torch.cat([torch.zeros(len(xb)), torch.ones(len(fake))])
-            return F.binary_cross_entropy_with_logits(logits,
-                                                      labels.to(logits))
+            return F.binary_cross_entropy_with_logits(logits, labels.to(logits))
 
-        self._run(det, model.classifier.parameters(), e3, make_loader,
-                  device, classify, 'Classifier')
+        self._run(det, model.classifier.parameters(), e3, make_loader, device, classify, 'Classifier')
         # statistics of the three parts of the score on the training windows
         model.eval()
         ctx, tgt = det._eval_mask_set()
@@ -336,7 +336,11 @@ class MADJEPA(Recipe):
 
 
 NEW_RECIPES = {
-    'logcosh': LogCosh(), 'lindjepa': LiNDJEPA(), 'svreg': SlowSVReg(),
-    'sadl': SADL(), 'hitsjepa': HITSJEPA(), 'rejepa': ReJEPA(),
+    'logcosh': LogCosh(),
+    'lindjepa': LiNDJEPA(),
+    'svreg': SlowSVReg(),
+    'sadl': SADL(),
+    'hitsjepa': HITSJEPA(),
+    'rejepa': ReJEPA(),
     'madjepa': MADJEPA(),
 }

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Collapse-prevention utilities for JEPA-OD.
 
 Two mechanisms are provided:
@@ -52,16 +51,14 @@ def sigreg_loss(z, num_slices=128, n_points=17, t_max=5.0, generator=None):
     G, N, K = z.shape
     # directions sampled on CPU for device-independent reproducibility
     A = torch.randn(K, num_slices, generator=generator)
-    A = (A / A.norm(dim=0, keepdim=True).clamp_min(1e-12)).to(
-        device=z.device, dtype=z.dtype)
-    t = torch.linspace(-t_max, t_max, n_points, device=z.device,
-                       dtype=z.dtype)
-    exp_f = torch.exp(-0.5 * t ** 2)  # CF of N(0,1) == Gaussian window
+    A = (A / A.norm(dim=0, keepdim=True).clamp_min(1e-12)).to(device=z.device, dtype=z.dtype)
+    t = torch.linspace(-t_max, t_max, n_points, device=z.device, dtype=z.dtype)
+    exp_f = torch.exp(-0.5 * t**2)  # CF of N(0,1) == Gaussian window
     proj = z @ A  # (G, N, M)
     x_t = proj.unsqueeze(-1) * t  # (G, N, M, T)
     ecf_re = torch.cos(x_t).mean(1)  # (G, M, T)
     ecf_im = torch.sin(x_t).mean(1)
-    err = ((ecf_re - exp_f) ** 2 + ecf_im ** 2) * exp_f
+    err = ((ecf_re - exp_f) ** 2 + ecf_im**2) * exp_f
     stat = torch.trapezoid(err, t, dim=-1) * N  # (G, M)
     loss = stat.mean()
     return loss if not squeeze else loss

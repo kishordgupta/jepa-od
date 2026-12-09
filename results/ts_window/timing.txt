@@ -1,6 +1,0 @@
-synthetic, one channel, 3000 timestamps    score=pred       fit   3.25s  score  0.17s
-synthetic, one channel, 3000 timestamps    score=window     fit   3.63s  score  0.17s
-synthetic, one channel, 3000 timestamps    score=multiscale fit   3.84s  score  0.28s
-SKAB, 8 channels, 9405 timestamps          score=pred       fit  10.79s  score  0.13s
-SKAB, 8 channels, 9405 timestamps          score=window     fit  11.99s  score  0.13s
-SKAB, 8 channels, 9405 timestamps          score=multiscale fit  12.78s  score  0.21s

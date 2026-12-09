@@ -1,16 +1,11 @@
-# -*- coding: utf-8 -*-
 """Unit tests for the regularisers of the further JEPA versions."""
+
 import math
-import os
-import sys
 import unittest
 
 import torch
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from jepa_od._regs import (variance_loss, covariance_loss, cw_mmd,
-                           rectified_gn_sample, rdm_reg, sac_reg)
+from jepa_od._regs import covariance_loss, cw_mmd, rdm_reg, rectified_gn_sample, sac_reg, variance_loss
 
 
 class TestRegularisers(unittest.TestCase):
@@ -25,8 +20,7 @@ class TestRegularisers(unittest.TestCase):
         half = 0.5 * self.z
         self.assertAlmostEqual(variance_loss(half).item(), 0.5, delta=0.03)
         # a 2-D input is one group
-        self.assertAlmostEqual(variance_loss(self.z[0]).item(),
-                               variance_loss(self.z[:1]).item(), places=6)
+        self.assertAlmostEqual(variance_loss(self.z[0]).item(), variance_loss(self.z[:1]).item(), places=6)
 
     def test_covariance_loss(self):
         self.assertLess(covariance_loss(self.z).item(), 0.02)
@@ -34,9 +28,9 @@ class TestRegularisers(unittest.TestCase):
         dup = self.z[..., :1].expand(-1, -1, 16)
         D = 16
         self.assertAlmostEqual(covariance_loss(dup).item(), D - 1, delta=0.5)
-        self.assertAlmostEqual(covariance_loss(dup, pairwise=True).item(),
-                               covariance_loss(dup).item() / (D - 1),
-                               places=5)
+        self.assertAlmostEqual(
+            covariance_loss(dup, pairwise=True).item(), covariance_loss(dup).item() / (D - 1), places=5
+        )
 
     def test_cw_mmd_is_zero_for_the_prior_only(self):
         z = torch.randn(2, 1500, 32, generator=self.gen)
@@ -53,15 +47,14 @@ class TestRegularisers(unittest.TestCase):
         z = 0.6 * torch.randn(N, D, generator=self.gen) + 0.3
         A = torch.randn(D, 4000, generator=self.gen)
         A = A / A.norm(dim=0, keepdim=True)
-        p = z @ A                                              # (N, M)
-        diff = p.unsqueeze(0) - p.unsqueeze(1)                 # (N, N, M)
+        p = z @ A  # (N, M)
+        diff = p.unsqueeze(0) - p.unsqueeze(1)  # (N, N, M)
         k = torch.exp(-gamma * diff.pow(2))
         within = (k.sum((0, 1)) - N) / (N * (N - 1))
         s = 1 + 2 * gamma
         cross = torch.exp(-gamma * p.pow(2) / s).mean(0) / math.sqrt(s)
         ref = (within - 2 * cross + 1 / math.sqrt(1 + 4 * gamma)).mean()
-        self.assertAlmostEqual(cw_mmd(z, gamma=gamma).item(), ref.item(),
-                               delta=0.01)
+        self.assertAlmostEqual(cw_mmd(z, gamma=gamma).item(), ref.item(), delta=0.01)
 
     def test_rectified_target(self):
         y = rectified_gn_sample((200000,), 1.0, 0.0, self.gen)
@@ -70,8 +63,7 @@ class TestRegularisers(unittest.TestCase):
         # E relu(Laplace(0, b)) = b / 2 with b = 1 / sqrt(2)
         self.assertAlmostEqual(y.mean().item(), 0.5 / math.sqrt(2), delta=0.01)
         g = rectified_gn_sample((200000,), 2.0, 0.0, self.gen)
-        self.assertAlmostEqual(g.mean().item(), 1 / math.sqrt(2 * math.pi),
-                               delta=0.01)
+        self.assertAlmostEqual(g.mean().item(), 1 / math.sqrt(2 * math.pi), delta=0.01)
         shifted = rectified_gn_sample((50000,), 1.0, 5.0, self.gen)
         self.assertAlmostEqual(shifted.var().item(), 1.0, delta=0.05)
         with self.assertRaises(ValueError):
@@ -79,10 +71,12 @@ class TestRegularisers(unittest.TestCase):
 
     def test_rdm_reg(self):
         match = rectified_gn_sample((3, 400, 16), 1.0, 0.0, self.gen)
-        g = lambda: torch.Generator().manual_seed(5)
+
+        def g():
+            return torch.Generator().manual_seed(5)
+
         a = rdm_reg(match, generator=g()).item()
-        self.assertLess(a, rdm_reg(torch.zeros(3, 400, 16),
-                                   generator=g()).item() / 5)
+        self.assertLess(a, rdm_reg(torch.zeros(3, 400, 16), generator=g()).item() / 5)
         self.assertLess(a, rdm_reg(match + 1.0, generator=g()).item() / 5)
         self.assertEqual(a, rdm_reg(match, generator=g()).item())
 
@@ -94,15 +88,18 @@ class TestRegularisers(unittest.TestCase):
             self.assertAlmostEqual(sac_reg(a * z).item(), expected, delta=0.02)
         self.assertAlmostEqual(sac_reg(z + 1.0).item(), 0.5, delta=0.03)
         # fewer samples than twice the dimension: random projection first
-        small = sac_reg(torch.randn(20, 16, generator=self.gen),
-                        generator=self.gen)
+        small = sac_reg(torch.randn(20, 16, generator=self.gen), generator=self.gen)
         self.assertTrue(torch.isfinite(small))
 
     def test_gradients(self):
         w = torch.randn(3, 64, 16, generator=self.gen, requires_grad=True)
-        loss = (variance_loss(w) + covariance_loss(w) + cw_mmd(w)
-                + rdm_reg(torch.relu(w), generator=self.gen)
-                + sac_reg(w.reshape(-1, 16)))
+        loss = (
+            variance_loss(w)
+            + covariance_loss(w)
+            + cw_mmd(w)
+            + rdm_reg(torch.relu(w), generator=self.gen)
+            + sac_reg(w.reshape(-1, 16))
+        )
         loss.backward()
         self.assertTrue(torch.isfinite(w.grad).all())
         self.assertGreater(w.grad.abs().sum().item(), 0)

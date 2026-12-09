@@ -1,0 +1,56 @@
+# Choosing a detector, a score and a version
+
+No score and no version is best on every kind of data. The table gives what the
+[benchmark study](study.md) found; the last column names the data the finding comes from.
+
+| your data | use | seen on |
+|---|---|---|
+| series with short anomalies: single points, spikes, a broken pattern | `TSJEPAOD()`, whose default score is `pred`, or `score='embed'` | synthetic series, YAHOO |
+| series with anomalies longer than a patch: a changed heartbeat, a regime change | `TSJEPAOD(score='window')`, or a longer `patch_len` | ECG, UCR, SKAB |
+| unknown or mixed anomalies | `TSJEPAOD(score='multiscale')`: never the worst of `embed`, `window` and `multiscale`, although it loses point anomalies to `embed` | synthetic series, SKAB, NAB, TSB-AD |
+| test data that may be in another regime than the training data | a version whose targets are not normalised: the default, `'vicreg'`, `'kerjepa'`, `'lpjepa'`, `'lambdajepa'`, `'ststjepa'` or `'harjepa'` | SKAB |
+| a shorter fit | `variant='kerjepa'`, level with the default at about half the fitting time | synthetic series, SKAB, NAB, TSB-AD |
+| a higher mean on TSB-AD with the default score | `variant='vicreg'`, `'lambdajepa'` or `'lewm'`, ahead of the default on the lists where this was first seen and on held-out lists | TSB-AD |
+| tabular rows | a PyOD detector such as `IForest`: `JEPAOD` has no measured advantage and is much slower | ADBench |
+
+## Run a baseline next to it
+
+In the study, simple detectors matched or beat the JEPA detectors on much of what was measured: PyOD's
+sliding-window wrapper with `KNN`, and a Gaussian fitted to raw windows without any network. Whatever
+you choose from the table, compare it with a baseline on your own data before relying on it.
+
+```python
+from pyod.models.ts_od import TimeSeriesOD
+from pyod.utils.data import generate_ts_data
+from sklearn.metrics import roc_auc_score
+
+from jepa_od import TSJEPAOD
+
+X_train, X_test, y_train, y_test = generate_ts_data(n_channels=3, random_state=42)
+
+candidates = {
+    'TSJEPAOD, pred': TSJEPAOD(window_size=100, patch_len=10),
+    'TSJEPAOD, multiscale': TSJEPAOD(window_size=100, patch_len=10, score='multiscale'),
+    'windowed KNN (PyOD)': TimeSeriesOD(detector='KNN', window_size=100),
+}
+for name, detector in candidates.items():
+    detector.fit(X_train)
+    print(f'{name:24s} ROC-AUC {roc_auc_score(y_test, detector.decision_function(X_test)):.3f}')
+```
+
+## Stable and experimental versions
+
+Sixteen of the 34 versions of `TSJEPAOD` are stable and eighteen are experimental; [](variants.md) says
+which, and [](stability.md) what the two words promise. The split says how firmly a version is kept, not
+how well it detects: some experimental versions have higher means on TSB-AD than the stable default, and
+several of them are behind it on other data.
+
+## Options worth knowing
+
+- `window_size` and `patch_len` set what the detector can see. An anomaly much shorter than a patch is
+  averaged away; one much longer than a patch is better caught with `score='window'`.
+- `mask_mode='forecast'` makes `TSJEPAOD` causal: a patch is predicted from past patches only.
+- `epochs` and `max_train_windows` are the training budget. `epochs=0` gives the untrained network of any
+  version, which is the control the study uses to see what training adds.
+- Leave `encoder_norm` at its default. A final LayerNorm on the encoder of `JEPAOD`, or of the `'lejepa'`
+  version of `TSJEPAOD`, can invert the scores of extreme inputs.

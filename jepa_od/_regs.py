@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Anti-collapse regularisers of the JEPA versions that do not use SIGReg.
 
 All functions take embeddings ``z`` of shape ``(N, D)`` or ``(G, N, D)``;
@@ -69,15 +68,13 @@ def cw_mmd(z, sigma=1.0, gamma=None):
         h = (4.0 / (3.0 * N)) ** 0.2 * sigma
         gamma = 1.0 / (2.0 * h * h)
     a = 4.0 * gamma / max(1, 2 * D - 3)
-    s = 1.0 + 2.0 * gamma * sigma ** 2
-    sq = z.pow(2).sum(-1)                                   # (G, N)
-    d2 = (sq.unsqueeze(2) + sq.unsqueeze(1)
-          - 2.0 * z @ z.transpose(1, 2)).clamp_min(0.0)     # (G, N, N)
+    s = 1.0 + 2.0 * gamma * sigma**2
+    sq = z.pow(2).sum(-1)  # (G, N)
+    d2 = (sq.unsqueeze(2) + sq.unsqueeze(1) - 2.0 * z @ z.transpose(1, 2)).clamp_min(0.0)  # (G, N, N)
     k = (1.0 + a * d2).rsqrt()
-    within = (k.sum(dim=(1, 2)) - k.diagonal(dim1=1, dim2=2).sum(1)) \
-        / (N * (N - 1))
+    within = (k.sum(dim=(1, 2)) - k.diagonal(dim1=1, dim2=2).sum(1)) / (N * (N - 1))
     cross = (1.0 + (a / s) * sq).rsqrt().mean(1) / math.sqrt(s)
-    const = 1.0 / math.sqrt(1.0 + 4.0 * gamma * sigma ** 2)
+    const = 1.0 / math.sqrt(1.0 + 4.0 * gamma * sigma**2)
     return (within - 2.0 * cross + const).mean()
 
 
@@ -91,7 +88,7 @@ def rectified_gn_sample(shape, p=1.0, mean_shift=0.0, generator=None):
         u = torch.rand(shape, generator=generator).clamp(1e-7, 1 - 1e-7) - 0.5
         e = -torch.sign(u) * torch.log1p(-2.0 * u.abs()) / math.sqrt(2.0)
     else:
-        raise ValueError("p must be 1.0 or 2.0")
+        raise ValueError('p must be 1.0 or 2.0')
     return F.relu(mean_shift + e)
 
 
@@ -154,8 +151,7 @@ def sliced_variance_floor(z, num_slices=128, floor=1.0, generator=None):
     ``E_u max(0, floor - std(z . u))^2``. ``z`` is ``(N, D)``; the
     directions are drawn anew at every call."""
     A = torch.randn(z.size(-1), num_slices, generator=generator)
-    A = (A / A.norm(dim=0, keepdim=True).clamp_min(1e-12)).to(
-        device=z.device, dtype=z.dtype)
+    A = (A / A.norm(dim=0, keepdim=True).clamp_min(1e-12)).to(device=z.device, dtype=z.dtype)
     if z.size(0) < 2:
         return z.sum() * 0.0
     return F.relu(floor - (z @ A).std(dim=0)).pow(2).mean()
@@ -191,8 +187,7 @@ def correlation_loss(z, eps=1e-8):
     x = z - z.mean(dim=1, keepdim=True)
     x = x / x.std(dim=1, unbiased=False, keepdim=True).clamp_min(eps)
     corr = x.transpose(1, 2) @ x / z.size(1)
-    off = corr.pow(2).sum(dim=(1, 2)) \
-        - corr.diagonal(dim1=1, dim2=2).pow(2).sum(1)
+    off = corr.pow(2).sum(dim=(1, 2)) - corr.diagonal(dim1=1, dim2=2).pow(2).sum(1)
     return (off / (D * (D - 1))).mean()
 
 
@@ -237,14 +232,12 @@ def transmission(h, z, gamma=9.0, rho=1e-3, eps=1e-6):
 
     inner = s_hz.T @ torch.linalg.solve(ridge(s_h, d_h), s_hz)
     eye = torch.eye(d_z, device=z.device, dtype=z.dtype)
-    logdet = torch.linalg.slogdet(
-        eye + gamma * torch.linalg.solve(ridge(s_z, d_z), inner))[1]
+    logdet = torch.linalg.slogdet(eye + gamma * torch.linalg.solve(ridge(s_z, d_z), inner))[1]
     m = max(1, min(d_h, d_z, N - 1))
     return logdet / (m * math.log(1.0 + gamma))
 
 
-def sadl_supply(h, z, demand_ratio, alpha=0.5, gamma=9.0, rho=1e-3,
-                eps=1e-6):
+def sadl_supply(h, z, demand_ratio, alpha=0.5, gamma=9.0, rho=1e-3, eps=1e-6):
     """Supply Regularizer of SADL (arXiv:2611.21596, Eq. 6 to 9).
 
     ``h`` (N, d_h) is the encoder output and ``z`` (N, d_z) the endpoint
@@ -257,11 +250,8 @@ def sadl_supply(h, z, demand_ratio, alpha=0.5, gamma=9.0, rho=1e-3,
     """
     zs = z.detach()
     with torch.no_grad():
-        q_reg = (1.0 - torch.as_tensor(demand_ratio, dtype=zs.dtype,
-                                       device=zs.device)).clamp(0.0, 1.0)
+        q_reg = (1.0 - torch.as_tensor(demand_ratio, dtype=zs.dtype, device=zs.device)).clamp(0.0, 1.0)
         q_exc = excitation(zs, gamma, eps)
-        q = torch.exp((1.0 - alpha) * torch.log(q_reg + eps)
-                      + alpha * torch.log(q_exc.clamp_min(0.0) + eps))
-    k = torch.minimum(excitation(h, gamma, eps),
-                      transmission(h, zs, gamma, rho, eps))
+        q = torch.exp((1.0 - alpha) * torch.log(q_reg + eps) + alpha * torch.log(q_exc.clamp_min(0.0) + eps))
+    k = torch.minimum(excitation(h, gamma, eps), transmission(h, zs, gamma, rho, eps))
     return F.relu(torch.log((q + eps) / (k.clamp_min(0.0) + eps))).pow(2)

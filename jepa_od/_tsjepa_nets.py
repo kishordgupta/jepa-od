@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Network of the ``'tsjepa'`` version of :class:`jepa_od.TSJEPAOD`.
 
 TS-JEPA ("Joint Embeddings Go Temporal", Ennadir, Golkar and Sarra,
@@ -35,7 +34,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from ._nets import TransformerStack, _gather_tokens
-from ._tjepa_nets import sincos_positions, _init_weights
+from ._tjepa_nets import _init_weights, sincos_positions
 
 
 class ConvPatchTokenizer(nn.Module):
@@ -70,14 +69,11 @@ class ConvPatchTokenizer(nn.Module):
 class TSJEPAEncoder(nn.Module):
     """Tokenizer, positions and Transformer of TS-JEPA."""
 
-    def __init__(self, n_tokens, patch_len, n_channels, d_model, n_heads,
-                 n_layers, dropout, kernel_size, final_norm):
+    def __init__(self, n_tokens, patch_len, n_channels, d_model, n_heads, n_layers, dropout, kernel_size, final_norm):
         super().__init__()
-        self.tokenizer = ConvPatchTokenizer(patch_len, n_channels, d_model,
-                                            kernel_size)
+        self.tokenizer = ConvPatchTokenizer(patch_len, n_channels, d_model, kernel_size)
         self.register_buffer('pos', sincos_positions(n_tokens, d_model))
-        self.body = TransformerStack(d_model, n_heads, n_layers, dropout,
-                                     ff_mult=4, final_norm=final_norm)
+        self.body = TransformerStack(d_model, n_heads, n_layers, dropout, ff_mult=4, final_norm=final_norm)
 
     def forward(self, x, idx=None):
         """Encode the patches ``idx`` (all patches when None) of ``x``.
@@ -111,20 +107,29 @@ class TSJEPACore(nn.Module):
         layer-normalised in both cases.
     """
 
-    def __init__(self, n_tokens, patch_len, n_channels, d_model=64,
-                 n_heads=4, n_layers=2, pred_layers=1, dropout=0.0,
-                 kernel_size=3, encoder_norm=True):
+    def __init__(
+        self,
+        n_tokens,
+        patch_len,
+        n_channels,
+        d_model=64,
+        n_heads=4,
+        n_layers=2,
+        pred_layers=1,
+        dropout=0.0,
+        kernel_size=3,
+        encoder_norm=True,
+    ):
         super().__init__()
         self.n_tokens = n_tokens
         self.d_model = d_model
-        self.encoder = TSJEPAEncoder(n_tokens, patch_len, n_channels,
-                                     d_model, n_heads, n_layers, dropout,
-                                     kernel_size, encoder_norm)
+        self.encoder = TSJEPAEncoder(
+            n_tokens, patch_len, n_channels, d_model, n_heads, n_layers, dropout, kernel_size, encoder_norm
+        )
         self.pred_in = nn.Linear(d_model, d_model)
         self.register_buffer('pred_pos', sincos_positions(n_tokens, d_model))
         self.mask_token = nn.Parameter(torch.zeros(d_model))
-        self.predictor = TransformerStack(d_model, n_heads, pred_layers,
-                                          dropout, ff_mult=4, final_norm=True)
+        self.predictor = TransformerStack(d_model, n_heads, pred_layers, dropout, ff_mult=4, final_norm=True)
         self.pred_out = nn.Linear(d_model, d_model)
         self.apply(_init_weights)
 
@@ -145,7 +150,7 @@ class TSJEPACore(nn.Module):
         c = self.pred_in(h_ctx) + self.pred_pos[ctx_idx]
         q = self.mask_token + self.pred_pos[tgt_idx]
         out = self.predictor(torch.cat([c, q], dim=1))
-        return self.pred_out(out[:, c.size(1):])
+        return self.pred_out(out[:, c.size(1) :])
 
     def forward(self, x, ctx_idx, tgt_idx):
         """TS-JEPA training pass.
@@ -176,7 +181,7 @@ class TSJEPACore(nn.Module):
         B = x.size(0)
         K, m = tgt_idx.shape
         h_all = self.token_embeddings(x)
-        ctx = ctx_idx.to(x.device).repeat(B, 1)   # row b -> masks 0..K-1
+        ctx = ctx_idx.to(x.device).repeat(B, 1)  # row b -> masks 0..K-1
         tgt = tgt_idx.to(x.device).repeat(B, 1)
         h_ctx = self.encoder(x.repeat_interleave(K, dim=0), ctx)
         pred = self.predict(h_ctx, ctx, tgt)

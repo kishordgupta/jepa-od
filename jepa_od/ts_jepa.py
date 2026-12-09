@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """TS-JEPA-OD: time-series anomaly detection with a Joint-Embedding
 Predictive Architecture (PyOD time-series ``BaseDetector`` API).
 
@@ -24,18 +23,20 @@ the same for all of them.
 """
 # License: BSD 2 clause
 
-import math
+from __future__ import annotations
+
+from typing import Any, Self
 
 import numpy as np
 import torch
 import torch.nn.functional as F
+from numpy.typing import ArrayLike
+from pyod.models.base import BaseDetector
 from sklearn.utils.validation import check_is_fitted
 
-from pyod.models.base import BaseDetector
-
-from ._nets import JEPACore, sample_masks, eval_masks, _MASK_MODES
+from ._nets import _MASK_MODES, JEPACore, eval_masks, sample_masks
 from ._recipes import RECIPES, momentum_at
-from ._sigreg import sigreg_loss, ema_update
+from ._sigreg import ema_update, sigreg_loss
 from ._tjepa_nets import TJEPACore
 from ._tsjepa_nets import TSJEPACore
 
@@ -46,15 +47,40 @@ _MAX_CALIB_WINDOWS = 50000
 # the first four versions are implemented in this module, the others are
 # recipes (``_recipes.py``)
 _VARIANTS = ('lejepa', 'ijepa', 'tsjepa', 'tjepa') + tuple(RECIPES)
+
+#: Every name that ``TSJEPAOD(variant=...)`` accepts, in the order the versions were added.
+VARIANTS: tuple[str, ...] = _VARIANTS
+#: The versions that the stability policy covers (``docs/stability.md``): a name, the constants of its
+#: recipe and, for a fixed ``random_state``, its scores change only with a notice in the changelog. They
+#: are the sixteen versions that the PyOD port of the detector has as well, for which the two
+#: implementations return the same scores.
+STABLE_VARIANTS: tuple[str, ...] = (
+    'lejepa',
+    'ijepa',
+    'tsjepa',
+    'tjepa',
+    'vjepa',
+    'vjepa21',
+    'cjepa',
+    'sjepa',
+    'salt',
+    'vicreg',
+    'kerjepa',
+    'lpjepa',
+    'lambdajepa',
+    'lenepa',
+    'lewm',
+    'cfjepa',
+)
+#: The versions that only this package has. They may change or be removed in a minor release.
+EXPERIMENTAL_VARIANTS: tuple[str, ...] = tuple(v for v in _VARIANTS if v not in STABLE_VARIANTS)
 # what ``None`` means for the two parameters whose published value differs
 # between the versions: (encoder_norm, ema_momentum)
-_VARIANT_DEFAULTS = {'lejepa': (False, None), 'ijepa': (False, 0.996),
-                     'tsjepa': (True, 0.998), 'tjepa': (True, 0.996)}
-_VARIANT_DEFAULTS.update({name: (r.encoder_norm, r.ema_momentum)
-                          for name, r in RECIPES.items()})
+_VARIANT_DEFAULTS = {'lejepa': (False, None), 'ijepa': (False, 0.996), 'tsjepa': (True, 0.998), 'tjepa': (True, 0.996)}
+_VARIANT_DEFAULTS.update({name: (r.encoder_norm, r.ema_momentum) for name, r in RECIPES.items()})
 
 
-def validate_ts_input(X):
+def validate_ts_input(X: ArrayLike) -> np.ndarray:
     """Return a series as a float64 array of shape (n_timestamps, n_channels).
 
     The same check as ``pyod.models._ts_utils.validate_ts_input``; it is kept
@@ -64,7 +90,7 @@ def validate_ts_input(X):
     if X.ndim == 1:
         X = X.reshape(-1, 1)
     if X.ndim != 2:
-        raise ValueError("Expected 1D or 2D input, got %dD" % X.ndim)
+        raise ValueError('Expected 1D or 2D input, got %dD' % X.ndim)
     return X
 
 
@@ -349,19 +375,41 @@ class TSJEPAOD(BaseDetector):
         ``'multiscale'``.
     """
 
-    def __init__(self, window_size=100, patch_len=10, step=1,
-                 train_step=None, max_train_windows=5000,
-                 d_model=64, n_heads=4, n_layers=2, pred_layers=1,
-                 dropout=0.0,
-                 mask_mode='block', mask_ratio=0.3, n_mask_samples=None,
-                 variant='lejepa', sigreg_weight=0.05,
-                 sigreg_slices=128, ema_momentum=None, recon_weight=0.0,
-                 score='pred', score_aggregation='mean',
-                 epochs=10, lr=1e-3, weight_decay=1e-4, batch_size=64,
-                 grad_clip=1.0, encoder_norm=None, variant_params=None,
-                 device='auto', random_state=42, verbose=0,
-                 contamination=0.1):
-        super(TSJEPAOD, self).__init__(contamination=contamination)
+    def __init__(
+        self,
+        window_size: int = 100,
+        patch_len: int = 10,
+        step: int = 1,
+        train_step: int | None = None,
+        max_train_windows: int = 5000,
+        d_model: int = 64,
+        n_heads: int = 4,
+        n_layers: int = 2,
+        pred_layers: int = 1,
+        dropout: float = 0.0,
+        mask_mode: str = 'block',
+        mask_ratio: float = 0.3,
+        n_mask_samples: int | None = None,
+        variant: str = 'lejepa',
+        sigreg_weight: float = 0.05,
+        sigreg_slices: int = 128,
+        ema_momentum: float | None = None,
+        recon_weight: float = 0.0,
+        score: str = 'pred',
+        score_aggregation: str = 'mean',
+        epochs: int = 10,
+        lr: float = 1e-3,
+        weight_decay: float = 1e-4,
+        batch_size: int = 64,
+        grad_clip: float | None = 1.0,
+        encoder_norm: bool | None = None,
+        variant_params: dict[str, Any] | None = None,
+        device: str = 'auto',
+        random_state: int = 42,
+        verbose: int = 0,
+        contamination: float = 0.1,
+    ) -> None:
+        super().__init__(contamination=contamination)
         self.window_size = window_size
         self.patch_len = patch_len
         self.step = step
@@ -404,33 +452,31 @@ class TSJEPAOD(BaseDetector):
 
     def _validate_params(self):
         if self.window_size % self.patch_len != 0:
-            raise ValueError("window_size (%d) must be a multiple of "
-                             "patch_len (%d)" % (self.window_size,
-                                                  self.patch_len))
+            raise ValueError(
+                'window_size (%d) must be a multiple of patch_len (%d)' % (self.window_size, self.patch_len)
+            )
         if self.window_size // self.patch_len < 2:
-            raise ValueError("window_size must hold at least 2 patches")
+            raise ValueError('window_size must hold at least 2 patches')
         if self.variant not in _VARIANTS:
-            raise ValueError("variant must be one of %s" % (_VARIANTS,))
+            raise ValueError('variant must be one of %s' % (_VARIANTS,))
         if self.recon_weight > 0 and self.variant not in ('lejepa', 'ijepa'):
-            raise ValueError("recon_weight is only available for the "
-                             "'lejepa' and 'ijepa' variants")
+            raise ValueError("recon_weight is only available for the 'lejepa' and 'ijepa' variants")
         if self.variant_params:
-            known = RECIPES[self.variant].params \
-                if self.variant in RECIPES else {}
+            known = RECIPES[self.variant].params if self.variant in RECIPES else {}
             unknown = sorted(set(self.variant_params) - set(known))
             if not isinstance(self.variant_params, dict) or unknown:
                 raise ValueError(
-                    "variant_params of %r must be a dict with keys from %s; "
-                    "got %r" % (self.variant, sorted(known),
-                                self.variant_params))
+                    'variant_params of %r must be a dict with keys from %s; '
+                    'got %r' % (self.variant, sorted(known), self.variant_params)
+                )
         if self.mask_mode not in _MASK_MODES:
-            raise ValueError("mask_mode must be one of %s" % (_MASK_MODES,))
+            raise ValueError('mask_mode must be one of %s' % (_MASK_MODES,))
         if self.score not in _SCORES:
-            raise ValueError("score must be one of %s" % (_SCORES,))
+            raise ValueError('score must be one of %s' % (_SCORES,))
         if self.score_aggregation not in ('mean', 'max'):
             raise ValueError("score_aggregation must be 'mean' or 'max'")
         if not 0.0 < self.mask_ratio < 1.0:
-            raise ValueError("mask_ratio must be in (0, 1)")
+            raise ValueError('mask_ratio must be in (0, 1)')
 
     @staticmethod
     def _windows(X, window_size, step):
@@ -449,28 +495,39 @@ class TSJEPAOD(BaseDetector):
     def _build_model(self, n_tokens, n_channels):
         """The network of ``variant`` (all share one scoring interface)."""
         token_dim = self.patch_len * n_channels
-        size = dict(d_model=self.d_model, n_heads=self.n_heads,
-                    n_layers=self.n_layers, pred_layers=self.pred_layers,
-                    dropout=self.dropout, encoder_norm=self.encoder_norm_)
+        size = dict(
+            d_model=self.d_model,
+            n_heads=self.n_heads,
+            n_layers=self.n_layers,
+            pred_layers=self.pred_layers,
+            dropout=self.dropout,
+            encoder_norm=self.encoder_norm_,
+        )
         if self.variant in RECIPES:
-            return RECIPES[self.variant].build(self, n_tokens, n_channels,
-                                               size, self.variant_params_)
+            return RECIPES[self.variant].build(self, n_tokens, n_channels, size, self.variant_params_)
         if self.variant == 'tsjepa':
-            return TSJEPACore(n_tokens=n_tokens, patch_len=self.patch_len,
-                              n_channels=n_channels, **size)
+            return TSJEPACore(n_tokens=n_tokens, patch_len=self.patch_len, n_channels=n_channels, **size)
         if self.variant == 'tjepa':
-            return TJEPACore(n_tokens=n_tokens, in_dim=token_dim,
-                             dim_feedforward=4 * self.d_model,
-                             pred_dim=self.d_model, pred_heads=self.n_heads,
-                             pred_feedforward=4 * self.d_model,
-                             n_reg_tokens=1, **size)
+            return TJEPACore(
+                n_tokens=n_tokens,
+                in_dim=token_dim,
+                dim_feedforward=4 * self.d_model,
+                pred_dim=self.d_model,
+                pred_heads=self.n_heads,
+                pred_feedforward=4 * self.d_model,
+                n_reg_tokens=1,
+                **size,
+            )
         return JEPACore(
-            n_tokens=n_tokens, in_dim=token_dim,
+            n_tokens=n_tokens,
+            in_dim=token_dim,
             target_mode='sigreg' if self.variant == 'lejepa' else 'ema',
-            recon_dim=token_dim if self.recon_weight > 0 else None, **size)
+            recon_dim=token_dim if self.recon_weight > 0 else None,
+            **size,
+        )
 
     # ------------------------------------------------------------------
-    def fit(self, X, y=None):
+    def fit(self, X: ArrayLike, y: object = None) -> Self:
         """Fit detector on a (mostly normal) time series.
 
         Parameters
@@ -487,9 +544,10 @@ class TSJEPAOD(BaseDetector):
         X = validate_ts_input(X)
         n, C = X.shape
         if n < self._get_min_length():
-            raise ValueError("Time series length %d is shorter than minimum "
-                             "required length %d (window_size=%d)"
-                             % (n, self._get_min_length(), self.window_size))
+            raise ValueError(
+                'Time series length %d is shorter than minimum '
+                'required length %d (window_size=%d)' % (n, self._get_min_length(), self.window_size)
+            )
         self._set_n_classes(y)
 
         torch.manual_seed(self.random_state)
@@ -505,13 +563,11 @@ class TSJEPAOD(BaseDetector):
         self.n_tokens_ = P
         self.n_mask_ = int(np.clip(round(self.mask_ratio * P), 1, P - 1))
         norm, momentum = _VARIANT_DEFAULTS[self.variant]
-        self.encoder_norm_ = (norm if self.encoder_norm is None
-                              else bool(self.encoder_norm))
-        self.ema_momentum_ = (momentum if self.ema_momentum is None
-                              else self.ema_momentum)
+        self.encoder_norm_ = norm if self.encoder_norm is None else bool(self.encoder_norm)
+        self.ema_momentum_ = momentum if self.ema_momentum is None else self.ema_momentum
         self.variant_params_ = dict(
-            RECIPES[self.variant].params if self.variant in RECIPES else {},
-            **(self.variant_params or {}))
+            RECIPES[self.variant].params if self.variant in RECIPES else {}, **(self.variant_params or {})
+        )
 
         tstep = self.train_step or max(1, self.patch_len // 2)
         W = self._windows(Xs, self.window_size, tstep)
@@ -535,15 +591,14 @@ class TSJEPAOD(BaseDetector):
         self.labels_ = (full > self.threshold_).astype(int)
         return self
 
-    def decision_function(self, X):
+    def decision_function(self, X: ArrayLike) -> np.ndarray:
         """Raw anomaly scores per timestamp (higher = more abnormal)."""
         check_is_fitted(self, ['decision_scores_', 'threshold_', 'labels_'])
         X = validate_ts_input(X)
         if X.shape[1] != self.n_channels_:
-            raise ValueError("Expected %d channels, got %d"
-                             % (self.n_channels_, X.shape[1]))
+            raise ValueError('Expected %d channels, got %d' % (self.n_channels_, X.shape[1]))
         if X.shape[0] < self.window_size:
-            raise ValueError("Time series shorter than window_size")
+            raise ValueError('Time series shorter than window_size')
         Xs = (X - self.X_mean_) / self.X_std_
         scores, valid = self._score_series(Xs, self._resolve_device())
         scores[~valid] = self.threshold_
@@ -552,7 +607,7 @@ class TSJEPAOD(BaseDetector):
     # ------------------------------------------------------------------
     def _loss(self, model, xb, ctx, tgt, gen):
         """Loss of one batch for the four versions implemented here."""
-        if self.variant == 'tjepa':   # one target set per window
+        if self.variant == 'tjepa':  # one target set per window
             pred, h_tgt, h_all = model(xb, ctx, tgt.unsqueeze(1))
         else:
             pred, h_tgt, h_all = model(xb, ctx, tgt)
@@ -562,14 +617,10 @@ class TSJEPAOD(BaseDetector):
             loss_pred = F.mse_loss(pred, h_tgt.detach())
         loss = loss_pred
         if self.variant == 'lejepa':
-            reg = sigreg_loss(h_all.transpose(0, 1),
-                              num_slices=self.sigreg_slices,
-                              generator=gen)
-            loss = (1 - self.sigreg_weight) * loss_pred \
-                + self.sigreg_weight * reg
+            reg = sigreg_loss(h_all.transpose(0, 1), num_slices=self.sigreg_slices, generator=gen)
+            loss = (1 - self.sigreg_weight) * loss_pred + self.sigreg_weight * reg
         if self.recon_weight > 0:
-            loss = loss + self.recon_weight * F.mse_loss(
-                model.recon_head(h_all), xb)
+            loss = loss + self.recon_weight * F.mse_loss(model.recon_head(h_all), xb)
         return loss, loss_pred
 
     def _train(self, patches, device):
@@ -581,8 +632,11 @@ class TSJEPAOD(BaseDetector):
         def make_loader():
             return torch.utils.data.DataLoader(
                 torch.utils.data.TensorDataset(patches),
-                batch_size=self.batch_size, shuffle=True,
-                drop_last=len(patches) >= self.batch_size, generator=gen)
+                batch_size=self.batch_size,
+                shuffle=True,
+                drop_last=len(patches) >= self.batch_size,
+                generator=gen,
+            )
 
         if recipe is None:
             n_epochs = self.epochs
@@ -592,15 +646,15 @@ class TSJEPAOD(BaseDetector):
             n_epochs = recipe.train_epochs(self, hp)
             schedule, masked = recipe.ema_schedule, recipe.masked
             recipe.pretrain(self, model, make_loader, device, gen, hp)
-        ema_pairs = [] if schedule is None else (
-            [(model.target_encoder, model.encoder)] if recipe is None
-            else recipe.ema_pairs(model))
+        ema_pairs = (
+            []
+            if schedule is None
+            else ([(model.target_encoder, model.encoder)] if recipe is None else recipe.ema_pairs(model))
+        )
 
         loader = make_loader()
-        opt = torch.optim.AdamW(model.parameters(), lr=self.lr,
-                                weight_decay=self.weight_decay)
-        sched = torch.optim.lr_scheduler.CosineAnnealingLR(
-            opt, T_max=max(1, n_epochs), eta_min=self.lr * 0.05)
+        opt = torch.optim.AdamW(model.parameters(), lr=self.lr, weight_decay=self.weight_decay)
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, n_epochs), eta_min=self.lr * 0.05)
         total_steps = max(1, n_epochs * len(loader))
         step = 0
         model.train()
@@ -610,44 +664,41 @@ class TSJEPAOD(BaseDetector):
                 xb = xb.to(device)
                 ctx = tgt = None
                 if masked:
-                    ctx, tgt = sample_masks(xb.size(0), self.n_tokens_,
-                                            self.n_mask_, self.mask_mode, gen)
+                    ctx, tgt = sample_masks(xb.size(0), self.n_tokens_, self.n_mask_, self.mask_mode, gen)
                     ctx, tgt = ctx.to(device), tgt.to(device)
                 opt.zero_grad()
                 if recipe is None:
                     loss, loss_pred = self._loss(model, xb, ctx, tgt, gen)
                 else:
-                    state = dict(frac=min(1.0, step / total_steps),
-                                 epoch=epoch, n_epochs=n_epochs)
-                    loss, loss_pred = recipe.loss(self, model, xb, ctx, tgt,
-                                                  gen, state, hp)
+                    state = dict(frac=min(1.0, step / total_steps), epoch=epoch, n_epochs=n_epochs)
+                    loss, loss_pred = recipe.loss(self, model, xb, ctx, tgt, gen, state, hp)
                 loss.backward()
                 if self.grad_clip:
-                    torch.nn.utils.clip_grad_norm_(model.parameters(),
-                                                   self.grad_clip)
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), self.grad_clip)
                 opt.step()
                 if ema_pairs:
-                    m = momentum_at(self.ema_momentum_,
-                                    min(1.0, step / total_steps), schedule,
-                                    1.0 if recipe is None else recipe.ema_end)
+                    m = momentum_at(
+                        self.ema_momentum_,
+                        min(1.0, step / total_steps),
+                        schedule,
+                        1.0 if recipe is None else recipe.ema_end,
+                    )
                     for target, online in ema_pairs:
                         ema_update(target, online, m)
                 step += 1
                 run.append(loss_pred.item())
             sched.step()
             if self.verbose:
-                print('Epoch %d/%d, latent pred loss=%.4f'
-                      % (epoch + 1, n_epochs, float(np.mean(run))))
+                print('Epoch %d/%d, latent pred loss=%.4f' % (epoch + 1, n_epochs, float(np.mean(run))))
         if recipe is not None:
             recipe.finish(self, model, make_loader, device, gen, hp)
         model.eval()
 
     def _eval_mask_set(self):
-        if hasattr(self.model_, 'eval_mask_set'):   # versions without masks
+        if hasattr(self.model_, 'eval_mask_set'):  # versions without masks
             return self.model_.eval_mask_set()
         gen = torch.Generator().manual_seed(self.random_state + 1)
-        return eval_masks(self.n_tokens_, self.n_mask_, self.mask_mode,
-                          self.n_mask_samples, gen)
+        return eval_masks(self.n_tokens_, self.n_mask_, self.mask_mode, self.n_mask_samples, gen)
 
     @torch.no_grad()
     def _raw(self, patches, device, ctx, tgt):
@@ -655,7 +706,7 @@ class TSJEPAOD(BaseDetector):
         self.model_.eval()
         bs = max(8, self.batch_size)
         for s in range(0, len(patches), bs):
-            xb = patches[s:s + bs].to(device)
+            xb = patches[s : s + bs].to(device)
             err, h_all = self.model_.multi_mask_errors(xb, ctx, tgt)
             yield err.cpu().numpy(), h_all.cpu().numpy()
 
@@ -699,20 +750,18 @@ class TSJEPAOD(BaseDetector):
             W = W[keep.astype(int)]
         patches = torch.from_numpy(self._to_patches(W))
         ctx, tgt = self._eval_mask_set()
-        H = np.concatenate([h_all.reshape(len(h_all), -1) for _, h_all
-                            in self._raw(patches, device, ctx, tgt)])
+        H = np.concatenate([h_all.reshape(len(h_all), -1) for _, h_all in self._raw(patches, device, ctx, tgt)])
         D = H.shape[1]
         self.win_mean_ = H.mean(0, dtype=np.float64)
         cov = np.zeros((D, D))
         for s in range(0, len(H), 4096):
-            Z = H[s:s + 4096] - self.win_mean_
+            Z = H[s : s + 4096] - self.win_mean_
             cov += Z.T @ Z
         cov /= max(len(H) - 1, 1)
         ridge = 1e-3 * max(np.trace(cov) / D, 1e-6)
         self.win_prec_ = np.linalg.inv(cov + ridge * np.eye(D))
         # component statistics for 'multiscale' (window-level, on training)
-        sw = np.concatenate([self._mahal_windows(H[s:s + 4096])
-                             for s in range(0, len(H), 4096)])
+        sw = np.concatenate([self._mahal_windows(H[s : s + 4096]) for s in range(0, len(H), 4096)])
         self.win_comp_mean_ = float(sw.mean())
         self.win_comp_std_ = float(max(sw.std(), 1e-8))
 
@@ -726,7 +775,7 @@ class TSJEPAOD(BaseDetector):
         n = Xs.shape[0]
         W = self._windows(Xs, self.window_size, self.step)
         patches = torch.from_numpy(self._to_patches(W))
-        n_w, L = len(W), self.patch_len
+        L = self.patch_len
         ctx, tgt = self._eval_mask_set()
         tgt_np = tgt.numpy()  # (K, m)
         use_max = self.score_aggregation == 'max'
@@ -737,37 +786,32 @@ class TSJEPAOD(BaseDetector):
         cnt_e = np.zeros(n)
         acc_w = np.full(n, init)
         cnt_w = np.zeros(n)
-        if self.score in ('window', 'multiscale') and not hasattr(
-                self, 'win_prec_'):
-            raise ValueError("score=%r needs a fit with score='window' or "
-                             "'multiscale'" % self.score)
+        if self.score in ('window', 'multiscale') and not hasattr(self, 'win_prec_'):
+            raise ValueError("score=%r needs a fit with score='window' or 'multiscale'" % self.score)
         pos_in_window = np.arange(self.window_size)
         pos_in_patch = np.arange(L)
-        offs_p = np.arange(self.n_tokens_) * L   # (P,)
+        offs_p = np.arange(self.n_tokens_) * L  # (P,)
         start = 0
         for err, h_all in self._raw(patches, device, ctx, tgt):
             B = err.shape[0]
-            w0 = (np.arange(start, start + B) * self.step)  # (B,)
+            w0 = np.arange(start, start + B) * self.step  # (B,)
             start += B
             if self.score in ('pred', 'combined'):
-                e = (err - self.err_mean_) / self.err_std_        # (B,K,m)
-                base = w0[:, None, None] + tgt_np[None] * L        # (B,K,m)
+                e = (err - self.err_mean_) / self.err_std_  # (B,K,m)
+                base = w0[:, None, None] + tgt_np[None] * L  # (B,K,m)
                 idx = (base[..., None] + pos_in_patch).reshape(-1)
-                val = np.broadcast_to(e[..., None],
-                                      e.shape + (L,)).reshape(-1)
+                val = np.broadcast_to(e[..., None], e.shape + (L,)).reshape(-1)
                 self._accumulate(acc_p, cnt_p, idx, val, use_max)
             if self.score in ('window', 'multiscale'):
-                mw = self._mahal_windows(h_all)                   # (B,)
+                mw = self._mahal_windows(h_all)  # (B,)
                 idx = (w0[:, None] + pos_in_window).reshape(-1)
-                val = np.broadcast_to(
-                    mw[:, None], (B, self.window_size)).reshape(-1)
+                val = np.broadcast_to(mw[:, None], (B, self.window_size)).reshape(-1)
                 self._accumulate(acc_w, cnt_w, idx, val, use_max)
             if self.score in ('embed', 'combined', 'multiscale'):
-                me = self._mahal(h_all)                           # (B,P)
-                base = w0[:, None] + offs_p[None]                  # (B,P)
+                me = self._mahal(h_all)  # (B,P)
+                base = w0[:, None] + offs_p[None]  # (B,P)
                 idx = (base[..., None] + pos_in_patch).reshape(-1)
-                val = np.broadcast_to(me[..., None],
-                                      me.shape + (L,)).reshape(-1)
+                val = np.broadcast_to(me[..., None], me.shape + (L,)).reshape(-1)
                 self._accumulate(acc_e, cnt_e, idx, val, use_max)
 
         def _finish(acc, cnt):
@@ -787,15 +831,13 @@ class TSJEPAOD(BaseDetector):
             sw, okw = _finish(acc_w, cnt_w)
             ze = (se - self.comp_mean_[1]) / self.comp_std_[1]
             zw = (sw - self.win_comp_mean_) / self.win_comp_std_
-            out = np.where(oke & okw, 0.5 * (ze + zw),
-                           np.where(oke, ze, zw))
+            out = np.where(oke & okw, 0.5 * (ze + zw), np.where(oke, ze, zw))
             return out, oke | okw
         sp, okp = _finish(acc_p, cnt_p)
         se, oke = _finish(acc_e, cnt_e)
         zp = (sp - self.comp_mean_[0]) / self.comp_std_[0]
         ze = (se - self.comp_mean_[1]) / self.comp_std_[1]
-        out = np.where(okp & oke, 0.5 * (zp + ze),
-                       np.where(okp, zp, ze))
+        out = np.where(okp & oke, 0.5 * (zp + ze), np.where(okp, zp, ze))
         return out, okp | oke
 
     @staticmethod

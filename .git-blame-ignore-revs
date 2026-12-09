@@ -1,0 +1,6 @@
+# Commits that only change the layout of the code. git blame skips them with
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# and GitHub reads this file on its own.
+
+# Format jepa_od/, tests/ and examples/ with ruff format
+eec5cf5727fb2f54c656ac846fff8917a85aab4c

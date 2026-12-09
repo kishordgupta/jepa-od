@@ -96,6 +96,8 @@ known-first-party = ["jepa_od"]
 
 [tool.ruff.format]
 quote-style = "single"
+# the code blocks of the Markdown pages keep their aligned comments
+exclude = ["*.md"]
 
 [tool.mypy]
 files = ["jepa_od"]

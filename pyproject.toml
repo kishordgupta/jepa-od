@@ -44,7 +44,9 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=8", "pytest-cov>=5"]
-lint = ["ruff>=0.9", "mypy>=1.14"]
+# exact versions, so that a new release of a tool cannot fail a change that did not touch the code;
+# ruff is the version of .pre-commit-config.yaml: update the two together
+lint = ["ruff==0.17.6", "mypy==2.4.1"]
 docs = ["sphinx>=8", "furo", "myst-parser>=4"]
 benchmarks = ["pandas", "scipy"]
 dev = ["jepa-od[test,lint,docs]", "pre-commit", "build", "twine"]
@@ -74,6 +76,8 @@ source = ["jepa_od"]
 
 [tool.coverage.report]
 show_missing = true
+# the suite covers 98 % of the statements of the package
+fail_under = 95
 
 [tool.ruff]
 line-length = 120

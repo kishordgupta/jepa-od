@@ -16,4 +16,4 @@ from .tjepa import TJEPAOD
 from .ts_jepa import EXPERIMENTAL_VARIANTS, STABLE_VARIANTS, TSJEPAOD, VARIANTS
 
 __all__ = ['EXPERIMENTAL_VARIANTS', 'JEPAOD', 'STABLE_VARIANTS', 'TJEPAOD', 'TSJEPAOD', 'VARIANTS']
-__version__ = '0.7.0'
+__version__ = '0.8.0'

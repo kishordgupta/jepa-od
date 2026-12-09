@@ -11,13 +11,15 @@ repository, not here.
 
 ## [Unreleased]
 
+## [0.8.0](https://pypi.org/project/jepa-od/0.8.0/) - 2026-12-09
+
 ### Added
 
 - Type hints on the public API (the three detector classes and `jepa_od.metrics`) and a `py.typed`
   marker, so that type checkers read them.
 - `jepa_od.VARIANTS`, `jepa_od.STABLE_VARIANTS` and `jepa_od.EXPERIMENTAL_VARIANTS`: the names that
   `TSJEPAOD(variant=...)` accepts, and which of them the stability policy covers.
-- A documentation site built from `docs/` and the docstrings.
+- A documentation site built from `docs/` and the docstrings: <https://kishordgupta.github.io/jepa-od/>.
 
 ### Changed
 

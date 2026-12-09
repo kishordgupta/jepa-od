@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """JEPA-OD: outlier detection with a Joint-Embedding Predictive
 Architecture (tabular data, PyOD ``BaseDeepLearningDetector`` API).
 
@@ -30,14 +29,12 @@ import math
 import numpy as np
 import torch
 import torch.nn.functional as F
-
-from sklearn.utils import check_array
-
 from pyod.models.base_dl import BaseDeepLearningDetector
 from pyod.utils.torch_utility import TorchDataset
+from sklearn.utils import check_array
 
-from ._nets import JEPACore, sample_masks, eval_masks, _MASK_MODES
-from ._sigreg import sigreg_loss, ema_update
+from ._nets import _MASK_MODES, JEPACore, eval_masks, sample_masks
+from ._sigreg import ema_update, sigreg_loss
 
 _SCORES = ('pred', 'embed', 'combined')
 
@@ -179,7 +176,7 @@ class JEPAOD(BaseDeepLearningDetector):
                  recon_weight=0.0,
                  score='combined', error_norm=True,
                  lr_schedule=True, grad_clip=1.0, encoder_norm=False):
-        super(JEPAOD, self).__init__(contamination=contamination,
+        super().__init__(contamination=contamination,
                                      preprocessing=preprocessing,
                                      lr=lr, epoch_num=epoch_num,
                                      batch_size=batch_size,
@@ -244,7 +241,7 @@ class JEPAOD(BaseDeepLearningDetector):
             encoder_norm=self.encoder_norm)
 
     def training_prepare(self):
-        super(JEPAOD, self).training_prepare()
+        super().training_prepare()
         self._train_gen = torch.Generator().manual_seed(self.random_state)
         self.scheduler = None
         if self.lr_schedule and self.epoch_num > 1:
@@ -304,7 +301,7 @@ class JEPAOD(BaseDeepLearningDetector):
             self.scheduler.step()
 
     def train(self, train_loader):
-        super(JEPAOD, self).train(train_loader)
+        super().train(train_loader)
         self._calibrate(train_loader)
 
     def evaluating_prepare(self):

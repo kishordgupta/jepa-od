@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Networks of the ten JEPA versions added to :class:`jepa_od.TSJEPAOD`
 in version 0.5.0.
 

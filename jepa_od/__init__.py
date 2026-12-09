@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """JEPA-OD: Joint-Embedding Predictive Architectures for outlier detection.
 
 * :class:`jepa_od.JEPAOD`   -- tabular detector (PyOD BaseDeepLearningDetector)

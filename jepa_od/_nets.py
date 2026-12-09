@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Neural building blocks shared by the tabular and time-series JEPA-OD
 detectors.
 
@@ -291,7 +290,7 @@ class JEPACore(nn.Module):
         err : (B, K, m) per-target-token squared error (mean over dims)
         h_all : (B, T, D) target embeddings (mask independent)
         """
-        B, T = x.shape[0], x.shape[1]
+        B = x.shape[0]
         K, m = tgt_idx.shape
         tokens = self.embed(x)
         h_all = self.encode_target(tokens)

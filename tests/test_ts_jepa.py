@@ -1,18 +1,13 @@
-# -*- coding: utf-8 -*-
 """PyOD-style unit tests for TSJEPAOD (mirrors pyod/test/test_ts_lstm.py)."""
-import os
 import pickle
-import sys
 import unittest
 
 import numpy as np
 import torch
+from pyod.utils.data import generate_ts_data
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from pyod.utils.data import generate_ts_data
 from jepa_od import TSJEPAOD
 from jepa_od._tsjepa_nets import ConvPatchTokenizer
 

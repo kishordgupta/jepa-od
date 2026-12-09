@@ -1,19 +1,14 @@
-# -*- coding: utf-8 -*-
 """Unit tests for the 'scjepa' version of TSJEPAOD (0.5.1)."""
 import math
-import os
 import pickle
-import sys
 import unittest
 
 import numpy as np
 import torch
+from pyod.utils.data import generate_ts_data
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from pyod.utils.data import generate_ts_data
 from jepa_od import TSJEPAOD
 from jepa_od._recipes import RECIPES
 from jepa_od._variant_nets2 import SCJEPACore, _Codebook, _kl

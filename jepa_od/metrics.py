@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Evaluation measures for time-series anomaly scores.
 
 The nine measures that the TSB-AD benchmark (Liu and Paparrizos, NeurIPS
@@ -39,8 +38,7 @@ definition.
 # License: BSD 2 clause
 
 import numpy as np
-from sklearn.metrics import (average_precision_score, precision_recall_curve,
-                             roc_auc_score)
+from sklearn.metrics import average_precision_score, precision_recall_curve, roc_auc_score
 
 __all__ = ['METRICS', 'ts_metrics', 'auc_roc', 'auc_pr', 'vus',
            'standard_f1', 'pa_f1', 'event_f1', 'range_f1', 'affiliation_f1',

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Networks of the seven JEPA versions added to
 :class:`jepa_od.TSJEPAOD` in version 0.7.0.
 
@@ -16,7 +15,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from ._nets import JEPACore, TransformerStack, _gather_tokens
-from ._variant_nets import NextLatentCore, DenseJEPACore, _TokenEncoder
+from ._variant_nets import DenseJEPACore, NextLatentCore, _TokenEncoder
 
 
 # ----------------------------------------------------------------------

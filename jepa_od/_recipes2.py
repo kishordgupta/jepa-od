@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Training recipes of the ten JEPA versions added to
 :class:`jepa_od.TSJEPAOD` in version 0.5.0.
 
@@ -18,10 +17,19 @@ import torch.nn.functional as F
 from ._nets import _gather_tokens
 from ._recipes import Recipe, _NextLatent, _token_dim
 from ._sigreg import sigreg_loss
-from ._variant_nets2 import (ShallowTargetCore, HEPACore, SubspaceLatentCore,
-                             MotionCore, NoiseJEPACore, GMMJEPACore,
-                             VariationalJEPACore, PhiJEPACore,
-                             PlainTargetCore, SCJEPACore, cosine_distance)
+from ._variant_nets2 import (
+    GMMJEPACore,
+    HEPACore,
+    MotionCore,
+    NoiseJEPACore,
+    PhiJEPACore,
+    PlainTargetCore,
+    SCJEPACore,
+    ShallowTargetCore,
+    SubspaceLatentCore,
+    VariationalJEPACore,
+    cosine_distance,
+)
 
 
 def _sizes(size, *names):

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Training recipes of the seven JEPA versions added to
 :class:`jepa_od.TSJEPAOD` in version 0.7.0, all from papers of November
 2026.
@@ -15,13 +14,19 @@ import torch.nn.functional as F
 
 from ._nets import _gather_tokens
 from ._recipes import Recipe, _NextLatent, _token_dim
-from ._recipes2 import _sizes, _CAUSAL
-from ._regs import (variance_loss, covariance_loss, log_cosh,
-                    sliced_variance_floor, slowness, squared_variance_hinge,
-                    correlation_loss, sadl_supply)
+from ._recipes2 import _CAUSAL, _sizes
+from ._regs import (
+    correlation_loss,
+    covariance_loss,
+    log_cosh,
+    sadl_supply,
+    sliced_variance_floor,
+    slowness,
+    squared_variance_hinge,
+    variance_loss,
+)
 from ._sigreg import sigreg_loss
-from ._variant_nets3 import (LiNDCore, GatedResidualCore, SADLCore, HITSCore,
-                             ReJEPACore, MADJEPACore, pseudo_anomalies)
+from ._variant_nets3 import GatedResidualCore, HITSCore, LiNDCore, MADJEPACore, ReJEPACore, SADLCore, pseudo_anomalies
 
 
 def _sigreg_per_position(det, z, gen):

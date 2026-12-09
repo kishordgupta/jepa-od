@@ -1,17 +1,23 @@
-# -*- coding: utf-8 -*-
 """Unit tests for jepa_od.metrics."""
 import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 from jepa_od import metrics
-from jepa_od.metrics import (METRICS, ts_metrics, vus, standard_f1, pa_f1,
-                             event_f1, range_f1, affiliation_f1, acf_window,
-                             _affiliation, _runs)
+from jepa_od.metrics import (
+    METRICS,
+    _affiliation,
+    _runs,
+    acf_window,
+    affiliation_f1,
+    event_f1,
+    pa_f1,
+    range_f1,
+    standard_f1,
+    ts_metrics,
+    vus,
+)
 
 FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures',
                        'tsb_metrics.npz')

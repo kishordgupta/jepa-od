@@ -1,21 +1,14 @@
-# -*- coding: utf-8 -*-
 """PyOD-style unit tests for TJEPAOD (mirrors tests/test_jepa.py)."""
-import os
-import sys
 import unittest
 
 import numpy as np
 import torch
+from pyod.utils.data import generate_data
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from pyod.utils.data import generate_data
 from jepa_od import JEPAOD, TJEPAOD
-from jepa_od._tjepa_nets import (TJEPACore, tjepa_size_ranges,
-                                 sample_tjepa_sizes, sample_tjepa_masks,
-                                 eval_tjepa_masks)
+from jepa_od._tjepa_nets import TJEPACore, eval_tjepa_masks, sample_tjepa_masks, sample_tjepa_sizes, tjepa_size_ranges
 
 
 class TestTJEPAMasks(unittest.TestCase):

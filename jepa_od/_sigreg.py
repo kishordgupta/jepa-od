@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Collapse-prevention utilities for JEPA-OD.
 
 Two mechanisms are provided:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """TS-JEPA-OD: time-series anomaly detection with a Joint-Embedding
 Predictive Architecture (PyOD time-series ``BaseDetector`` API).
 
@@ -24,18 +23,16 @@ the same for all of them.
 """
 # License: BSD 2 clause
 
-import math
 
 import numpy as np
 import torch
 import torch.nn.functional as F
+from pyod.models.base import BaseDetector
 from sklearn.utils.validation import check_is_fitted
 
-from pyod.models.base import BaseDetector
-
-from ._nets import JEPACore, sample_masks, eval_masks, _MASK_MODES
+from ._nets import _MASK_MODES, JEPACore, eval_masks, sample_masks
 from ._recipes import RECIPES, momentum_at
-from ._sigreg import sigreg_loss, ema_update
+from ._sigreg import ema_update, sigreg_loss
 from ._tjepa_nets import TJEPACore
 from ._tsjepa_nets import TSJEPACore
 
@@ -361,7 +358,7 @@ class TSJEPAOD(BaseDetector):
                  grad_clip=1.0, encoder_norm=None, variant_params=None,
                  device='auto', random_state=42, verbose=0,
                  contamination=0.1):
-        super(TSJEPAOD, self).__init__(contamination=contamination)
+        super().__init__(contamination=contamination)
         self.window_size = window_size
         self.patch_len = patch_len
         self.step = step
@@ -726,7 +723,7 @@ class TSJEPAOD(BaseDetector):
         n = Xs.shape[0]
         W = self._windows(Xs, self.window_size, self.step)
         patches = torch.from_numpy(self._to_patches(W))
-        n_w, L = len(W), self.patch_len
+        L = self.patch_len
         ctx, tgt = self._eval_mask_set()
         tgt_np = tgt.numpy()  # (K, m)
         use_max = self.score_aggregation == 'max'

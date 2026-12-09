@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Networks and mask sampling for the T-JEPA member of the JEPA-OD family.
 
 T-JEPA (Thimonier et al., ICLR 2025, arXiv:2410.05016) is a JEPA for

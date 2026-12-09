@@ -1,27 +1,34 @@
-# -*- coding: utf-8 -*-
 """Unit tests for the seven versions of TSJEPAOD added in 0.7.0."""
 import math
-import os
 import pickle
-import sys
 import unittest
 
 import numpy as np
 import torch
+from pyod.utils.data import generate_ts_data
 from sklearn.base import clone
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from pyod.utils.data import generate_ts_data
 from jepa_od import TSJEPAOD
 from jepa_od._recipes import RECIPES
 from jepa_od._recipes3 import MADJEPA
-from jepa_od._regs import (log_cosh, sliced_variance_floor, slowness,
-                           squared_variance_hinge, correlation_loss,
-                           excitation, transmission, sadl_supply)
-from jepa_od._variant_nets3 import (LiNDCore, GatedResidualCore, SADLCore,
-                                    HITSCore, ReJEPACore, MADJEPACore,
-                                    pseudo_anomalies)
+from jepa_od._regs import (
+    correlation_loss,
+    excitation,
+    log_cosh,
+    sadl_supply,
+    sliced_variance_floor,
+    slowness,
+    squared_variance_hinge,
+    transmission,
+)
+from jepa_od._variant_nets3 import (
+    GatedResidualCore,
+    HITSCore,
+    LiNDCore,
+    ReJEPACore,
+    SADLCore,
+    pseudo_anomalies,
+)
 from jepa_od.ts_jepa import _VARIANTS
 
 SEVEN = ('logcosh', 'lindjepa', 'svreg', 'sadl', 'hitsjepa', 'rejepa',
@@ -316,7 +323,7 @@ class TestSevenVersions(unittest.TestCase):
             torch.randn(3, 4, 2), preds, tgt, 2)[0].item(), 0.0)
 
     def test_madjepa_stages(self):
-        class Det(object):
+        class Det:
             epochs = 10
         stages = MADJEPA.stage_epochs
         hp = RECIPES['madjepa'].params

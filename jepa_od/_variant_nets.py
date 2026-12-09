@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Networks of the further JEPA versions of :class:`jepa_od.TSJEPAOD`.
 
 Each class is the network of one or two versions and offers the scoring

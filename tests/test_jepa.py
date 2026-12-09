@@ -1,16 +1,11 @@
-# -*- coding: utf-8 -*-
 """PyOD-style unit tests for JEPAOD (mirrors pyod/test/test_auto_encoder.py)."""
-import os
-import sys
 import unittest
 
 import numpy as np
+from pyod.utils.data import generate_data
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from pyod.utils.data import generate_data
 from jepa_od import JEPAOD
 
 
@@ -94,8 +89,8 @@ class TestJEPAOD(unittest.TestCase):
     def test_predict_rank(self):
         pred_scores = self.clf.decision_function(self.X_test)
         pred_ranks = self.clf._predict_rank(self.X_test)
-        from scipy.stats import rankdata
         from pyod.utils.utility import check_parameter
+        from scipy.stats import rankdata
         np.testing.assert_allclose(rankdata(pred_ranks), rankdata(pred_scores),
                                    atol=3)
         check_parameter(pred_ranks.min(), -1, self.n_test)

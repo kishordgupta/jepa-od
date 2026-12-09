@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Training recipes of the further JEPA versions of
 :class:`jepa_od.TSJEPAOD`.
 
@@ -19,16 +18,22 @@ import math
 import torch
 import torch.nn.functional as F
 
-from ._nets import JEPACore, sample_masks, _gather_tokens
-from ._regs import (variance_loss, covariance_loss, cw_mmd, rdm_reg,
-                    sac_reg)
+from ._nets import JEPACore, _gather_tokens, sample_masks
+from ._regs import covariance_loss, cw_mmd, rdm_reg, sac_reg, variance_loss
 from ._sigreg import sigreg_loss
-from ._variant_nets import (CJEPACore, StochasticJEPACore, DenseJEPACore,
-                            SALTCore, KerJEPACore, RectifiedJEPACore,
-                            NextLatentCore, CFJEPACore)
+from ._variant_nets import (
+    CFJEPACore,
+    CJEPACore,
+    DenseJEPACore,
+    KerJEPACore,
+    NextLatentCore,
+    RectifiedJEPACore,
+    SALTCore,
+    StochasticJEPACore,
+)
 
 
-class Recipe(object):
+class Recipe:
     """Base class of a JEPA version.
 
     Attributes

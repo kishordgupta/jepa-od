@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Network of the ``'tsjepa'`` version of :class:`jepa_od.TSJEPAOD`.
 
 TS-JEPA ("Joint Embeddings Go Temporal", Ennadir, Golkar and Sarra,
@@ -35,7 +34,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from ._nets import TransformerStack, _gather_tokens
-from ._tjepa_nets import sincos_positions, _init_weights
+from ._tjepa_nets import _init_weights, sincos_positions
 
 
 class ConvPatchTokenizer(nn.Module):

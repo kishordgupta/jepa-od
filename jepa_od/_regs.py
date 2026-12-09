@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Anti-collapse regularisers of the JEPA versions that do not use SIGReg.
 
 All functions take embeddings ``z`` of shape ``(N, D)`` or ``(G, N, D)``;

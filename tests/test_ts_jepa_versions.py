@@ -1,23 +1,17 @@
-# -*- coding: utf-8 -*-
 """Unit tests for the twelve further JEPA versions of TSJEPAOD."""
-import os
 import pickle
-import sys
 import unittest
 
 import numpy as np
 import torch
 import torch.nn.functional as F
+from pyod.utils.data import generate_ts_data
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from pyod.utils.data import generate_ts_data
 from jepa_od import TSJEPAOD
 from jepa_od._recipes import RECIPES, momentum_at
-from jepa_od._variant_nets import (DenseJEPACore, NextLatentCore,
-                                   CFJEPACore, _DilatedBlock)
+from jepa_od._variant_nets import CFJEPACore, DenseJEPACore, NextLatentCore, _DilatedBlock
 from jepa_od.ts_jepa import _VARIANTS
 
 NEW = tuple(RECIPES)[:12]   # the versions of 0.4.0; later ones: test_ts_jepa_more.py

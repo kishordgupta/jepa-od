@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """T-JEPA as an outlier detector (tabular data, PyOD
 ``BaseDeepLearningDetector`` API).
 
@@ -32,9 +31,8 @@ import math
 import torch
 
 from ._sigreg import ema_update
-from ._tjepa_nets import (TJEPACore, tjepa_size_ranges, sample_tjepa_sizes,
-                          sample_tjepa_masks, eval_tjepa_masks)
-from .jepa import JEPAOD, _SCORES
+from ._tjepa_nets import TJEPACore, eval_tjepa_masks, sample_tjepa_masks, sample_tjepa_sizes, tjepa_size_ranges
+from .jepa import _SCORES, JEPAOD
 
 
 class TJEPAOD(JEPAOD):
@@ -185,7 +183,7 @@ class TJEPAOD(JEPAOD):
                  warmup_epochs=1, n_mask_samples=8,
                  score='combined', error_norm=True,
                  lr_schedule=True, grad_clip=1.0, encoder_norm=True):
-        super(TJEPAOD, self).__init__(
+        super().__init__(
             contamination=contamination, preprocessing=preprocessing,
             lr=lr, epoch_num=epoch_num, batch_size=batch_size,
             optimizer_name=optimizer_name, criterion_name=criterion_name,
@@ -252,7 +250,7 @@ class TJEPAOD(JEPAOD):
             n_reg_tokens=self.n_reg_tokens, encoder_norm=self.encoder_norm)
 
     def training_prepare(self):
-        super(TJEPAOD, self).training_prepare()
+        super().training_prepare()
         # per-step warm-up + cosine schedule replaces the per-epoch one
         self.scheduler = None
         self._steps_per_epoch = max(1, self.data_num // self.batch_size)

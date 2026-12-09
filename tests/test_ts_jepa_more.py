@@ -1,25 +1,25 @@
-# -*- coding: utf-8 -*-
 """Unit tests for the ten JEPA versions of TSJEPAOD added in 0.5.0."""
 import math
-import os
 import pickle
-import sys
 import unittest
 
 import numpy as np
 import torch
+from pyod.utils.data import generate_ts_data
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from pyod.utils.data import generate_ts_data
 from jepa_od import TSJEPAOD
 from jepa_od._recipes import RECIPES, momentum_at
 from jepa_od._recipes2 import MORE_RECIPES
-from jepa_od._variant_nets2 import (HEPACore, SubspaceLatentCore,
-                                    GMMJEPACore, PhiJEPACore,
-                                    VariationalJEPACore, cosine_distance)
+from jepa_od._variant_nets2 import (
+    GMMJEPACore,
+    HEPACore,
+    PhiJEPACore,
+    SubspaceLatentCore,
+    VariationalJEPACore,
+    cosine_distance,
+)
 from jepa_od.ts_jepa import _VARIANTS
 
 MORE = tuple(MORE_RECIPES)

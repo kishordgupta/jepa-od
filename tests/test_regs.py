@@ -1,16 +1,10 @@
-# -*- coding: utf-8 -*-
 """Unit tests for the regularisers of the further JEPA versions."""
 import math
-import os
-import sys
 import unittest
 
 import torch
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from jepa_od._regs import (variance_loss, covariance_loss, cw_mmd,
-                           rectified_gn_sample, rdm_reg, sac_reg)
+from jepa_od._regs import covariance_loss, cw_mmd, rdm_reg, rectified_gn_sample, sac_reg, variance_loss
 
 
 class TestRegularisers(unittest.TestCase):
@@ -79,7 +73,9 @@ class TestRegularisers(unittest.TestCase):
 
     def test_rdm_reg(self):
         match = rectified_gn_sample((3, 400, 16), 1.0, 0.0, self.gen)
-        g = lambda: torch.Generator().manual_seed(5)
+        def g():
+            return torch.Generator().manual_seed(5)
+
         a = rdm_reg(match, generator=g()).item()
         self.assertLess(a, rdm_reg(torch.zeros(3, 400, 16),
                                    generator=g()).item() / 5)

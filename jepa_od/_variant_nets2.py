@@ -42,10 +42,8 @@ class ShallowTargetCore(JEPACore):
         super().__init__(n_tokens, in_dim, target_mode='sigreg', **kwargs)
         d = self.d_model
         self.target_tokenizer = _frozen_copy(self.tokenizer)
-        self.proj = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, d),
-                                  nn.GELU(), nn.Linear(d, d))
-        self.rec_head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, 2 * d),
-                                      nn.GELU(), nn.Linear(2 * d, in_dim))
+        self.proj = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, d), nn.GELU(), nn.Linear(d, d))
+        self.rec_head = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, 2 * d), nn.GELU(), nn.Linear(2 * d, in_dim))
 
     def predict(self, h_ctx, ctx_idx, tgt_idx):
         return self.proj(super().predict(h_ctx, ctx_idx, tgt_idx))
@@ -65,12 +63,9 @@ class ShallowTargetCore(JEPACore):
         K, m = tgt_idx.shape
         tokens = self.embed(x)
         tokens_rep, ctx, tgt = _repeat_masks(tokens, ctx_idx, tgt_idx)
-        pred = self.predict(self.encoder(_gather_tokens(tokens_rep, ctx)),
-                            ctx, tgt)
-        target = _gather_tokens(
-            self.target_tokenizer(x).repeat_interleave(K, dim=0), tgt)
-        return (pred - target).pow(2).mean(-1).view(B, K, m), \
-            self.encoder(tokens)
+        pred = self.predict(self.encoder(_gather_tokens(tokens_rep, ctx)), ctx, tgt)
+        target = _gather_tokens(self.target_tokenizer(x).repeat_interleave(K, dim=0), tgt)
+        return (pred - target).pow(2).mean(-1).view(B, K, m), self.encoder(tokens)
 
 
 # ----------------------------------------------------------------------
@@ -78,11 +73,10 @@ class ShallowTargetCore(JEPACore):
 # ----------------------------------------------------------------------
 def _sinusoid(n, d):
     pos = torch.arange(n, dtype=torch.float32).unsqueeze(1)
-    div = torch.exp(torch.arange(0, d, 2, dtype=torch.float32)
-                    * (-math.log(10000.0) / d))
+    div = torch.exp(torch.arange(0, d, 2, dtype=torch.float32) * (-math.log(10000.0) / d))
     pe = torch.zeros(n, d)
     pe[:, 0::2] = torch.sin(pos * div)
-    pe[:, 1::2] = torch.cos(pos * div)[:, :d // 2]
+    pe[:, 1::2] = torch.cos(pos * div)[:, : d // 2]
     return pe
 
 
@@ -106,39 +100,31 @@ class HEPACore(nn.Module):
     causal summaries.
     """
 
-    def __init__(self, n_tokens, in_dim, d_model=64, n_heads=4, n_layers=2,
-                 dropout=0.0, encoder_norm=False):
+    def __init__(self, n_tokens, in_dim, d_model=64, n_heads=4, n_layers=2, dropout=0.0, encoder_norm=False):
         super().__init__()
         self.n_tokens = n_tokens
         self.d_model = d_model
         self.tokenizer = nn.Linear(in_dim, d_model)
         self.register_buffer('pos', _sinusoid(n_tokens, d_model))
-        self.encoder = TransformerStack(d_model, n_heads, n_layers, dropout,
-                                        final_norm=encoder_norm)
-        self.register_buffer('causal', torch.triu(
-            torch.full((n_tokens, n_tokens), float('-inf')), diagonal=1))
+        self.encoder = TransformerStack(d_model, n_heads, n_layers, dropout, final_norm=encoder_norm)
+        self.register_buffer('causal', torch.triu(torch.full((n_tokens, n_tokens), float('-inf')), diagonal=1))
         self.pool = nn.Linear(d_model, 1)
         self.horizon = nn.Embedding(n_tokens, d_model)
-        self.predictor = nn.Sequential(
-            nn.Linear(d_model, d_model), nn.GELU(),
-            nn.Linear(d_model, d_model))
-        self.score_horizons = tuple(
-            h for h in (1, 2, 4, 8, 16, 32) if h <= n_tokens - 1)
+        self.predictor = nn.Sequential(nn.Linear(d_model, d_model), nn.GELU(), nn.Linear(d_model, d_model))
+        self.score_horizons = tuple(h for h in (1, 2, 4, 8, 16, 32) if h <= n_tokens - 1)
 
     def eval_mask_set(self):
         """Every patch but the first lies in a predicted interval."""
-        return (torch.zeros(1, 1, dtype=torch.long),
-                torch.arange(1, self.n_tokens).unsqueeze(0))
+        return (torch.zeros(1, 1, dtype=torch.long), torch.arange(1, self.n_tokens).unsqueeze(0))
 
     def summaries(self, x):
         """(B, T, D): entry ``t`` summarises the patches ``0 .. t``."""
-        h = self.encoder.layers(self.tokenizer(x) + self.pos,
-                                mask=self.causal)
+        h = self.encoder.layers(self.tokenizer(x) + self.pos, mask=self.causal)
         return self.encoder.norm(h)
 
     def interval(self, x):
         """Embedding (N, D) of intervals given as (N, dt, in_dim)."""
-        h = self.encoder(self.tokenizer(x) + self.pos[:x.size(1)])
+        h = self.encoder(self.tokenizer(x) + self.pos[: x.size(1)])
         w = torch.softmax(self.pool(h), dim=1)
         return (w * h).sum(1)
 
@@ -164,8 +150,8 @@ class HEPACore(nn.Module):
             target = self.interval(spans.reshape(B * n, dt, -1)).view(B, n, -1)
             err = (self.predict(h[:, :n], dt) - target).abs().mean(-1)
             for s in range(n):
-                acc[:, s + 1:s + 1 + dt] += err[:, s:s + 1]
-                cnt[s + 1:s + 1 + dt] += 1
+                acc[:, s + 1 : s + 1 + dt] += err[:, s : s + 1]
+                cnt[s + 1 : s + 1 + dt] += 1
         err = acc[:, 1:] / cnt[1:]
         return err[:, tgt_idx.to(x.device) - 1], h
 
@@ -186,9 +172,9 @@ class SubspaceLatentCore(NextLatentCore):
         d_s = int(min(D, max(1, subspace_dim)))
         K = max(1, int(round(D / d_s)))
         gen = torch.Generator().manual_seed(int(seed))
-        self.register_buffer('subspaces', torch.stack([
-            torch.linalg.qr(torch.randn(D, d_s, generator=gen))[0].T
-            for _ in range(K)]))                           # (K, d_s, D)
+        self.register_buffer(
+            'subspaces', torch.stack([torch.linalg.qr(torch.randn(D, d_s, generator=gen))[0].T for _ in range(K)])
+        )  # (K, d_s, D)
 
     def project(self, z):
         """(N, D) embeddings -> (K, N, d_s), one group per subspace."""
@@ -207,10 +193,8 @@ class MotionCore(NextLatentCore):
     def __init__(self, n_tokens, in_dim, **kwargs):
         super().__init__(n_tokens, in_dim, style='lewm', **kwargs)
         d = self.d_model
-        self.diff_enc = nn.Sequential(nn.Linear(in_dim, d), nn.GELU(),
-                                      nn.Linear(d, d))
-        self.diff_pred = nn.Sequential(nn.Linear(2 * d, d), nn.GELU(),
-                                       nn.Linear(d, d))
+        self.diff_enc = nn.Sequential(nn.Linear(in_dim, d), nn.GELU(), nn.Linear(d, d))
+        self.diff_pred = nn.Sequential(nn.Linear(2 * d, d), nn.GELU(), nn.Linear(d, d))
 
     def difference_terms(self, x, z):
         """Embedding of every patch difference and its prediction from
@@ -232,7 +216,7 @@ class _HiddenOutCore(JEPACore):
     def predict_hidden(self, h_ctx, ctx_idx, tgt_idx):
         c = self.pred_in(h_ctx) + self.pred_pos[ctx_idx]
         q = self.mask_token + self.pred_pos[tgt_idx]
-        return self.predictor(torch.cat([c, q], dim=1))[:, c.size(1):]
+        return self.predictor(torch.cat([c, q], dim=1))[:, c.size(1) :]
 
     def context(self, x, ctx_idx):
         """Returns the token embeddings and the encoded visible tokens."""
@@ -248,19 +232,25 @@ class NoiseJEPACore(JEPACore):
     Gaussian noise. Scoring uses the first predictor, without noise.
     """
 
-    def __init__(self, n_tokens, in_dim, d_model=64, n_heads=4, n_layers=2,
-                 pred_layers=1, dropout=0.0, encoder_norm=False):
-        super().__init__(n_tokens, in_dim, d_model=d_model, n_heads=n_heads,
-                         n_layers=n_layers, pred_layers=pred_layers,
-                         dropout=dropout, target_mode='ema',
-                         encoder_norm=encoder_norm)
+    def __init__(
+        self, n_tokens, in_dim, d_model=64, n_heads=4, n_layers=2, pred_layers=1, dropout=0.0, encoder_norm=False
+    ):
+        super().__init__(
+            n_tokens,
+            in_dim,
+            d_model=d_model,
+            n_heads=n_heads,
+            n_layers=n_layers,
+            pred_layers=pred_layers,
+            dropout=dropout,
+            target_mode='ema',
+            encoder_norm=encoder_norm,
+        )
         pred_dim = self.pred_in.out_features
         self.pred_in2 = nn.Linear(d_model, pred_dim)
         self.mask_token2 = nn.Parameter(torch.randn(pred_dim) * 0.02)
         self.pred_pos2 = nn.Parameter(torch.randn(n_tokens, pred_dim) * 0.02)
-        self.predictor2 = TransformerStack(
-            pred_dim, max(1, min(n_heads, pred_dim // 16)), pred_layers,
-            dropout)
+        self.predictor2 = TransformerStack(pred_dim, max(1, min(n_heads, pred_dim // 16)), pred_layers, dropout)
         self.pred_out2 = nn.Linear(pred_dim, d_model)
 
     def predict_noisy(self, h_ctx, ctx_idx, tgt_idx, noise):
@@ -269,7 +259,7 @@ class NoiseJEPACore(JEPACore):
         c = self.pred_in2(h_ctx) + self.pred_pos2[ctx_idx]
         q = self.mask_token2 + self.pred_pos2[tgt_idx] + noise
         out = self.predictor2(torch.cat([c, q], dim=1))
-        return self.pred_out2(out[:, c.size(1):])
+        return self.pred_out2(out[:, c.size(1) :])
 
 
 class GMMJEPACore(_HiddenOutCore):
@@ -299,17 +289,16 @@ class GMMJEPACore(_HiddenOutCore):
             var = torch.as_tensor(variances, dtype=torch.float32)
             self.gmm_mean[:k] = torch.as_tensor(means, dtype=torch.float32)
             self.gmm_prec[:k] = 1.0 / var
-            self.gmm_const[:k] = (
-                torch.as_tensor(weights, dtype=torch.float32).clamp_min(
-                    1e-30).log() - 0.5 * var.log().sum(1))
+            self.gmm_const[:k] = torch.as_tensor(weights, dtype=torch.float32).clamp_min(
+                1e-30
+            ).log() - 0.5 * var.log().sum(1)
             self.gmm_const[k:] = -1e30
 
     @torch.no_grad()
     def posteriors(self, x):
         """Mixture posteriors (..., K) of raw tokens (..., in_dim)."""
         mp = self.gmm_mean * self.gmm_prec
-        d2 = (x.pow(2) @ self.gmm_prec.T - 2.0 * x @ mp.T
-              + (self.gmm_mean * mp).sum(1))
+        d2 = x.pow(2) @ self.gmm_prec.T - 2.0 * x @ mp.T + (self.gmm_mean * mp).sum(1)
         return torch.softmax(self.gmm_const - 0.5 * d2, dim=-1)
 
     def forward_cluster(self, x, ctx_idx, tgt_idx):
@@ -336,7 +325,7 @@ class VariationalJEPACore(_HiddenOutCore):
 
     def predict_dist(self, h_ctx, ctx_idx, tgt_idx):
         hidden = self.predict_hidden(h_ctx, ctx_idx, tgt_idx)
-        return self.pred_out(hidden), self.pred_logvar(hidden).clamp(-8., 8.)
+        return self.pred_out(hidden), self.pred_logvar(hidden).clamp(-8.0, 8.0)
 
     @staticmethod
     def nll(target, mean, logvar):
@@ -360,8 +349,7 @@ class VariationalJEPACore(_HiddenOutCore):
         tokens = self.embed(x)
         h_all = self.encode_target(tokens)
         tokens_rep, ctx, tgt = _repeat_masks(tokens, ctx_idx, tgt_idx)
-        mean, logvar = self.predict_dist(
-            self.encoder(_gather_tokens(tokens_rep, ctx)), ctx, tgt)
+        mean, logvar = self.predict_dist(self.encoder(_gather_tokens(tokens_rep, ctx)), ctx, tgt)
         h_tgt = _gather_tokens(h_all.repeat_interleave(K, dim=0), tgt)
         return self.nll(h_tgt, mean, logvar).mean(-1).view(B, K, m), h_all
 
@@ -386,12 +374,10 @@ class PhiJEPACore(JEPACore):
         super().__init__(n_tokens, in_dim, target_mode='ema', **kwargs)
         d = self.d_model
         self.n_channels = n_channels
-        hidden = int(round(8 * d / 3))       # the paper: 768 -> 2048 -> 768
-        self.head = nn.Sequential(nn.Linear(d, hidden), nn.GELU(),
-                                  nn.Linear(hidden, d))
+        hidden = int(round(8 * d / 3))  # the paper: 768 -> 2048 -> 768
+        self.head = nn.Sequential(nn.Linear(d, hidden), nn.GELU(), nn.Linear(hidden, d))
 
-    def corrupt(self, x, generator=None, p=1.0, gain_std=0.1, noise_std=0.1,
-                p_gain=0.8, p_smooth=0.5, p_noise=0.5):
+    def corrupt(self, x, generator=None, p=1.0, gain_std=0.1, noise_std=0.1, p_gain=0.8, p_smooth=0.5, p_noise=0.5):
         """A corrupted copy of the raw tokens (B, T, in_dim). The draws
         are made on the CPU, so they do not depend on the device."""
         B, C = x.size(0), self.n_channels
@@ -407,11 +393,10 @@ class PhiJEPACore(JEPACore):
         smooth = (on & (rand(B, 1, 1) < p_smooth)).to(x)
         noise = (on & (rand(B, 1, 1) < p_noise)).to(x)
         a, b = randn(B, 1, C).to(x), randn(B, 1, C).to(x)
-        xs = x.reshape(B, -1, C)                       # (B, window, C)
+        xs = x.reshape(B, -1, C)  # (B, window, C)
         eps = randn(*xs.shape).to(x)
         xs = xs * (1.0 + gain * gain_std * a) + gain * gain_std * b
-        avg = F.avg_pool1d(xs.transpose(1, 2), 3, stride=1, padding=1,
-                           count_include_pad=False).transpose(1, 2)
+        avg = F.avg_pool1d(xs.transpose(1, 2), 3, stride=1, padding=1, count_include_pad=False).transpose(1, 2)
         xs = smooth * avg + (1.0 - smooth) * xs
         return (xs + noise * noise_std * eps).reshape(x.shape)
 
@@ -422,8 +407,7 @@ class PhiJEPACore(JEPACore):
         tokens = self.embed(x)
         h_all = self.encode_target(tokens)
         tokens_rep, ctx, tgt = _repeat_masks(tokens, ctx_idx, tgt_idx)
-        pred = self.head(self.predict(
-            self.encoder(_gather_tokens(tokens_rep, ctx)), ctx, tgt))
+        pred = self.head(self.predict(self.encoder(_gather_tokens(tokens_rep, ctx)), ctx, tgt))
         h_tgt = _gather_tokens(h_all.repeat_interleave(K, dim=0), tgt)
         return cosine_distance(pred, h_tgt).view(B, K, m), h_all
 
@@ -448,17 +432,14 @@ class _CodeEncoder(nn.Module):
     """An MLP per patch of one variable, sinusoidal positions and a
     Transformer; takes any number of patches up to ``max_tokens``."""
 
-    def __init__(self, patch_len, d_model, n_heads, n_layers, dropout,
-                 final_norm, max_tokens):
+    def __init__(self, patch_len, d_model, n_heads, n_layers, dropout, final_norm, max_tokens):
         super().__init__()
-        self.tokenizer = nn.Sequential(nn.Linear(patch_len, d_model),
-                                       nn.GELU(), nn.Linear(d_model, d_model))
+        self.tokenizer = nn.Sequential(nn.Linear(patch_len, d_model), nn.GELU(), nn.Linear(d_model, d_model))
         self.register_buffer('pos', _sinusoid(max_tokens, d_model))
-        self.body = TransformerStack(d_model, n_heads, n_layers, dropout,
-                                     final_norm=final_norm)
+        self.body = TransformerStack(d_model, n_heads, n_layers, dropout, final_norm=final_norm)
 
     def forward(self, x):
-        return self.body(self.tokenizer(x) + self.pos[:x.size(1)])
+        return self.body(self.tokenizer(x) + self.pos[: x.size(1)])
 
 
 class _Codebook(nn.Module):
@@ -467,8 +448,7 @@ class _Codebook(nn.Module):
 
     def __init__(self, n_codes, d_model, temperature):
         super().__init__()
-        self.codes = nn.Parameter(torch.randn(n_codes, d_model)
-                                  / math.sqrt(d_model))
+        self.codes = nn.Parameter(torch.randn(n_codes, d_model) / math.sqrt(d_model))
         self.temperature = temperature
 
     def forward(self, h):
@@ -522,10 +502,24 @@ class SCJEPACore(nn.Module):
     passes to its downstream classifier.
     """
 
-    def __init__(self, n_tokens, patch_len, n_channels, d_model=64, n_heads=4,
-                 n_layers=2, pred_layers=1, dropout=0.0, encoder_norm=False,
-                 n_codes=128, temperature=0.1, mse_weight=0.1,
-                 coarse_weight=0.5, instance_norm=True, max_sequences=32768):
+    def __init__(
+        self,
+        n_tokens,
+        patch_len,
+        n_channels,
+        d_model=64,
+        n_heads=4,
+        n_layers=2,
+        pred_layers=1,
+        dropout=0.0,
+        encoder_norm=False,
+        n_codes=128,
+        temperature=0.1,
+        mse_weight=0.1,
+        coarse_weight=0.5,
+        instance_norm=True,
+        max_sequences=32768,
+    ):
         super().__init__()
         self.n_tokens = n_tokens
         self.patch_len = patch_len
@@ -540,25 +534,20 @@ class SCJEPACore(nn.Module):
         pred_dim = max(16, d_model // 2)
         pred_heads = max(1, min(n_heads, pred_dim // 16))
 
-        self.encoder = _CodeEncoder(patch_len, d_model, n_heads, n_layers,
-                                    dropout, encoder_norm, self.n_ctx)
+        self.encoder = _CodeEncoder(patch_len, d_model, n_heads, n_layers, dropout, encoder_norm, self.n_ctx)
         self.codebook = _Codebook(n_codes, d_model, temperature)
         self.target_encoder = _frozen_copy(self.encoder)
         self.target_codebook = _frozen_copy(self.codebook)
 
         self.fine_in = nn.Linear(n_codes, pred_dim)
         self.fine_pos = nn.Parameter(torch.randn(self.n_ctx, pred_dim) * 0.02)
-        self.fine_body = TransformerStack(pred_dim, pred_heads, pred_layers,
-                                          dropout)
+        self.fine_body = TransformerStack(pred_dim, pred_heads, pred_layers, dropout)
         self.fine_out = nn.Linear(pred_dim, n_codes)
         self.coarse_in = nn.Linear(n_codes, pred_dim)
-        self.coarse_pos = nn.Parameter(
-            torch.randn(self.n_ctx, pred_dim) * 0.02)
-        self.coarse_body = TransformerStack(pred_dim, pred_heads, pred_layers,
-                                            dropout)
+        self.coarse_pos = nn.Parameter(torch.randn(self.n_ctx, pred_dim) * 0.02)
+        self.coarse_body = TransformerStack(pred_dim, pred_heads, pred_layers, dropout)
         self.coarse_query = nn.Parameter(torch.randn(pred_dim) * 0.02)
-        self.coarse_attn = nn.MultiheadAttention(
-            pred_dim, pred_heads, dropout=dropout, batch_first=True)
+        self.coarse_attn = nn.MultiheadAttention(pred_dim, pred_heads, dropout=dropout, batch_first=True)
         self.coarse_out = nn.Linear(pred_dim, n_codes)
         self.decoder = nn.Linear(d_model, patch_len)
         self.register_buffer('keep', torch.ones(n_channels, dtype=torch.bool))
@@ -572,8 +561,7 @@ class SCJEPACore(nn.Module):
 
     def eval_mask_set(self):
         """The first half is the context, the second half is predicted."""
-        return (torch.arange(self.n_ctx).unsqueeze(0),
-                torch.arange(self.n_ctx, self.n_tokens).unsqueeze(0))
+        return (torch.arange(self.n_ctx).unsqueeze(0), torch.arange(self.n_ctx, self.n_tokens).unsqueeze(0))
 
     def views(self, x, eps=1e-5):
         """Raw tokens (B, T, patch_len * C) -> one sequence per kept
@@ -586,19 +574,23 @@ class SCJEPACore(nn.Module):
         xs = xs[:, :, self.keep].transpose(1, 2).reshape(-1, self.n_tokens * L)
 
         def normalise(u):
-            if not self.instance_norm:     # an ablation, not the paper
+            if not self.instance_norm:  # an ablation, not the paper
                 return u, torch.zeros_like(u[:, :1]), torch.ones_like(u[:, :1])
             mean = u.mean(1, keepdim=True)
             std = (u.var(1, unbiased=False, keepdim=True) + eps).sqrt()
             return (u - mean) / std, mean, std
 
-        raw, fut = xs[:, :self.n_ctx * L], xs[:, self.n_ctx * L:]
+        raw, fut = xs[:, : self.n_ctx * L], xs[:, self.n_ctx * L :]
         ctx, mean, std = normalise(raw)
         fut = normalise(fut)[0]
         N = xs.size(0)
-        return (ctx.view(N, self.n_ctx, L), fut.view(N, self.n_fut, L),
-                raw.view(N, self.n_ctx, L), mean.unsqueeze(-1),
-                std.unsqueeze(-1))
+        return (
+            ctx.view(N, self.n_ctx, L),
+            fut.view(N, self.n_fut, L),
+            raw.view(N, self.n_ctx, L),
+            mean.unsqueeze(-1),
+            std.unsqueeze(-1),
+        )
 
     def coarse_view(self, fut):
         """The second half (N, n_fut, L) averaged over every ``n_fut``
@@ -614,10 +606,11 @@ class SCJEPACore(nn.Module):
         fine = self.fine_out(self.fine_body(self.fine_in(p) + self.fine_pos))
         memory = self.coarse_body(self.coarse_in(p) + self.coarse_pos)
         query = self.coarse_query.expand(p.size(0), 1, -1)
-        coarse = self.coarse_attn(query, memory, memory,
-                                  need_weights=False)[0][:, 0]
-        return (F.log_softmax(fine[:, self.n_ctx - self.n_fut:], dim=-1),
-                F.log_softmax(self.coarse_out(coarse), dim=-1))
+        coarse = self.coarse_attn(query, memory, memory, need_weights=False)[0][:, 0]
+        return (
+            F.log_softmax(fine[:, self.n_ctx - self.n_fut :], dim=-1),
+            F.log_softmax(self.coarse_out(coarse), dim=-1),
+        )
 
     @torch.no_grad()
     def targets(self, fut):
@@ -625,8 +618,7 @@ class SCJEPACore(nn.Module):
         prototypes (N, n_fut, D) of the second half, and the log code
         probabilities of its coarse view (N, K)."""
         logp, z = self.target_codebook(self.target_encoder(fut))
-        coarse = self.target_codebook(
-            self.target_encoder(self.coarse_view(fut)))[0][:, 0]
+        coarse = self.target_codebook(self.target_encoder(self.coarse_view(fut)))[0][:, 0]
         return logp, z, coarse
 
     def training_terms(self, x):
@@ -642,28 +634,30 @@ class SCJEPACore(nn.Module):
         marginal = p.mean(dim=(0, 1))
         return dict(
             kl_fine=_kl(t_logp, fine).sum(1).mean(),
-            mse_fine=(t_z - fine.exp() @ self.codebook.codes).pow(2).sum(
-                (1, 2)).mean(),
+            mse_fine=(t_z - fine.exp() @ self.codebook.codes).pow(2).sum((1, 2)).mean(),
             kl_coarse=_kl(t_coarse, coarse).mean(),
             emb=(z.detach() - h).pow(2).sum((1, 2)).mean(),
             com=(z - h.detach()).pow(2).sum((1, 2)).mean(),
             ent_sample=-(p * logp).sum(-1).mean(),
             ent_batch=-(marginal * (marginal + 1e-12).log()).sum(),
-            rec=(self.decoder(z) * std + mean - raw).pow(2).sum(
-                (1, 2)).mean())
+            rec=(self.decoder(z) * std + mean - raw).pow(2).sum((1, 2)).mean(),
+        )
 
     def _score(self, x):
         B = x.size(0)
         ctx, fut, _, _, _ = self.views(x)
         fine, coarse = self.predict(self.codebook(self.encoder(ctx))[0].exp())
         t_logp, t_z, t_coarse = self.targets(fut)
-        err = (_kl(t_logp, fine) + self.mse_weight
-               * (t_z - fine.exp() @ self.codebook.codes).pow(2).sum(-1)
-               + self.coarse_weight * _kl(t_coarse, coarse).unsqueeze(1))
-        codes = torch.cat([self.target_codebook(self.target_encoder(ctx))[0],
-                           t_logp], dim=1).exp()
-        return (err.view(B, -1, self.n_fut).max(1).values,
-                codes.view(B, -1, self.n_tokens, codes.size(-1)).max(1).values)
+        err = (
+            _kl(t_logp, fine)
+            + self.mse_weight * (t_z - fine.exp() @ self.codebook.codes).pow(2).sum(-1)
+            + self.coarse_weight * _kl(t_coarse, coarse).unsqueeze(1)
+        )
+        codes = torch.cat([self.target_codebook(self.target_encoder(ctx))[0], t_logp], dim=1).exp()
+        return (
+            err.view(B, -1, self.n_fut).max(1).values,
+            codes.view(B, -1, self.n_tokens, codes.size(-1)).max(1).values,
+        )
 
     @torch.no_grad()
     def multi_mask_errors(self, x, ctx_idx, tgt_idx):
@@ -672,9 +666,8 @@ class SCJEPACore(nn.Module):
         the arguments are unused. Windows are processed a few at a time so
         that at most ``max_sequences`` sequences are in one pass."""
         step = max(1, self.max_sequences // int(self.keep.sum()))
-        out = [self._score(x[i:i + step]) for i in range(0, x.size(0), step)]
-        return (torch.cat([o[0] for o in out]).unsqueeze(1),
-                torch.cat([o[1] for o in out]))
+        out = [self._score(x[i : i + step]) for i in range(0, x.size(0), step)]
+        return (torch.cat([o[0] for o in out]).unsqueeze(1), torch.cat([o[1] for o in out]))
 
     @torch.no_grad()
     def token_embeddings(self, x):

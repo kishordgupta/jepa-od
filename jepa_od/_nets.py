@@ -40,8 +40,7 @@ class Tokenizer(nn.Module):
 
     def __init__(self, n_tokens, in_dim, out_dim):
         super().__init__()
-        self.weight = nn.Parameter(
-            torch.randn(n_tokens, in_dim, out_dim) / math.sqrt(in_dim))
+        self.weight = nn.Parameter(torch.randn(n_tokens, in_dim, out_dim) / math.sqrt(in_dim))
         self.bias = nn.Parameter(torch.zeros(n_tokens, out_dim))
 
     def forward(self, x):
@@ -52,15 +51,18 @@ class Tokenizer(nn.Module):
 class TransformerStack(nn.Module):
     """Pre-norm Transformer encoder with a final LayerNorm."""
 
-    def __init__(self, d_model, n_heads, n_layers, dropout=0.0, ff_mult=2,
-                 final_norm=True):
+    def __init__(self, d_model, n_heads, n_layers, dropout=0.0, ff_mult=2, final_norm=True):
         super().__init__()
         layer = nn.TransformerEncoderLayer(
-            d_model=d_model, nhead=n_heads,
-            dim_feedforward=ff_mult * d_model, dropout=dropout,
-            activation='gelu', batch_first=True, norm_first=True)
-        self.layers = nn.TransformerEncoder(layer, num_layers=n_layers,
-                                            enable_nested_tensor=False)
+            d_model=d_model,
+            nhead=n_heads,
+            dim_feedforward=ff_mult * d_model,
+            dropout=dropout,
+            activation='gelu',
+            batch_first=True,
+            norm_first=True,
+        )
+        self.layers = nn.TransformerEncoder(layer, num_layers=n_layers, enable_nested_tensor=False)
         # The encoder deliberately has *no* final LayerNorm: the residual
         # stream keeps the magnitude of extreme inputs, so an out-of-range
         # token maps to an out-of-range embedding instead of saturating to
@@ -87,8 +89,7 @@ def _complement(tgt, n_tokens):
     return ctx[~is_tgt].view(B, n_tokens - m)
 
 
-def sample_masks(batch_size, n_tokens, n_mask, mode='random',
-                 generator=None):
+def sample_masks(batch_size, n_tokens, n_mask, mode='random', generator=None):
     """Sample one (context, target) split per row -- used for training.
 
     Parameters
@@ -120,13 +121,11 @@ def sample_masks(batch_size, n_tokens, n_mask, mode='random',
             start = torch.where(flip, torch.full_like(start, T - m), start)
         tgt = start.unsqueeze(1) + torch.arange(m).unsqueeze(0)
     else:
-        raise ValueError("mask_mode must be one of %s; got %r"
-                         % (_MASK_MODES, mode))
+        raise ValueError('mask_mode must be one of %s; got %r' % (_MASK_MODES, mode))
     return _complement(tgt, T), tgt
 
 
-def eval_masks(n_tokens, n_mask, mode='random', n_samples=8,
-               generator=None):
+def eval_masks(n_tokens, n_mask, mode='random', n_samples=8, generator=None):
     """Deterministic-coverage mask set shared by all rows at inference.
 
     * block-type modes enumerate *all* distinct block positions when
@@ -156,13 +155,12 @@ def eval_masks(n_tokens, n_mask, mode='random', n_samples=8,
         while len(rows) < K:
             perm = torch.randperm(T, generator=generator)
             for s in range(0, T - m + 1, m):
-                rows.append(perm[s:s + m].sort().values)
+                rows.append(perm[s : s + m].sort().values)
                 if len(rows) == K:
                     break
         tgt = torch.stack(rows, 0)
     else:
-        raise ValueError("mask_mode must be one of %s; got %r"
-                         % (_MASK_MODES, mode))
+        raise ValueError('mask_mode must be one of %s; got %r' % (_MASK_MODES, mode))
     return _complement(tgt, T), tgt
 
 
@@ -203,9 +201,19 @@ class JEPACore(nn.Module):
         that is trivially predictable and outliers score as *normal*.
     """
 
-    def __init__(self, n_tokens, in_dim, d_model=64, n_heads=4, n_layers=2,
-                 pred_layers=1, dropout=0.0, target_mode='sigreg',
-                 recon_dim=None, encoder_norm=False):
+    def __init__(
+        self,
+        n_tokens,
+        in_dim,
+        d_model=64,
+        n_heads=4,
+        n_layers=2,
+        pred_layers=1,
+        dropout=0.0,
+        target_mode='sigreg',
+        recon_dim=None,
+        encoder_norm=False,
+    ):
         super().__init__()
         if target_mode not in ('sigreg', 'ema'):
             raise ValueError("target_mode must be 'sigreg' or 'ema'")
@@ -217,8 +225,7 @@ class JEPACore(nn.Module):
 
         self.tokenizer = Tokenizer(n_tokens, in_dim, d_model)
         self.pos = nn.Parameter(torch.randn(n_tokens, d_model) * 0.02)
-        self.encoder = TransformerStack(d_model, n_heads, n_layers, dropout,
-                                        final_norm=encoder_norm)
+        self.encoder = TransformerStack(d_model, n_heads, n_layers, dropout, final_norm=encoder_norm)
         if target_mode == 'ema':
             self.target_encoder = copy.deepcopy(self.encoder)
             for p in self.target_encoder.parameters():
@@ -229,11 +236,9 @@ class JEPACore(nn.Module):
         self.pred_in = nn.Linear(d_model, pred_dim)
         self.mask_token = nn.Parameter(torch.randn(pred_dim) * 0.02)
         self.pred_pos = nn.Parameter(torch.randn(n_tokens, pred_dim) * 0.02)
-        self.predictor = TransformerStack(pred_dim, pred_heads, pred_layers,
-                                          dropout)
+        self.predictor = TransformerStack(pred_dim, pred_heads, pred_layers, dropout)
         self.pred_out = nn.Linear(pred_dim, d_model)
-        self.recon_head = (Tokenizer(n_tokens, d_model, recon_dim)
-                           if recon_dim else None)
+        self.recon_head = Tokenizer(n_tokens, d_model, recon_dim) if recon_dim else None
 
     # ------------------------------------------------------------------
     def embed(self, x):
@@ -258,7 +263,7 @@ class JEPACore(nn.Module):
         c = self.pred_in(h_ctx) + self.pred_pos[ctx_idx]
         q = self.mask_token + self.pred_pos[tgt_idx]
         out = self.predictor(torch.cat([c, q], dim=1))
-        return self.pred_out(out[:, c.size(1):])
+        return self.pred_out(out[:, c.size(1) :])
 
     def forward(self, x, ctx_idx, tgt_idx):
         """Full JEPA training pass.
@@ -294,7 +299,7 @@ class JEPACore(nn.Module):
         K, m = tgt_idx.shape
         tokens = self.embed(x)
         h_all = self.encode_target(tokens)
-        ctx = ctx_idx.to(x.device).repeat(B, 1)   # row b -> masks 0..K-1
+        ctx = ctx_idx.to(x.device).repeat(B, 1)  # row b -> masks 0..K-1
         tgt = tgt_idx.to(x.device).repeat(B, 1)
         tokens_rep = tokens.repeat_interleave(K, dim=0)
         h_all_rep = h_all.repeat_interleave(K, dim=0)

@@ -6,6 +6,7 @@
   ``variant`` selects the JEPA version (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and thirty more)
 * :mod:`jepa_od.metrics`    -- the nine evaluation measures of the TSB-AD benchmark for a score vector
 """
+
 from .jepa import JEPAOD
 from .tjepa import TJEPAOD
 from .ts_jepa import TSJEPAOD

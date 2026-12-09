@@ -165,38 +165,77 @@ class TJEPAOD(JEPAOD):
         See :class:`JEPAOD`.
     """
 
-    def __init__(self,
-                 contamination=0.1, preprocessing=True,
-                 lr=1e-3, epoch_num=30, batch_size=64,
-                 optimizer_name='adam', criterion_name='mse',
-                 device=None, random_state=42,
-                 use_compile=False, compile_mode='default',
-                 verbose=1,
-                 optimizer_params: dict = {'weight_decay': 0.0},
-                 criterion_params: dict = {},
-                 d_model=64, n_heads=8, n_layers=4, dim_feedforward=256,
-                 dropout=0.1, pred_dim=64, pred_heads=4, pred_layers=2,
-                 pred_feedforward=256, max_tokens=64,
-                 min_ctx_share=0.2, max_ctx_share=0.4,
-                 min_tgt_share=0.2, max_tgt_share=0.4,
-                 n_pred_masks=4, n_reg_tokens=1, ema_momentum=0.996,
-                 warmup_epochs=1, n_mask_samples=8,
-                 score='combined', error_norm=True,
-                 lr_schedule=True, grad_clip=1.0, encoder_norm=True):
+    def __init__(
+        self,
+        contamination=0.1,
+        preprocessing=True,
+        lr=1e-3,
+        epoch_num=30,
+        batch_size=64,
+        optimizer_name='adam',
+        criterion_name='mse',
+        device=None,
+        random_state=42,
+        use_compile=False,
+        compile_mode='default',
+        verbose=1,
+        optimizer_params: dict = {'weight_decay': 0.0},
+        criterion_params: dict = {},
+        d_model=64,
+        n_heads=8,
+        n_layers=4,
+        dim_feedforward=256,
+        dropout=0.1,
+        pred_dim=64,
+        pred_heads=4,
+        pred_layers=2,
+        pred_feedforward=256,
+        max_tokens=64,
+        min_ctx_share=0.2,
+        max_ctx_share=0.4,
+        min_tgt_share=0.2,
+        max_tgt_share=0.4,
+        n_pred_masks=4,
+        n_reg_tokens=1,
+        ema_momentum=0.996,
+        warmup_epochs=1,
+        n_mask_samples=8,
+        score='combined',
+        error_norm=True,
+        lr_schedule=True,
+        grad_clip=1.0,
+        encoder_norm=True,
+    ):
         super().__init__(
-            contamination=contamination, preprocessing=preprocessing,
-            lr=lr, epoch_num=epoch_num, batch_size=batch_size,
-            optimizer_name=optimizer_name, criterion_name=criterion_name,
-            device=device, random_state=random_state,
-            use_compile=use_compile, compile_mode=compile_mode,
-            verbose=verbose, optimizer_params=optimizer_params,
+            contamination=contamination,
+            preprocessing=preprocessing,
+            lr=lr,
+            epoch_num=epoch_num,
+            batch_size=batch_size,
+            optimizer_name=optimizer_name,
+            criterion_name=criterion_name,
+            device=device,
+            random_state=random_state,
+            use_compile=use_compile,
+            compile_mode=compile_mode,
+            verbose=verbose,
+            optimizer_params=optimizer_params,
             criterion_params=criterion_params,
-            d_model=d_model, n_heads=n_heads, n_layers=n_layers,
-            pred_layers=pred_layers, dropout=dropout, max_tokens=max_tokens,
-            n_mask_samples=n_mask_samples, target_mode='ema',
-            ema_momentum=ema_momentum, score=score, error_norm=error_norm,
-            lr_schedule=lr_schedule, grad_clip=grad_clip,
-            encoder_norm=encoder_norm)
+            d_model=d_model,
+            n_heads=n_heads,
+            n_layers=n_layers,
+            pred_layers=pred_layers,
+            dropout=dropout,
+            max_tokens=max_tokens,
+            n_mask_samples=n_mask_samples,
+            target_mode='ema',
+            ema_momentum=ema_momentum,
+            score=score,
+            error_norm=error_norm,
+            lr_schedule=lr_schedule,
+            grad_clip=grad_clip,
+            encoder_norm=encoder_norm,
+        )
         self.dim_feedforward = dim_feedforward
         self.pred_dim = pred_dim
         self.pred_heads = pred_heads
@@ -214,20 +253,16 @@ class TJEPAOD(JEPAOD):
     # ------------------------------------------------------------------
     def build_model(self):
         if self.feature_size < 2:
-            raise ValueError("TJEPAOD needs at least 2 features to form a "
-                             "context / target split.")
+            raise ValueError('TJEPAOD needs at least 2 features to form a context / target split.')
         if self.score not in _SCORES:
-            raise ValueError("score must be one of %s" % (_SCORES,))
-        shares = (self.min_ctx_share, self.max_ctx_share,
-                  self.min_tgt_share, self.max_tgt_share)
+            raise ValueError('score must be one of %s' % (_SCORES,))
+        shares = (self.min_ctx_share, self.max_ctx_share, self.min_tgt_share, self.max_tgt_share)
         if not all(0.0 < s < 1.0 for s in shares):
-            raise ValueError("context and target shares must be in (0, 1)")
-        if self.min_ctx_share > self.max_ctx_share \
-                or self.min_tgt_share > self.max_tgt_share:
-            raise ValueError("a minimum share exceeds its maximum share")
+            raise ValueError('context and target shares must be in (0, 1)')
+        if self.min_ctx_share > self.max_ctx_share or self.min_tgt_share > self.max_tgt_share:
+            raise ValueError('a minimum share exceeds its maximum share')
         if self.n_pred_masks < 1 or self.n_reg_tokens < 0:
-            raise ValueError("n_pred_masks must be >= 1 and n_reg_tokens "
-                             ">= 0")
+            raise ValueError('n_pred_masks must be >= 1 and n_reg_tokens >= 0')
         d = self.feature_size
         n_tokens = min(d, self.max_tokens)
         token_dim = int(math.ceil(d / n_tokens))
@@ -238,16 +273,22 @@ class TJEPAOD(JEPAOD):
         self.ctx_range_, self.tgt_range_ = tjepa_size_ranges(n_tokens, *shares)
         # inference masks use the midpoints of the training ranges
         self.n_ctx_ = int(round(sum(self.ctx_range_) / 2.0))
-        self.n_tgt_ = min(int(round(sum(self.tgt_range_) / 2.0)),
-                          n_tokens - self.n_ctx_)
+        self.n_tgt_ = min(int(round(sum(self.tgt_range_) / 2.0)), n_tokens - self.n_ctx_)
         self.model = TJEPACore(
-            n_tokens=n_tokens, in_dim=token_dim, d_model=self.d_model,
-            n_heads=self.n_heads, n_layers=self.n_layers,
-            dim_feedforward=self.dim_feedforward, dropout=self.dropout,
-            pred_dim=self.pred_dim, pred_heads=self.pred_heads,
+            n_tokens=n_tokens,
+            in_dim=token_dim,
+            d_model=self.d_model,
+            n_heads=self.n_heads,
+            n_layers=self.n_layers,
+            dim_feedforward=self.dim_feedforward,
+            dropout=self.dropout,
+            pred_dim=self.pred_dim,
+            pred_heads=self.pred_heads,
             pred_layers=self.pred_layers,
             pred_feedforward=self.pred_feedforward,
-            n_reg_tokens=self.n_reg_tokens, encoder_norm=self.encoder_norm)
+            n_reg_tokens=self.n_reg_tokens,
+            encoder_norm=self.encoder_norm,
+        )
 
     def training_prepare(self):
         super().training_prepare()
@@ -267,11 +308,8 @@ class TJEPAOD(JEPAOD):
     def training_forward(self, batch_data):
         x = batch_data.to(self.device)
         xt = self._to_tokens(x)
-        n_ctx, n_tgt = sample_tjepa_sizes(self.n_tokens_, self.ctx_range_,
-                                          self.tgt_range_, self._train_gen)
-        ctx, tgt = sample_tjepa_masks(xt.size(0), self.n_tokens_, n_ctx,
-                                      n_tgt, self.n_pred_masks,
-                                      self._train_gen)
+        n_ctx, n_tgt = sample_tjepa_sizes(self.n_tokens_, self.ctx_range_, self.tgt_range_, self._train_gen)
+        ctx, tgt = sample_tjepa_masks(xt.size(0), self.n_tokens_, n_ctx, n_tgt, self.n_pred_masks, self._train_gen)
         ctx, tgt = ctx.to(self.device), tgt.to(self.device)
 
         for group in self.optimizer.param_groups:
@@ -281,8 +319,7 @@ class TJEPAOD(JEPAOD):
         loss = self.criterion(pred, h_tgt)
         loss.backward()
         if self.grad_clip:
-            torch.nn.utils.clip_grad_norm_(self.model.parameters(),
-                                           self.grad_clip)
+            torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip)
         self.optimizer.step()
 
         frac = min(1.0, self._step / self._total_steps)
@@ -295,5 +332,5 @@ class TJEPAOD(JEPAOD):
         self.model.eval()
         gen = torch.Generator().manual_seed(self.random_state + 1)
         self._eval_ctx, self._eval_tgt = eval_tjepa_masks(
-            self.n_tokens_, self.n_ctx_, self.n_tgt_, self.n_mask_samples,
-            gen)
+            self.n_tokens_, self.n_ctx_, self.n_tgt_, self.n_mask_samples, gen
+        )

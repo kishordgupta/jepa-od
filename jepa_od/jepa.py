@@ -159,36 +159,58 @@ class JEPAOD(BaseDeepLearningDetector):
         Inverse of the shared (pooled over tokens) covariance.
     """
 
-    def __init__(self,
-                 contamination=0.1, preprocessing=True,
-                 lr=1e-3, epoch_num=30, batch_size=64,
-                 optimizer_name='adam', criterion_name='mse',
-                 device=None, random_state=42,
-                 use_compile=False, compile_mode='default',
-                 verbose=1,
-                 optimizer_params: dict = {'weight_decay': 1e-4},
-                 criterion_params: dict = {},
-                 d_model=64, n_heads=4, n_layers=2, pred_layers=1,
-                 dropout=0.0, max_tokens=64,
-                 mask_ratio=0.3, mask_mode='random', n_mask_samples=8,
-                 target_mode='sigreg', sigreg_weight=0.05,
-                 sigreg_slices=128, ema_momentum=0.996,
-                 recon_weight=0.0,
-                 score='combined', error_norm=True,
-                 lr_schedule=True, grad_clip=1.0, encoder_norm=False):
-        super().__init__(contamination=contamination,
-                                     preprocessing=preprocessing,
-                                     lr=lr, epoch_num=epoch_num,
-                                     batch_size=batch_size,
-                                     optimizer_name=optimizer_name,
-                                     criterion_name=criterion_name,
-                                     device=device,
-                                     random_state=random_state,
-                                     use_compile=use_compile,
-                                     compile_mode=compile_mode,
-                                     verbose=verbose,
-                                     optimizer_params=optimizer_params,
-                                     criterion_params=criterion_params)
+    def __init__(
+        self,
+        contamination=0.1,
+        preprocessing=True,
+        lr=1e-3,
+        epoch_num=30,
+        batch_size=64,
+        optimizer_name='adam',
+        criterion_name='mse',
+        device=None,
+        random_state=42,
+        use_compile=False,
+        compile_mode='default',
+        verbose=1,
+        optimizer_params: dict = {'weight_decay': 1e-4},
+        criterion_params: dict = {},
+        d_model=64,
+        n_heads=4,
+        n_layers=2,
+        pred_layers=1,
+        dropout=0.0,
+        max_tokens=64,
+        mask_ratio=0.3,
+        mask_mode='random',
+        n_mask_samples=8,
+        target_mode='sigreg',
+        sigreg_weight=0.05,
+        sigreg_slices=128,
+        ema_momentum=0.996,
+        recon_weight=0.0,
+        score='combined',
+        error_norm=True,
+        lr_schedule=True,
+        grad_clip=1.0,
+        encoder_norm=False,
+    ):
+        super().__init__(
+            contamination=contamination,
+            preprocessing=preprocessing,
+            lr=lr,
+            epoch_num=epoch_num,
+            batch_size=batch_size,
+            optimizer_name=optimizer_name,
+            criterion_name=criterion_name,
+            device=device,
+            random_state=random_state,
+            use_compile=use_compile,
+            compile_mode=compile_mode,
+            verbose=verbose,
+            optimizer_params=optimizer_params,
+            criterion_params=criterion_params,
+        )
         self.criterion_name = criterion_name
         self.d_model = d_model
         self.n_heads = n_heads
@@ -215,14 +237,13 @@ class JEPAOD(BaseDeepLearningDetector):
     # ------------------------------------------------------------------
     def build_model(self):
         if self.feature_size < 2:
-            raise ValueError("JEPAOD needs at least 2 features to form a "
-                             "context / target split.")
+            raise ValueError('JEPAOD needs at least 2 features to form a context / target split.')
         if self.score not in _SCORES:
-            raise ValueError("score must be one of %s" % (_SCORES,))
+            raise ValueError('score must be one of %s' % (_SCORES,))
         if self.mask_mode not in _MASK_MODES:
-            raise ValueError("mask_mode must be one of %s" % (_MASK_MODES,))
+            raise ValueError('mask_mode must be one of %s' % (_MASK_MODES,))
         if not 0.0 < self.mask_ratio < 1.0:
-            raise ValueError("mask_ratio must be in (0, 1)")
+            raise ValueError('mask_ratio must be in (0, 1)')
         d = self.feature_size
         n_tokens = min(d, self.max_tokens)
         token_dim = int(math.ceil(d / n_tokens))
@@ -230,15 +251,19 @@ class JEPAOD(BaseDeepLearningDetector):
         self.n_tokens_ = n_tokens
         self.token_dim_ = token_dim
         self.pad_ = n_tokens * token_dim - d
-        self.n_mask_ = int(np.clip(round(self.mask_ratio * n_tokens),
-                                   1, n_tokens - 1))
+        self.n_mask_ = int(np.clip(round(self.mask_ratio * n_tokens), 1, n_tokens - 1))
         self.model = JEPACore(
-            n_tokens=n_tokens, in_dim=token_dim, d_model=self.d_model,
-            n_heads=self.n_heads, n_layers=self.n_layers,
-            pred_layers=self.pred_layers, dropout=self.dropout,
+            n_tokens=n_tokens,
+            in_dim=token_dim,
+            d_model=self.d_model,
+            n_heads=self.n_heads,
+            n_layers=self.n_layers,
+            pred_layers=self.pred_layers,
+            dropout=self.dropout,
             target_mode=self.target_mode,
             recon_dim=token_dim if self.recon_weight > 0 else None,
-            encoder_norm=self.encoder_norm)
+            encoder_norm=self.encoder_norm,
+        )
 
     def training_prepare(self):
         super().training_prepare()
@@ -246,7 +271,8 @@ class JEPAOD(BaseDeepLearningDetector):
         self.scheduler = None
         if self.lr_schedule and self.epoch_num > 1:
             self.scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
-                self.optimizer, T_max=self.epoch_num, eta_min=self.lr * 0.05)
+                self.optimizer, T_max=self.epoch_num, eta_min=self.lr * 0.05
+            )
         steps_per_epoch = max(1, self.data_num // self.batch_size)
         self._total_steps = max(1, self.epoch_num * steps_per_epoch)
         self._step = 0
@@ -261,8 +287,7 @@ class JEPAOD(BaseDeepLearningDetector):
         x = batch_data.to(self.device)
         xt = self._to_tokens(x)
         B = xt.size(0)
-        ctx, tgt = sample_masks(B, self.n_tokens_, self.n_mask_,
-                                self.mask_mode, self._train_gen)
+        ctx, tgt = sample_masks(B, self.n_tokens_, self.n_mask_, self.mask_mode, self._train_gen)
         ctx, tgt = ctx.to(self.device), tgt.to(self.device)
 
         self.optimizer.zero_grad()
@@ -273,11 +298,8 @@ class JEPAOD(BaseDeepLearningDetector):
         loss = loss_pred
         parts = [loss_pred.item()]
         if self.target_mode == 'sigreg':
-            reg = sigreg_loss(h_all.transpose(0, 1),
-                              num_slices=self.sigreg_slices,
-                              generator=self._train_gen)
-            loss = (1.0 - self.sigreg_weight) * loss_pred \
-                + self.sigreg_weight * reg
+            reg = sigreg_loss(h_all.transpose(0, 1), num_slices=self.sigreg_slices, generator=self._train_gen)
+            loss = (1.0 - self.sigreg_weight) * loss_pred + self.sigreg_weight * reg
             parts.append(reg.item())
         if self.recon_weight > 0:
             loss_rec = F.mse_loss(self.model.recon_head(h_all), xt)
@@ -285,8 +307,7 @@ class JEPAOD(BaseDeepLearningDetector):
             parts.append(loss_rec.item())
         loss.backward()
         if self.grad_clip:
-            torch.nn.utils.clip_grad_norm_(self.model.parameters(),
-                                           self.grad_clip)
+            torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.grad_clip)
         self.optimizer.step()
 
         if self.target_mode == 'ema':
@@ -308,8 +329,8 @@ class JEPAOD(BaseDeepLearningDetector):
         self.model.eval()
         gen = torch.Generator().manual_seed(self.random_state + 1)
         self._eval_ctx, self._eval_tgt = eval_masks(
-            self.n_tokens_, self.n_mask_, self.mask_mode,
-            self.n_mask_samples, gen)
+            self.n_tokens_, self.n_mask_, self.mask_mode, self.n_mask_samples, gen
+        )
 
     def evaluating_forward(self, batch_data):
         x = batch_data.to(self.device)
@@ -334,18 +355,17 @@ class JEPAOD(BaseDeepLearningDetector):
         """
         X = check_array(X)
         if self.preprocessing:
-            dataset = TorchDataset(X=X, y=None, mean=self.X_mean,
-                                   std=self.X_std)
+            dataset = TorchDataset(X=X, y=None, mean=self.X_mean, std=self.X_std)
         else:
             dataset = TorchDataset(X=X, y=None)
         loader = torch.utils.data.DataLoader(
             dataset=dataset,
             batch_size=self.batch_size if batch_size is None else batch_size,
-            shuffle=False, drop_last=False)
+            shuffle=False,
+            drop_last=False,
+        )
         self.model.eval()
-        out = [self.model.token_embeddings(
-            self._to_tokens(batch.to(self.device))).cpu().numpy()
-            for batch in loader]
+        out = [self.model.token_embeddings(self._to_tokens(batch.to(self.device))).cpu().numpy() for batch in loader]
         return np.concatenate(out)
 
     # ------------------------------------------------------------------
@@ -355,8 +375,7 @@ class JEPAOD(BaseDeepLearningDetector):
         """Per-token latent errors (B, K, m), masked ids (K, m), token
         embeddings (B, T, D) -- all on CPU."""
         xt = self._to_tokens(x)
-        err, h_all = self.model.multi_mask_errors(xt, self._eval_ctx,
-                                                  self._eval_tgt)
+        err, h_all = self.model.multi_mask_errors(xt, self._eval_ctx, self._eval_tgt)
         return err.cpu(), self._eval_tgt, h_all.cpu()
 
     def _component_scores(self, x):
@@ -366,9 +385,8 @@ class JEPAOD(BaseDeepLearningDetector):
             sd = torch.as_tensor(self.err_std_, dtype=err.dtype)[tgt]
             err = (err - mu) / sd
         s_pred = err.mean(dim=(1, 2)).numpy()
-        diff = h_all.numpy() - self.emb_mean_                 # (B, T, D)
-        s_emb = np.einsum('bti,ij,btj->bt', diff, self.emb_prec_,
-                          diff).mean(1)
+        diff = h_all.numpy() - self.emb_mean_  # (B, T, D)
+        s_emb = np.einsum('bti,ij,btj->bt', diff, self.emb_prec_, diff).mean(1)
         return s_pred, s_emb
 
     def _combine(self, s_pred, s_emb):
@@ -399,25 +417,24 @@ class JEPAOD(BaseDeepLearningDetector):
             emb_sum += h.sum(0)
             emb_sq += torch.einsum('bti,btj->ij', h, h)
             n_rows += h.size(0)
-            e = err.double().reshape(err.size(0), -1)      # (B, K*m)
-            idx = tgt.reshape(-1).expand(e.size(0), -1)     # (B, K*m)
+            e = err.double().reshape(err.size(0), -1)  # (B, K*m)
+            idx = tgt.reshape(-1).expand(e.size(0), -1)  # (B, K*m)
             s1.index_add_(0, idx.reshape(-1), e.reshape(-1))
             s2.index_add_(0, idx.reshape(-1), e.reshape(-1) ** 2)
-            cnt.index_add_(0, idx.reshape(-1),
-                           torch.ones_like(e.reshape(-1)))
+            cnt.index_add_(0, idx.reshape(-1), torch.ones_like(e.reshape(-1)))
         seen = cnt > 0
         g_mean = (s1.sum() / cnt.sum()).item()
-        g_var = max((s2.sum() / cnt.sum()).item() - g_mean ** 2, 1e-12)
+        g_var = max((s2.sum() / cnt.sum()).item() - g_mean**2, 1e-12)
         mean = torch.full((T,), g_mean, dtype=torch.float64)
         var = torch.full((T,), g_var, dtype=torch.float64)
         mean[seen] = s1[seen] / cnt[seen]
         var[seen] = (s2[seen] / cnt[seen] - mean[seen] ** 2).clamp_min(0)
         std = var.sqrt()
-        std = torch.where(std > 1e-8, std, torch.full_like(std, g_var ** .5))
+        std = torch.where(std > 1e-8, std, torch.full_like(std, g_var**0.5))
         self.err_mean_ = mean.numpy()
         self.err_std_ = np.maximum(std.numpy(), 1e-8)
 
-        mu_tok = emb_sum / max(n_rows, 1)                      # (T, D)
+        mu_tok = emb_sum / max(n_rows, 1)  # (T, D)
         n_tok = n_rows * T
         # shared covariance of token embeddings around their token means
         cov = (emb_sq - n_rows * mu_tok.t() @ mu_tok) / max(n_tok - 1, 1)

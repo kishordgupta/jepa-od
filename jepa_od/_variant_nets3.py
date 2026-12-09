@@ -44,14 +44,13 @@ class LiNDCore(NextLatentCore):
         self.head = nn.Linear(D, d_nl)
 
     def split(self, z):
-        return z[..., :self.d_lin], z[..., self.d_lin:]
+        return z[..., : self.d_lin], z[..., self.d_lin :]
 
     def forward(self, x):
         z = self.tokenizer(x)
         z_lin, z_nl = self.split(z)
         y = self._causal(self.nl_in(z_nl))
-        pred = torch.cat([z_lin[:, :-1] @ self.linear_map.T,
-                          z_nl[:, :-1] + self.head(y)[:, :-1]], dim=-1)
+        pred = torch.cat([z_lin[:, :-1] @ self.linear_map.T, z_nl[:, :-1] + self.head(y)[:, :-1]], dim=-1)
         return pred, z[:, 1:], [z], y
 
 
@@ -63,14 +62,12 @@ class GatedResidualCore(NextLatentCore):
 
     def __init__(self, n_tokens, in_dim, gate_init=0.1, **kwargs):
         super().__init__(n_tokens, in_dim, style='lewm', **kwargs)
-        self.gate = nn.Parameter(torch.full((self.d_model,),
-                                            float(gate_init)))
+        self.gate = nn.Parameter(torch.full((self.d_model,), float(gate_init)))
 
     def forward(self, x):
         z = self.tokenizer(x)
         y = self._causal(z)
-        return (z[:, :-1] + self.gate * self.head(y)[:, :-1], z[:, 1:],
-                [z], y)
+        return (z[:, :-1] + self.gate * self.head(y)[:, :-1], z[:, 1:], [z], y)
 
 
 class SADLCore(NextLatentCore):
@@ -85,9 +82,7 @@ class SADLCore(NextLatentCore):
     def __init__(self, n_tokens, in_dim, **kwargs):
         super().__init__(n_tokens, in_dim, style='lewm', **kwargs)
         d = self.d_model
-        self.projector = nn.Sequential(
-            nn.Linear(d, 2 * d), nn.BatchNorm1d(2 * d), nn.GELU(),
-            nn.Linear(2 * d, d))
+        self.projector = nn.Sequential(nn.Linear(d, 2 * d), nn.BatchNorm1d(2 * d), nn.GELU(), nn.Linear(2 * d, d))
 
     def _endpoint(self, h):
         B, T, D = h.shape
@@ -126,8 +121,7 @@ class HITSCore(JEPACore):
         tokens = self.embed(x)
         h_ctx = self.encoder(_gather_tokens(tokens, ctx_idx))
         h_all = self.encode_target(tokens)
-        return (self.predict(h_ctx, ctx_idx, tgt_idx),
-                _gather_tokens(h_all, tgt_idx), h_all, h_ctx)
+        return (self.predict(h_ctx, ctx_idx, tgt_idx), _gather_tokens(h_all, tgt_idx), h_all, h_ctx)
 
 
 class ReJEPACore(DenseJEPACore):
@@ -147,35 +141,51 @@ class ReJEPACore(DenseJEPACore):
     the paper).
     """
 
-    def __init__(self, n_tokens, in_dim, patch_len, n_channels, d_model=64,
-                 n_heads=4, n_layers=2, pred_layers=1, dropout=0.0,
-                 encoder_norm=False, max_levels=4):
-        super().__init__(n_tokens, in_dim, d_model=d_model, n_heads=n_heads,
-                         n_layers=n_layers, pred_layers=pred_layers,
-                         dropout=dropout, encoder_norm=encoder_norm,
-                         max_levels=max_levels)
+    def __init__(
+        self,
+        n_tokens,
+        in_dim,
+        patch_len,
+        n_channels,
+        d_model=64,
+        n_heads=4,
+        n_layers=2,
+        pred_layers=1,
+        dropout=0.0,
+        encoder_norm=False,
+        max_levels=4,
+    ):
+        super().__init__(
+            n_tokens,
+            in_dim,
+            d_model=d_model,
+            n_heads=n_heads,
+            n_layers=n_layers,
+            pred_layers=pred_layers,
+            dropout=dropout,
+            encoder_norm=encoder_norm,
+            max_levels=max_levels,
+        )
         self.patch_len, self.n_channels = int(patch_len), int(n_channels)
         self.n_bins = self.patch_len // 2
         if self.n_bins > 0:
             d, wide = d_model, len(self.levels) * d_model
             out = self.n_channels * self.n_bins
             self.rec_fuse = nn.Sequential(
-                nn.LayerNorm(wide), nn.Linear(wide, max(d, wide // 2)),
-                nn.GELU(), nn.Linear(max(d, wide // 2), d), nn.LayerNorm(d))
-            self.amp_decoder = TransformerStack(d, n_heads, pred_layers,
-                                                dropout)
-            self.amp_head = nn.Sequential(nn.Linear(d, d), nn.GELU(),
-                                          nn.Linear(d, out))
-            self.phase_decoder = TransformerStack(d, n_heads, pred_layers,
-                                                  dropout)
-            self.phase_head = nn.Sequential(nn.Linear(d, d), nn.Tanh(),
-                                            nn.Linear(d, 2 * out))
+                nn.LayerNorm(wide),
+                nn.Linear(wide, max(d, wide // 2)),
+                nn.GELU(),
+                nn.Linear(max(d, wide // 2), d),
+                nn.LayerNorm(d),
+            )
+            self.amp_decoder = TransformerStack(d, n_heads, pred_layers, dropout)
+            self.amp_head = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Linear(d, out))
+            self.phase_decoder = TransformerStack(d, n_heads, pred_layers, dropout)
+            self.phase_head = nn.Sequential(nn.Linear(d, d), nn.Tanh(), nn.Linear(d, 2 * out))
             n = torch.arange(self.patch_len, dtype=torch.float32)
-            self.register_buffer(
-                'hann', 0.5 - 0.5 * torch.cos(2.0 * math.pi * n
-                                              / self.patch_len))
+            self.register_buffer('hann', 0.5 - 0.5 * torch.cos(2.0 * math.pi * n / self.patch_len))
             kappa = torch.full((self.n_bins,), 2.0)
-            if self.patch_len % 2 == 0:     # the last bin is Nyquist
+            if self.patch_len % 2 == 0:  # the last bin is Nyquist
                 kappa[-1] = 1.0
             self.register_buffer('kappa', kappa)
 
@@ -186,35 +196,30 @@ class ReJEPACore(DenseJEPACore):
         (B, m, C, F, 2) and the amplitudes (B, m, C, F)."""
         B, m, _ = patches.shape
         x = patches.reshape(B, m, self.patch_len, self.n_channels)
-        x = x.permute(0, 1, 3, 2)                          # (B, m, C, P)
+        x = x.permute(0, 1, 3, 2)  # (B, m, C, P)
         x = (x - x.mean(dim=-1, keepdim=True)) * self.hann
-        spec = torch.fft.rfft(x, dim=-1)[..., 1:]          # without DC
+        spec = torch.fft.rfft(x, dim=-1)[..., 1:]  # without DC
         mag = spec.abs()
         amp = self.kappa * mag / self.hann.sum().clamp_min(eps)
-        unit = torch.stack([spec.real, spec.imag], dim=-1) \
-            / mag.clamp_min(eps).unsqueeze(-1)
+        unit = torch.stack([spec.real, spec.imag], dim=-1) / mag.clamp_min(eps).unsqueeze(-1)
         return torch.log(amp + eps), unit, amp
 
-    def reconstruction_losses(self, x, preds, tgt_idx, n_ctx, phase_cap=4.0,
-                              eps=1e-6):
+    def reconstruction_losses(self, x, preds, tgt_idx, n_ctx, phase_cap=4.0, eps=1e-6):
         """Smooth-L1 loss of the log-amplitudes and the amplitude-weighted
         cosine loss of the phases of the hidden patches."""
         if self.n_bins == 0:
             zero = preds[0].sum() * 0.0
             return zero, zero
-        r = self.rec_fuse(torch.cat(preds, dim=-1))        # (B, c + m, D)
+        r = self.rec_fuse(torch.cat(preds, dim=-1))  # (B, c + m, D)
         B, m = tgt_idx.shape
         shape = (B, m, self.n_channels, self.n_bins)
         a_hat = self.amp_head(self.amp_decoder(r))[:, n_ctx:].reshape(shape)
-        u_hat = self.phase_head(self.phase_decoder(r))[:, n_ctx:].reshape(
-            shape + (2,))
+        u_hat = self.phase_head(self.phase_decoder(r))[:, n_ctx:].reshape(shape + (2,))
         u_hat = F.normalize(u_hat, dim=-1, eps=eps)
         log_amp, unit, amp = self.spectrum(_gather_tokens(x, tgt_idx), eps)
         l_amp = F.smooth_l1_loss(a_hat, log_amp)
-        w = (amp / amp.mean(dim=-1, keepdim=True).clamp_min(eps)).clamp(
-            max=phase_cap)
-        l_phase = (w * (1.0 - (u_hat * unit).sum(-1))).sum() \
-            / w.sum().clamp_min(eps)
+        w = (amp / amp.mean(dim=-1, keepdim=True).clamp_min(eps)).clamp(max=phase_cap)
+        l_phase = (w * (1.0 - (u_hat * unit).sum(-1))).sum() / w.sum().clamp_min(eps)
         return l_amp, l_phase
 
 
@@ -236,19 +241,32 @@ class MADJEPACore(JEPACore):
     windows (:meth:`set_component_stats`).
     """
 
-    def __init__(self, n_tokens, in_dim, d_model=64, n_heads=4, n_layers=2,
-                 pred_layers=1, dropout=0.0, encoder_norm=False,
-                 weights=(0.45, 0.45, 0.10), cls_hidden=128):
-        super().__init__(n_tokens, in_dim, d_model=d_model, n_heads=n_heads,
-                         n_layers=n_layers, pred_layers=pred_layers,
-                         dropout=dropout, target_mode='ema',
-                         encoder_norm=encoder_norm)
-        self.student = _TokenEncoder(n_tokens, in_dim, d_model, n_heads,
-                                     max(1, n_layers // 2), dropout,
-                                     encoder_norm)
-        self.classifier = nn.Sequential(
-            nn.Linear(d_model, cls_hidden), nn.GELU(),
-            nn.Linear(cls_hidden, 1))
+    def __init__(
+        self,
+        n_tokens,
+        in_dim,
+        d_model=64,
+        n_heads=4,
+        n_layers=2,
+        pred_layers=1,
+        dropout=0.0,
+        encoder_norm=False,
+        weights=(0.45, 0.45, 0.10),
+        cls_hidden=128,
+    ):
+        super().__init__(
+            n_tokens,
+            in_dim,
+            d_model=d_model,
+            n_heads=n_heads,
+            n_layers=n_layers,
+            pred_layers=pred_layers,
+            dropout=dropout,
+            target_mode='ema',
+            encoder_norm=encoder_norm,
+        )
+        self.student = _TokenEncoder(n_tokens, in_dim, d_model, n_heads, max(1, n_layers // 2), dropout, encoder_norm)
+        self.classifier = nn.Sequential(nn.Linear(d_model, cls_hidden), nn.GELU(), nn.Linear(cls_hidden, 1))
         w = torch.as_tensor(weights, dtype=torch.float32)
         self.register_buffer('weights', w / w.sum().clamp_min(1e-12))
         self.register_buffer('comp_mean', torch.zeros(3))
@@ -267,27 +285,24 @@ class MADJEPACore(JEPACore):
         """The three parts of the score, each (B, K, m), and the target
         embeddings (B, T, D)."""
         err, h_all = super().multi_mask_errors(x, ctx_idx, tgt_idx)
-        kd = (self.student(x) - h_all).pow(2).mean(-1)     # (B, T)
+        kd = (self.student(x) - h_all).pow(2).mean(-1)  # (B, T)
         cls = torch.sigmoid(self.classifier(h_all.mean(1))).view(-1, 1, 1)
         return (err, kd[:, tgt_idx.to(x.device)], cls.expand_as(err)), h_all
 
     def set_component_stats(self, mean, std):
         self.comp_mean.copy_(torch.as_tensor(mean, dtype=torch.float32))
-        self.comp_std.copy_(torch.as_tensor(std, dtype=torch.float32)
-                            .clamp_min(1e-8))
+        self.comp_std.copy_(torch.as_tensor(std, dtype=torch.float32).clamp_min(1e-8))
 
     @torch.no_grad()
     def multi_mask_errors(self, x, ctx_idx, tgt_idx):
         parts, h_all = self.components(x, ctx_idx, tgt_idx)
         out = 0.0
         for i, p in enumerate(parts):
-            out = out + self.weights[i] * (p - self.comp_mean[i]) \
-                / self.comp_std[i]
+            out = out + self.weights[i] * (p - self.comp_mean[i]) / self.comp_std[i]
         return out, h_all
 
 
-def pseudo_anomalies(x, patch_len, generator=None, max_segments=3,
-                     shift=(0.5, 2.0)):
+def pseudo_anomalies(x, patch_len, generator=None, max_segments=3, shift=(0.5, 2.0)):
     """Pseudo-abnormal copies of windows, for stage 3 of ``'madjepa'``.
 
     MADJEPA (arXiv:2611.25194) inpaints a union of random ellipses of a
@@ -311,15 +326,12 @@ def pseudo_anomalies(x, patch_len, generator=None, max_segments=3,
     n_seg = torch.randint(1, max_segments + 1, (B,), generator=generator)
     for s in range(max_segments):
         length = torch.randint(lo, hi, (B, 1), generator=generator)
-        start = (torch.rand(B, 1, generator=generator)
-                 * (L - length + 1).clamp_min(1)).long()
+        start = (torch.rand(B, 1, generator=generator) * (L - length + 1).clamp_min(1)).long()
         seg = (pos >= start) & (pos < start + length)
         mask |= seg & (n_seg > s).unsqueeze(1)
     other = torch.randperm(B, generator=generator)
-    size = shift[0] + (shift[1] - shift[0]) * torch.rand(
-        B, 1, 1, generator=generator)
-    sign = torch.where(torch.rand(B, 1, 1, generator=generator) < 0.5,
-                       -1.0, 1.0)
+    size = shift[0] + (shift[1] - shift[0]) * torch.rand(B, 1, 1, generator=generator)
+    sign = torch.where(torch.rand(B, 1, 1, generator=generator) < 0.5, -1.0, 1.0)
     moved = v[other.to(x.device)] + (size * sign).to(x)
     out = torch.where(mask.unsqueeze(-1).to(x.device), moved, v)
     return out.reshape(x.shape)

@@ -47,12 +47,12 @@ class STSTJEPA(Recipe):
     (smooth L1 with ``beta = 1``, weight 0.35). The momentum goes from
     0.9996 to 0.9999; the paper reaches 0.9999 after 12,000 steps and holds
     it, here it rises over the whole (much shorter) training."""
+
     ema_momentum, ema_schedule, ema_end = 0.9996, 'linear', 0.9999
     params = dict(rec_weight=0.35)
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return ShallowTargetCore(n_tokens, _token_dim(det, n_channels),
-                                 **size)
+        return ShallowTargetCore(n_tokens, _token_dim(det, n_channels), **size)
 
     def ema_pairs(self, model):
         return [(model.target_tokenizer, model.tokenizer)]
@@ -72,12 +72,12 @@ class HEPA(Recipe):
     points and horizons for the batch (4, ours), the horizon log-uniformly
     up to the end of the window. The per-context instance normalisation of
     the paper is not applied: the detector standardises the series once."""
+
     masked = False
     params = dict(sigreg_weight=0.1, n_pairs=4)
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return HEPACore(n_tokens, _token_dim(det, n_channels),
-                        **_sizes(size, *_CAUSAL))
+        return HEPACore(n_tokens, _token_dim(det, n_channels), **_sizes(size, *_CAUSAL))
 
     def ema_pairs(self, model):
         return []
@@ -91,8 +91,8 @@ class HEPA(Recipe):
             u = torch.rand((), generator=gen).item()
             dt = int(min(T - t, max(1, round(math.exp(u * math.log(T - t))))))
             preds.append(model.predict(h[:, t - 1], dt))
-            targets.append(model.interval(xb[:, t:t + dt]))
-        pred = torch.stack(preds)                          # (n_pairs, B, D)
+            targets.append(model.interval(xb[:, t : t + dt]))
+        pred = torch.stack(preds)  # (n_pairs, B, D)
         l_pred = F.l1_loss(pred, torch.stack(targets))
         reg = sigreg_loss(pred, num_slices=det.sigreg_slices, generator=gen)
         a = hp['sigreg_weight']
@@ -105,20 +105,23 @@ class SubJEPA(_NextLatent):
     embedding space. In every subspace the Epps-Pulley statistic is taken
     over the embeddings of all patches of the batch, as in the paper;
     the weight is that of ``'lewm'``, whose protocol the paper follows."""
+
     params = dict(sigreg_weight=0.1, subspace_dim=6)
 
     def build(self, det, n_tokens, n_channels, size, hp):
         return SubspaceLatentCore(
-            n_tokens, _token_dim(det, n_channels),
-            subspace_dim=hp['subspace_dim'], seed=det.random_state,
-            **_sizes(size, *_CAUSAL))
+            n_tokens,
+            _token_dim(det, n_channels),
+            subspace_dim=hp['subspace_dim'],
+            seed=det.random_state,
+            **_sizes(size, *_CAUSAL),
+        )
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         pred, target, reg, _ = model(xb)
         l_pred = F.mse_loss(pred, target)
         z = reg[0].reshape(-1, reg[0].size(-1))
-        l_reg = sigreg_loss(model.project(z), num_slices=det.sigreg_slices,
-                            generator=gen)
+        l_reg = sigreg_loss(model.project(z), num_slices=det.sigreg_slices, generator=gen)
         return l_pred + hp['sigreg_weight'] * l_reg, l_pred
 
 
@@ -128,6 +131,7 @@ class Straightening(_NextLatent):
     plus a curvature term ``1 - cos(v_t, v_{t+1})`` on the differences
     ``v_t = z_{t+1} - z_t`` of consecutive patch embeddings, at weight
     0.1. No EMA, no masks. The network is that of ``'lewm'``."""
+
     style = 'lewm'
     params = dict(curv_weight=0.1)
 
@@ -135,7 +139,7 @@ class Straightening(_NextLatent):
         pred, target, reg, _ = model(xb)
         l_pred = F.mse_loss(pred, target.detach())
         v = reg[0][:, 1:] - reg[0][:, :-1]
-        if v.size(1) < 2:      # two patches: no curvature
+        if v.size(1) < 2:  # two patches: no curvature
             return l_pred, l_pred
         curv = 1.0 - F.cosine_similarity(v[:, :-1], v[:, 1:], dim=-1).mean()
         return l_pred + hp['curv_weight'] * curv, l_pred
@@ -148,11 +152,11 @@ class MotionJEPA(_NextLatent):
     is predicted from their two embeddings. No EMA, no stop-gradient, no
     masks. SIGReg is taken per patch position over the batch, as for
     ``'lewm'``."""
+
     params = dict(z_weight=0.25, d_weight=2.0, diff_weight=0.5)
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return MotionCore(n_tokens, _token_dim(det, n_channels),
-                          **_sizes(size, *_CAUSAL))
+        return MotionCore(n_tokens, _token_dim(det, n_channels), **_sizes(size, *_CAUSAL))
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         pred, target, reg, _ = model(xb)
@@ -161,11 +165,11 @@ class MotionJEPA(_NextLatent):
         l_pred = F.mse_loss(pred, target)
 
         def sig(u):
-            return sigreg_loss(u.transpose(0, 1),
-                               num_slices=det.sigreg_slices, generator=gen)
+            return sigreg_loss(u.transpose(0, 1), num_slices=det.sigreg_slices, generator=gen)
 
-        return (l_pred + hp['z_weight'] * sig(z) + hp['d_weight'] * sig(d)
-                + hp['diff_weight'] * F.mse_loss(d_pred, d)), l_pred
+        return (
+            l_pred + hp['z_weight'] * sig(z) + hp['d_weight'] * sig(d) + hp['diff_weight'] * F.mse_loss(d_pred, d)
+        ), l_pred
 
 
 # ----------------------------------------------------------------------
@@ -177,6 +181,7 @@ class NJEPA(Recipe):
     predictions are trained towards the EMA targets with a smooth L1 loss
     and towards each other with a squared error; the three terms are
     summed (the text read gives no weights)."""
+
     ema_momentum, ema_schedule = 0.996, 'linear'
     params = dict(p_mean=-1.2, p_std=1.2, denoise_weight=1.0)
 
@@ -188,15 +193,12 @@ class NJEPA(Recipe):
         h_ctx = model.encoder(_gather_tokens(tokens, ctx))
         h_tgt = _gather_tokens(model.encode_target(tokens), tgt)
         B, m = tgt.shape
-        sigma = torch.exp(hp['p_mean'] + hp['p_std']
-                          * torch.randn(B, 1, 1, generator=gen))
-        noise = (sigma * torch.randn(B, m, model.mask_token2.numel(),
-                                     generator=gen)).to(xb)
+        sigma = torch.exp(hp['p_mean'] + hp['p_std'] * torch.randn(B, 1, 1, generator=gen))
+        noise = (sigma * torch.randn(B, m, model.mask_token2.numel(), generator=gen)).to(xb)
         clean = model.predict(h_ctx, ctx, tgt)
         noisy = model.predict_noisy(h_ctx, ctx, tgt, noise)
         l_pred = F.smooth_l1_loss(clean, h_tgt)
-        return (l_pred + F.smooth_l1_loss(noisy, h_tgt)
-                + hp['denoise_weight'] * F.mse_loss(noisy, clean)), l_pred
+        return (l_pred + F.smooth_l1_loss(noisy, h_tgt) + hp['denoise_weight'] * F.mse_loss(noisy, clean)), l_pred
 
 
 class GMMJEPA(Recipe):
@@ -208,26 +210,25 @@ class GMMJEPA(Recipe):
     (ours) are fitted on at most ``max_fit`` patches of the training
     windows. Its noise and mixing augmentations of speech are not used.
     The EMA momentum is that of ``'ijepa'`` (ours)."""
+
     ema_momentum, ema_schedule = 0.996, 'linear'
-    params = dict(n_components=32, weight_start=1.0, weight_end=0.01,
-                  max_fit=10000)
+    params = dict(n_components=32, weight_start=1.0, weight_end=0.01, max_fit=10000)
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return GMMJEPACore(n_tokens, _token_dim(det, n_channels),
-                           n_components=hp['n_components'], **size)
+        return GMMJEPACore(n_tokens, _token_dim(det, n_channels), n_components=hp['n_components'], **size)
 
     def pretrain(self, det, model, make_loader, device, gen, hp):
-        if det.epochs <= 0:      # the cluster head is used in training only
+        if det.epochs <= 0:  # the cluster head is used in training only
             return
         from sklearn.mixture import GaussianMixture
+
         patches = make_loader().dataset.tensors[0]
         flat = patches.reshape(-1, patches.size(-1))
         if len(flat) > hp['max_fit']:
-            keep = torch.randperm(len(flat), generator=gen)[:int(hp['max_fit'])]
+            keep = torch.randperm(len(flat), generator=gen)[: int(hp['max_fit'])]
             flat = flat[keep.sort().values]
         k = int(min(hp['n_components'], max(1, len(flat) // 2)))
-        gmm = GaussianMixture(k, covariance_type='diag', reg_covar=1e-3,
-                              max_iter=50, random_state=det.random_state)
+        gmm = GaussianMixture(k, covariance_type='diag', reg_covar=1e-3, max_iter=50, random_state=det.random_state)
         gmm.fit(flat.numpy().astype(np.float64))
         model.set_gmm(gmm.weights_, gmm.means_, gmm.covariances_)
 
@@ -235,10 +236,8 @@ class GMMJEPA(Recipe):
         pred, h_tgt, logits = model.forward_cluster(xb, ctx, tgt)
         l_pred = F.mse_loss(pred, h_tgt)
         q = model.posteriors(_gather_tokens(xb, tgt))
-        l_cluster = F.kl_div(F.log_softmax(logits, dim=-1), q,
-                             reduction='sum') / q[..., 0].numel()
-        w = hp['weight_start'] + (hp['weight_end'] - hp['weight_start']) \
-            * state['frac']
+        l_cluster = F.kl_div(F.log_softmax(logits, dim=-1), q, reduction='sum') / q[..., 0].numel()
+        w = hp['weight_start'] + (hp['weight_end'] - hp['weight_start']) * state['frac']
         return l_pred + w * l_cluster, l_pred
 
 
@@ -252,12 +251,12 @@ class VariationalJEPA(Recipe):
     ``target_std`` around the EMA target; with a stop-gradient on the EMA
     branch the KL term can only act on the online encoder, where it is
     applied to the embeddings of all patches; ``kl_weight`` is ``beta``."""
+
     ema_momentum, ema_schedule = 0.996, 'linear'
     params = dict(kl_weight=0.01, target_std=0.1)
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return VariationalJEPACore(n_tokens, _token_dim(det, n_channels),
-                                   **size)
+        return VariationalJEPACore(n_tokens, _token_dim(det, n_channels), **size)
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         mean, logvar, h_tgt, h_on = model.forward_dist(xb, ctx, tgt)
@@ -277,17 +276,15 @@ class PhiJEPA(Recipe):
     Every window is corrupted (``p = 1``). The corruptions of a series and
     their strengths are ours (:meth:`PhiJEPACore.corrupt`), and so is the
     EMA momentum, that of ``'ijepa'``."""
+
     ema_momentum, ema_schedule = 0.996, 'linear'
-    params = dict(clean_weight=0.5, p_corrupt=1.0, gain_std=0.1,
-                  noise_std=0.1)
+    params = dict(clean_weight=0.5, p_corrupt=1.0, gain_std=0.1, noise_std=0.1)
 
     def build(self, det, n_tokens, n_channels, size, hp):
-        return PhiJEPACore(n_tokens, _token_dim(det, n_channels),
-                           n_channels=n_channels, **size)
+        return PhiJEPACore(n_tokens, _token_dim(det, n_channels), n_channels=n_channels, **size)
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
-        kw = dict(p=hp['p_corrupt'], gain_std=hp['gain_std'],
-                  noise_std=hp['noise_std'])
+        kw = dict(p=hp['p_corrupt'], gain_std=hp['gain_std'], noise_std=hp['noise_std'])
         x1 = model.corrupt(xb, gen, **kw)
         x2 = model.corrupt(xb, gen, **kw)
         h_ctx = model.encoder(_gather_tokens(model.embed(x1), ctx))
@@ -310,9 +307,9 @@ class HARJEPA(Recipe):
     have no gradient under an EMA target and are left out; the momentum
     starts at 0.996 (the paper's value begins with 0.99 in the text
     read)."""
+
     ema_momentum, ema_schedule = 0.996, 'linear'
-    params = dict(sim_weight=1.0, var_weight=5.0, cov_weight=0.2,
-                  norm_weight=0.1, gamma=0.5, dispersion=0.3)
+    params = dict(sim_weight=1.0, var_weight=5.0, cov_weight=0.2, norm_weight=0.1, gamma=0.5, dispersion=0.3)
 
     def build(self, det, n_tokens, n_channels, size, hp):
         return PlainTargetCore(n_tokens, _token_dim(det, n_channels), **size)
@@ -329,9 +326,9 @@ class HARJEPA(Recipe):
         l_cov = (corr.pow(2).sum() - corr.diagonal().pow(2).sum()) / D
         tau = 1.0 + hp['dispersion'] * (math.sqrt(D) - 1.0)
         l_norm = (z.norm(dim=-1) - tau).pow(2).mean()
-        return (hp['sim_weight'] * l_pred + hp['var_weight'] * l_var
-                + hp['cov_weight'] * l_cov + hp['norm_weight'] * l_norm), \
-            l_pred
+        return (
+            hp['sim_weight'] * l_pred + hp['var_weight'] * l_var + hp['cov_weight'] * l_cov + hp['norm_weight'] * l_norm
+        ), l_pred
 
 
 class SCJEPA(Recipe):
@@ -355,24 +352,39 @@ class SCJEPA(Recipe):
     (:class:`SCJEPACore`), since the paper trains a classifier on labels
     instead. ``instance_norm=False`` is an ablation that switches the
     normalisation of each half off."""
+
     ema_momentum, ema_schedule = 0.996, 'fixed'
     masked = False
-    params = dict(n_codes=128, temperature=0.1, fine_weight=1.0,
-                  coarse_weight=0.5, mse_weight=0.1, emb_weight=1.0,
-                  com_weight=0.25, ent_sample_weight=0.005,
-                  ent_batch_weight=0.01, rec_weight_start=0.5,
-                  rec_weight_end=0.1, instance_norm=True)
+    params = dict(
+        n_codes=128,
+        temperature=0.1,
+        fine_weight=1.0,
+        coarse_weight=0.5,
+        mse_weight=0.1,
+        emb_weight=1.0,
+        com_weight=0.25,
+        ent_sample_weight=0.005,
+        ent_batch_weight=0.01,
+        rec_weight_start=0.5,
+        rec_weight_end=0.1,
+        instance_norm=True,
+    )
 
     def build(self, det, n_tokens, n_channels, size, hp):
         return SCJEPACore(
-            n_tokens, det.patch_len, n_channels, n_codes=int(hp['n_codes']),
-            temperature=hp['temperature'], mse_weight=hp['mse_weight'],
+            n_tokens,
+            det.patch_len,
+            n_channels,
+            n_codes=int(hp['n_codes']),
+            temperature=hp['temperature'],
+            mse_weight=hp['mse_weight'],
             coarse_weight=hp['coarse_weight'] / hp['fine_weight'],
-            instance_norm=hp['instance_norm'], **size)
+            instance_norm=hp['instance_norm'],
+            **size,
+        )
 
     def ema_pairs(self, model):
-        return [(model.target_encoder, model.encoder),
-                (model.target_codebook, model.codebook)]
+        return [(model.target_encoder, model.encoder), (model.target_codebook, model.codebook)]
 
     def pretrain(self, det, model, make_loader, device, gen, hp):
         # the paper removes the variables with zero variance in training
@@ -381,21 +393,28 @@ class SCJEPA(Recipe):
 
     def loss(self, det, model, xb, ctx, tgt, gen, state, hp):
         t = model.training_terms(xb)
-        rec_weight = hp['rec_weight_start'] + (
-            hp['rec_weight_end'] - hp['rec_weight_start']) * state['frac']
-        loss = (hp['fine_weight'] * (t['kl_fine']
-                                     + hp['mse_weight'] * t['mse_fine'])
-                + hp['coarse_weight'] * t['kl_coarse']
-                + hp['emb_weight'] * t['emb'] + hp['com_weight'] * t['com']
-                + hp['ent_sample_weight'] * t['ent_sample']
-                - hp['ent_batch_weight'] * t['ent_batch']
-                + rec_weight * t['rec'])
+        rec_weight = hp['rec_weight_start'] + (hp['rec_weight_end'] - hp['rec_weight_start']) * state['frac']
+        loss = (
+            hp['fine_weight'] * (t['kl_fine'] + hp['mse_weight'] * t['mse_fine'])
+            + hp['coarse_weight'] * t['kl_coarse']
+            + hp['emb_weight'] * t['emb']
+            + hp['com_weight'] * t['com']
+            + hp['ent_sample_weight'] * t['ent_sample']
+            - hp['ent_batch_weight'] * t['ent_batch']
+            + rec_weight * t['rec']
+        )
         return loss, t['kl_fine']
 
 
 MORE_RECIPES = {
-    'ststjepa': STSTJEPA(), 'hepa': HEPA(), 'subjepa': SubJEPA(),
-    'straight': Straightening(), 'motionjepa': MotionJEPA(),
-    'njepa': NJEPA(), 'gmmjepa': GMMJEPA(), 'variational': VariationalJEPA(),
-    'phijepa': PhiJEPA(), 'harjepa': HARJEPA(),
+    'ststjepa': STSTJEPA(),
+    'hepa': HEPA(),
+    'subjepa': SubJEPA(),
+    'straight': Straightening(),
+    'motionjepa': MotionJEPA(),
+    'njepa': NJEPA(),
+    'gmmjepa': GMMJEPA(),
+    'variational': VariationalJEPA(),
+    'phijepa': PhiJEPA(),
+    'harjepa': HARJEPA(),
 }

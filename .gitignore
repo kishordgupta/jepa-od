@@ -6,13 +6,23 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# the built documentation site
+docs/_build/
 .DS_Store
 
-# third-party benchmark datasets (fetch with benchmarks/download_data.py)
+# third-party benchmark datasets (fetch with study/benchmarks/download_data.py); also a link to them
 data/
+/study/data
 
 # local reference copies of third-party files
 downloads/
 
-# per-task files of benchmarks/bench_extended.py; results/extended_results.csv is their merge
-results/extended_parts/
+# per-task files of study/benchmarks/bench_extended.py; study/results/extended_results.csv is their merge
+study/results/extended_parts/

@@ -6,9 +6,9 @@ build-backend = "setuptools.build_meta"
 name = "jepa-od"
 dynamic = ["version"]
 description = "Joint-Embedding Predictive Architectures for outlier detection (PyOD-compatible, tabular and time series)"
-# the text of the PyPI page: the library only. README.md, the report of the study, stays in the repository
-readme = "PYPI_README.md"
-requires-python = ">=3.9"
+# README.md is the page of the library and the text of the PyPI page. The study is in study/ and in no release.
+readme = "README.md"
+requires-python = ">=3.11"
 license = "BSD-2-Clause"
 license-files = ["LICENSE"]
 authors = [{name = "Kishor Datta Gupta"}]
@@ -23,24 +23,54 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
 ]
-# pyod 3.6.7 is the first release whose deep-learning base class is the one the
-# test suite ran against (3.6.8 and 3.6.9). tqdm is imported by that base class
-# (pyod.models.base_dl) and PyOD does not install it.
-dependencies = ["numpy", "scikit-learn", "torch>=2.0", "pyod>=3.6.7", "tqdm"]
+# The lower bounds are the versions the job "oldest dependencies" of .github/workflows/ci.yml installs and
+# tests. pyod 3.6.7 is the first release whose deep-learning base class is the one the test suite ran
+# against. tqdm is imported by that base class (pyod.models.base_dl) and PyOD does not install it.
+dependencies = [
+    "numpy>=1.24",
+    "scikit-learn>=1.3",
+    "torch>=2.0",
+    "pyod>=3.6.7",
+    "tqdm>=4.60",
+]
 
 [project.optional-dependencies]
-test = ["pytest"]
+test = ["pytest>=8", "pytest-cov>=5"]
+lint = ["ruff>=0.9", "mypy>=1.14"]
+docs = ["sphinx>=8", "furo", "myst-parser>=4"]
 benchmarks = ["pandas", "scipy"]
+dev = ["jepa-od[test,lint,docs]", "pre-commit", "build", "twine"]
 
 [project.urls]
 Homepage = "https://github.com/kishordgupta/jepa-od"
+Documentation = "https://kishordgupta.github.io/jepa-od/"
 Repository = "https://github.com/kishordgupta/jepa-od"
 Issues = "https://github.com/kishordgupta/jepa-od/issues"
+Changelog = "https://github.com/kishordgupta/jepa-od/blob/main/CHANGELOG.md"
 
 [tool.setuptools]
 packages = ["jepa_od"]
 
+[tool.setuptools.package-data]
+jepa_od = ["py.typed"]
+
 [tool.setuptools.dynamic]
 version = {attr = "jepa_od.__version__"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["jepa_od"]
+
+[tool.coverage.report]
+show_missing = true

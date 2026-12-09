@@ -1,5 +1,10 @@
 # JEPA-OD: Joint-Embedding Predictive Architectures for Outlier Detection
 
+> **This branch, `study`, holds the benchmark study** as it stood at version 0.7.0 of the library: this
+> report, `REPORT.md`, `LEADERBOARD.md`, the scripts in `benchmarks/`, the results in `results/`, and the
+> code of the library that produced them. The library itself continues on the branch
+> [`main`](https://github.com/kishordgupta/jepa-od). The two branches are not merged into each other.
+
 **Final report of the study and documentation of the library, version 0.7.0.**
 
 JEPA-OD is a family of PyOD-compatible outlier detectors that use a Joint-Embedding Predictive
@@ -14,7 +19,7 @@ pip install jepa-od
 | | |
 |---|---|
 | detectors | `JEPAOD` (tabular rows), `TJEPAOD` (tabular rows, T-JEPA recipe), `TSJEPAOD` (uni- and multivariate time series) |
-| JEPA versions of `TSJEPAOD` | 27, selected with `variant=...` |
+| JEPA versions of `TSJEPAOD` | 34, selected with `variant=...` |
 | anomaly scores | `pred`, `embed`, `combined`, and for time series `window` and `multiscale` |
 | benchmarks | ADBench (47 tabular datasets); synthetic series, SKAB and NAB; TSB-AD (1070 series) |
 | compared with | 12 tabular and 14 time-series detectors of PyOD, the numbers TSB-AD publishes, the same networks without training, and no network at all |

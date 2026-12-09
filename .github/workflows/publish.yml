@@ -1,5 +1,6 @@
-# Builds the source distribution and the wheel, tries the wheel in an empty
-# environment, and uploads both files to PyPI when a tag v* is pushed. PyPI
+# Runs when a tag v* is pushed: builds the source distribution and the wheel, checks that they hold the
+# library only, tries the wheel in an empty environment, runs the test suite on the wheel, uploads both
+# files to PyPI and creates the GitHub release with the notes of the version from CHANGELOG.md. PyPI
 # accepts the upload through a trusted publisher
 # (repository kishordgupta/jepa-od, workflow publish.yml, environment pypi),
 # so no token is stored anywhere.
@@ -29,6 +30,10 @@ jobs:
         run: |
           test -f "dist/jepa_od-${GITHUB_REF_NAME#v}.tar.gz"
           test -f "dist/jepa_od-${GITHUB_REF_NAME#v}-py3-none-any.whl"
+      - name: CHANGELOG.md must have a section for the version
+        run: grep -q "^## \[${GITHUB_REF_NAME#v}\]" CHANGELOG.md
+      - name: The release files hold the library only
+        run: python .github/scripts/check_release_files.py dist
       - name: Install the wheel into an empty environment and use it
         run: |
           python -m venv /tmp/clean
@@ -42,8 +47,35 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  publish:
+  test:
+    # the test suite on the wheel that will be uploaded, not on the checkout
     needs: build
+    runs-on: ubuntu-latest
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Install the wheel and pytest
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install dist/*.whl "pytest>=8"
+      - name: Run the tests outside the checkout
+        run: |
+          cp -R tests /tmp/tests
+          cd /tmp
+          python -c "import jepa_od; assert 'site-packages' in jepa_od.__file__, jepa_od.__file__"
+          python -m pytest tests -p no:cacheprovider
+
+  publish:
+    needs: [build, test]
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -56,3 +88,23 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    # after the upload, so that a problem here cannot hold back a version
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Create the release with the notes of the version from CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="[$version]" '/^## \[/ { inside = index($0, v) > 0; next } inside' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "jepa-od $version" --notes-file notes.md

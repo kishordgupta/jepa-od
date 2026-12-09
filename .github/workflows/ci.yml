@@ -1,0 +1,144 @@
+# Runs on every push to main and on every pull request: the lint and type checks, the test suite on every
+# supported Python version, the test suite with the oldest versions of the requirements that
+# pyproject.toml allows, the build of the release files, and the build of the documentation.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # the tests fit small networks: more threads than this only make the runners slower
+  OMP_NUM_THREADS: "2"
+  MKL_NUM_THREADS: "2"
+
+jobs:
+  lint:
+    name: lint and types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install the package and the lint tools
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[lint]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+
+  test:
+    name: tests (Python ${{ matrix.python-version }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    # Linux is the reference. macOS and Windows report their result without failing the run, until each
+    # has been seen to pass on GitHub's machines.
+    continue-on-error: ${{ matrix.os != 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        include:
+          - os: macos-latest
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.13"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install torch without CUDA
+        if: runner.os == 'Linux'
+        run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Install the package and the test tools
+        run: python -m pip install -e ".[test]"
+      - name: Versions
+        run: python -c "import sys, numpy, sklearn, torch, pyod; print(sys.version); print('numpy', numpy.__version__, 'scikit-learn', sklearn.__version__, 'torch', torch.__version__, 'pyod', pyod.__version__)"
+      - name: Tests
+        run: python -m pytest --cov=jepa_od --cov-report=term-missing --cov-report=xml
+      - uses: actions/upload-artifact@v7
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        with:
+          name: coverage
+          path: coverage.xml
+
+  oldest:
+    name: tests (oldest requirements, Python 3.11)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Pin every requirement of pyproject.toml to its lower bound
+        run: |
+          python - <<'EOF' > oldest.txt
+          import tomllib
+          for requirement in tomllib.load(open('pyproject.toml', 'rb'))['project']['dependencies']:
+              assert '>=' in requirement, f'{requirement} has no lower bound'
+              print(requirement.replace('>=', '=='))
+          EOF
+          cat oldest.txt
+      - name: Install them, torch without CUDA
+        run: |
+          python -m pip install -r oldest.txt --extra-index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[test]"
+          python -m pip check
+      - name: Versions
+        run: python -m pip list
+      - name: Tests
+        run: python -m pytest
+
+  build:
+    name: release files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Build the source distribution and the wheel
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+      - name: The release files hold the library only
+        run: python .github/scripts/check_release_files.py dist
+      - name: Install the wheel into an empty environment and use it
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          /tmp/clean/bin/python -m pip install dist/*.whl
+          cd /tmp
+          /tmp/clean/bin/python -c "import numpy as np, jepa_od; from jepa_od import JEPAOD, TJEPAOD, TSJEPAOD; TSJEPAOD(window_size=40, patch_len=5, epochs=1, verbose=0).fit(np.random.RandomState(0).randn(600, 1)); print('jepa_od', jepa_od.__version__, 'works in an empty environment')"
+
+  docs:
+    name: documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install the package and the documentation tools
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[docs]"
+      - name: Build the pages; a warning fails the build
+        run: python -m sphinx -W --keep-going -b html docs docs/_build/html

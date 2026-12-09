@@ -1,5 +1,11 @@
 # jepa-od
 
+[![PyPI](https://img.shields.io/pypi/v/jepa-od)](https://pypi.org/project/jepa-od/)
+[![Python](https://img.shields.io/pypi/pyversions/jepa-od)](https://pypi.org/project/jepa-od/)
+[![CI](https://github.com/kishordgupta/jepa-od/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kishordgupta/jepa-od/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-kishordgupta.github.io-blue)](https://kishordgupta.github.io/jepa-od/)
+[![License](https://img.shields.io/badge/license-BSD--2--Clause-blue)](https://github.com/kishordgupta/jepa-od/blob/main/LICENSE)
+
 Outlier detectors built on Joint-Embedding Predictive Architectures (JEPA), with the interface of
 [PyOD](https://github.com/yzhao062/pyod).
 
@@ -25,7 +31,7 @@ pickled and work with `sklearn.clone`.
 pip install jepa-od
 ```
 
-Python 3.9 or later. The installation brings numpy, scikit-learn, torch (2.0 or later), tqdm and pyod
+Python 3.11 or later. The installation brings numpy, scikit-learn, torch (2.0 or later), tqdm and pyod
 (3.6.7 or later). A GPU is used when one is available and is not required.
 
 ## Usage
@@ -100,6 +106,10 @@ the same for every version.
 `help(TSJEPAOD)` describes each version and names its paper. `variant_params` overrides the
 constants of a version, and `epochs=0` gives the untrained network of any version.
 
+Sixteen versions are stable and eighteen are experimental: `jepa_od.STABLE_VARIANTS` and
+`jepa_od.EXPERIMENTAL_VARIANTS` list them. An experimental version can change or be removed in a minor
+release; the [stability policy](https://kishordgupta.github.io/jepa-od/stability.html) says what is kept.
+
 ## Options
 
 `JEPAOD` and `TSJEPAOD`: `mask_mode` (`random`, `block`, `forecast`, `mixed`), `mask_ratio`,
@@ -125,11 +135,28 @@ a function of its own (`vus`, `auc_pr`, `auc_roc`, `standard_f1`, `pa_f1`, `even
 `affiliation_f1`), and `acf_window` gives the dominant period that TSB-AD uses as the window. The
 definitions follow TSB-AD's evaluation code. The five F measures choose their threshold with the labels.
 
+## Documentation
+
+<https://kishordgupta.github.io/jepa-od/> has the quickstart, advice on the choice of a score and a
+version, the table of the 34 versions, the API reference and the stability policy.
+[CHANGELOG.md](https://github.com/kishordgupta/jepa-od/blob/main/CHANGELOG.md) lists what changed in
+each version.
+
 ## Status
 
-Alpha: research code. No detector is best on every kind of data, so run a simple baseline next to it,
-such as PyOD's `TimeSeriesOD` with `KNN` for series or `IForest` for rows. Source, tests, benchmarks and
-issues: <https://github.com/kishordgupta/jepa-od>.
+Alpha. No detector is best on every kind of data, so run a simple baseline next to it, such as PyOD's
+`TimeSeriesOD` with `KNN` for series or `IForest` for rows. The library comes from a benchmark study on
+ADBench, SKAB, NAB and TSB-AD, whose scripts, results and report are in the folder
+[`study/`](https://github.com/kishordgupta/jepa-od/tree/main/study) of the repository and not in the
+installed package.
+
+## Contributing and citing
+
+Bug reports and pull requests are welcome:
+[CONTRIBUTING.md](https://github.com/kishordgupta/jepa-od/blob/main/CONTRIBUTING.md) says how to set up
+the repository and what a change needs. To cite the software, use
+[CITATION.cff](https://github.com/kishordgupta/jepa-od/blob/main/CITATION.cff), which GitHub shows as
+"Cite this repository".
 
 ## License
 

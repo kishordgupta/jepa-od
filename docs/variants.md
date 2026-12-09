@@ -1,0 +1,69 @@
+# The versions of `TSJEPAOD`
+
+`TSJEPAOD(variant=...)` selects the JEPA recipe that trains the network: its target mechanism, its loss
+and, for some versions, its network. The scores, the model sizes, the optimiser, the training budget and
+the interface are the detector's own and the same for every version.
+
+```python
+import jepa_od
+
+jepa_od.VARIANTS                 # all 34 names
+jepa_od.STABLE_VARIANTS          # the 16 that the stability policy covers
+jepa_od.EXPERIMENTAL_VARIANTS    # the 18 that may change or go in a minor release
+```
+
+The versions fall into four groups:
+
+- **S**: one shared encoder and a regulariser against collapse, hidden patches as targets;
+- **E**: targets from an EMA copy or a frozen teacher, hidden patches as targets;
+- **N**: prediction of the next patches, no hidden patches (`mask_mode` and `mask_ratio` do not apply);
+- **C**: predictions as distributions over a codebook.
+
+| `variant` | status | group | what trains the network | source |
+|---|---|---|---|---|
+| `'lejepa'` (default) | stable | S | per-patch linear tokenizer, learned positions, encoder without a final norm; SIGReg; squared error | [LeJEPA](https://arxiv.org/abs/2511.08544) |
+| `'vicreg'` | stable | S | `'lejepa'` with VICReg variance and covariance terms in place of SIGReg | [EB-JEPA](https://arxiv.org/abs/2602.03604) |
+| `'kerjepa'` | stable | S | a closed-form kernel discrepancy in place of SIGReg, standardised targets | [KerJEPA](https://arxiv.org/abs/2512.19605) |
+| `'lpjepa'` | stable | S | non-negative embeddings matched to a rectified Laplace distribution | [Rectified LpJEPA](https://arxiv.org/abs/2602.01456) |
+| `'lambdajepa'` | stable | S | a Gaussian divergence (SACReg) in place of SIGReg | [lambda-JEPA](https://arxiv.org/abs/2609.35288) |
+| `'ijepa'` | stable | E | the network of `'lejepa'`; EMA target encoder, normalised targets; squared error | I-JEPA |
+| `'tsjepa'` | stable | E | convolutional patch tokenizer, sinusoidal positions, encoder with a final LayerNorm; EMA copy of the whole encoder, normalised targets; absolute error | [TS-JEPA](https://arxiv.org/abs/2509.25449) |
+| `'tjepa'` | stable | E | linear tokenizer, sinusoidal positions, [REG] token, post-norm encoder with a normalised output; EMA copy of the whole encoder; squared error | [T-JEPA](https://arxiv.org/abs/2410.05016), a tabular method applied to patch tokens |
+| `'vjepa'` | stable | E | `'ijepa'` with an absolute-error loss | [V-JEPA](https://arxiv.org/abs/2404.08471) |
+| `'vjepa21'` | stable | E | also predicts the visible patches, at several encoder depths | [V-JEPA 2.1](https://arxiv.org/abs/2603.14482) |
+| `'cjepa'` | stable | E | `'ijepa'` plus VICReg terms on the context embeddings | [C-JEPA](https://arxiv.org/abs/2410.19560) |
+| `'sjepa'` | stable | E | `'ijepa'` with a Gaussian latent for the predictor and a KL term | [stochastic-latent JEPA](https://arxiv.org/abs/2611.09302) |
+| `'salt'` | stable | E | a teacher trained by masked reconstruction, then frozen, provides the targets | [SALT](https://arxiv.org/abs/2509.24317) |
+| `'njepa'` | experimental | E | `'ijepa'` with a second predictor whose mask tokens carry Gaussian noise | [N-JEPA](https://arxiv.org/abs/2507.15216) |
+| `'gmmjepa'` | experimental | E | `'ijepa'` plus a cluster head trained on the soft posteriors of a frozen Gaussian mixture of the patches | [GMM-anchored JEPA](https://arxiv.org/abs/2602.09040) (speech) |
+| `'variational'` | experimental | E | the predictor returns a Gaussian; `pred` is a negative log-likelihood | [VJEPA](https://arxiv.org/abs/2601.14354) |
+| `'phijepa'` | experimental | E | two prediction stages, towards a corrupted and then the clean view; cosine distance | [PhiJEPA](https://arxiv.org/abs/2611.27516) |
+| `'ststjepa'` | experimental | E | the targets come from an EMA copy of the tokenizer, not of the encoder, and are not normalised; a reconstruction term on the predictions | [STST-JEPA](https://arxiv.org/abs/2607.06629) (EEG) |
+| `'harjepa'` | experimental | E | an EMA target that is not normalised; VICReg terms and a norm term on the predictions | [HAR-JEPA](https://arxiv.org/abs/2607.16350) (wearable sensors) |
+| `'hitsjepa'` | experimental | E | Huber loss between layer-normalised predictions and targets, a spectral term on the embeddings, VICReg terms on the online embeddings | [JEPA-HITS](https://arxiv.org/abs/2611.02489) (industrial sensor series) |
+| `'rejepa'` | experimental | E | the network of `'vjepa21'` plus two decoders that reconstruct the Fourier amplitudes and phases of the hidden patches | [Re-JEPA](https://arxiv.org/abs/2611.27299) (surface EMG) |
+| `'madjepa'` | experimental | E | three stages: `'ijepa'` with a smooth L1 loss, a student distilled from the frozen target encoder, a classifier of pseudo-abnormal windows; `pred` is the weighted sum of the three parts | [MADJEPA](https://arxiv.org/abs/2611.25194) (anomaly detection in medical images) |
+| `'lenepa'` | stable | N | a causal Transformer predicts the embedding of the next patch; SIGReg per window | [LeNEPA](https://arxiv.org/abs/2607.00958) |
+| `'lewm'` | stable | N | next-patch embedding prediction with SIGReg per patch position; the paper's action input is removed | [LeWorldModel](https://arxiv.org/abs/2603.19312) |
+| `'subjepa'` | experimental | N | `'lewm'` with SIGReg in frozen random subspaces | [Sub-JEPA](https://arxiv.org/abs/2605.09241) |
+| `'straight'` | experimental | N | next-patch prediction with a stop-gradient and a curvature term on the embedding path | [temporal straightening](https://arxiv.org/abs/2603.12231) |
+| `'motionjepa'` | experimental | N | `'lewm'` plus an embedding of the difference of consecutive patches (DISReg) | [MotionJEPA](https://arxiv.org/abs/2609.23881) |
+| `'hepa'` | experimental | N | a causal encoder and a horizon-conditioned predictor predict the embedding of the next 1, 2, 4, ... patches; SIGReg on the predictions | [HEPA](https://arxiv.org/abs/2605.11130) (event prediction in time series) |
+| `'cfjepa'` | stable | N | crops as context, forward prediction of three zones, convolutional encoder | [CF-JEPA](https://arxiv.org/abs/2606.07031) |
+| `'logcosh'` | experimental | N | `'lewm'` with `log cosh` of the prediction error in place of its square | [ReJEPA](https://arxiv.org/abs/2611.31910) |
+| `'lindjepa'` | experimental | N | `'lewm'` with a quarter of the embedding following one learned linear map and the rest an additive update from the Transformer | [LiND-JEPA](https://arxiv.org/abs/2611.40543) |
+| `'svreg'` | experimental | N | a floor on the spread of the embeddings along random directions in place of SIGReg, slow channels and a gated residual predictor | [Slow SVReg](https://arxiv.org/abs/2611.35007) |
+| `'sadl'` | experimental | N | `'lewm'` with a projector, and a penalty when the encoder output supplies less than the projected embedding demands | [SADL](https://arxiv.org/abs/2611.21596) |
+| `'scjepa'` | experimental | C | the first half of a window predicts the second half, one variable at a time, as distributions over the prototypes of a soft codebook; EMA copies of the encoder and the codebook give the targets; a decoder reconstructs the first half | [SC-JEPA](https://arxiv.org/abs/2602.04643), first published as MTS-JEPA |
+
+## What the table does not say
+
+- Every version is written from its paper. None is the authors' code, and where a paper leaves a
+  constant or a step open it was fixed before any benchmark was run. `variant_params` overrides the
+  constants of a version, for example `TSJEPAOD(variant='vicreg', variant_params={'cov_weight': 40.0})`.
+- With one exception none of the papers defines an unsupervised anomaly score: the scores are this
+  library's. The exception is MADJEPA, and `'madjepa'` uses its weighted sum of three parts with
+  pseudo-abnormal windows of the library's own making.
+- The status says how firmly a version is kept ([](stability.md)), not how well it detects
+  ([](choosing.md)).
+- `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.

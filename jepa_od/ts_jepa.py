@@ -23,9 +23,14 @@ the same for all of them.
 """
 # License: BSD 2 clause
 
+from __future__ import annotations
+
+from typing import Any, Self
+
 import numpy as np
 import torch
 import torch.nn.functional as F
+from numpy.typing import ArrayLike
 from pyod.models.base import BaseDetector
 from sklearn.utils.validation import check_is_fitted
 
@@ -48,7 +53,7 @@ _VARIANT_DEFAULTS = {'lejepa': (False, None), 'ijepa': (False, 0.996), 'tsjepa':
 _VARIANT_DEFAULTS.update({name: (r.encoder_norm, r.ema_momentum) for name, r in RECIPES.items()})
 
 
-def validate_ts_input(X):
+def validate_ts_input(X: ArrayLike) -> np.ndarray:
     """Return a series as a float64 array of shape (n_timestamps, n_channels).
 
     The same check as ``pyod.models._ts_utils.validate_ts_input``; it is kept
@@ -345,38 +350,38 @@ class TSJEPAOD(BaseDetector):
 
     def __init__(
         self,
-        window_size=100,
-        patch_len=10,
-        step=1,
-        train_step=None,
-        max_train_windows=5000,
-        d_model=64,
-        n_heads=4,
-        n_layers=2,
-        pred_layers=1,
-        dropout=0.0,
-        mask_mode='block',
-        mask_ratio=0.3,
-        n_mask_samples=None,
-        variant='lejepa',
-        sigreg_weight=0.05,
-        sigreg_slices=128,
-        ema_momentum=None,
-        recon_weight=0.0,
-        score='pred',
-        score_aggregation='mean',
-        epochs=10,
-        lr=1e-3,
-        weight_decay=1e-4,
-        batch_size=64,
-        grad_clip=1.0,
-        encoder_norm=None,
-        variant_params=None,
-        device='auto',
-        random_state=42,
-        verbose=0,
-        contamination=0.1,
-    ):
+        window_size: int = 100,
+        patch_len: int = 10,
+        step: int = 1,
+        train_step: int | None = None,
+        max_train_windows: int = 5000,
+        d_model: int = 64,
+        n_heads: int = 4,
+        n_layers: int = 2,
+        pred_layers: int = 1,
+        dropout: float = 0.0,
+        mask_mode: str = 'block',
+        mask_ratio: float = 0.3,
+        n_mask_samples: int | None = None,
+        variant: str = 'lejepa',
+        sigreg_weight: float = 0.05,
+        sigreg_slices: int = 128,
+        ema_momentum: float | None = None,
+        recon_weight: float = 0.0,
+        score: str = 'pred',
+        score_aggregation: str = 'mean',
+        epochs: int = 10,
+        lr: float = 1e-3,
+        weight_decay: float = 1e-4,
+        batch_size: int = 64,
+        grad_clip: float | None = 1.0,
+        encoder_norm: bool | None = None,
+        variant_params: dict[str, Any] | None = None,
+        device: str = 'auto',
+        random_state: int = 42,
+        verbose: int = 0,
+        contamination: float = 0.1,
+    ) -> None:
         super().__init__(contamination=contamination)
         self.window_size = window_size
         self.patch_len = patch_len
@@ -495,7 +500,7 @@ class TSJEPAOD(BaseDetector):
         )
 
     # ------------------------------------------------------------------
-    def fit(self, X, y=None):
+    def fit(self, X: ArrayLike, y: object = None) -> Self:
         """Fit detector on a (mostly normal) time series.
 
         Parameters
@@ -559,7 +564,7 @@ class TSJEPAOD(BaseDetector):
         self.labels_ = (full > self.threshold_).astype(int)
         return self
 
-    def decision_function(self, X):
+    def decision_function(self, X: ArrayLike) -> np.ndarray:
         """Raw anomaly scores per timestamp (higher = more abnormal)."""
         check_is_fitted(self, ['decision_scores_', 'threshold_', 'labels_'])
         X = validate_ts_input(X)

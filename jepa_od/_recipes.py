@@ -14,6 +14,7 @@ paper gives one, otherwise a value fixed here before any benchmark was run
 # License: BSD 2 clause
 
 import math
+from typing import Any
 
 import torch
 import torch.nn.functional as F
@@ -56,12 +57,12 @@ class Recipe:
         Constants of the version.
     """
 
-    encoder_norm = False
-    ema_momentum = None
-    ema_schedule = None
-    ema_end = 1.0
-    masked = True
-    params = {}
+    encoder_norm: bool = False
+    ema_momentum: float | None = None
+    ema_schedule: str | None = None
+    ema_end: float = 1.0
+    masked: bool = True
+    params: dict[str, Any] = {}
 
     def build(self, det, n_tokens, n_channels, size, hp):
         raise NotImplementedError
@@ -256,7 +257,7 @@ class _Regularised(Recipe):
     """Shared-encoder versions: squared error against stop-gradient
     targets, as ``'lejepa'``, plus the version's own regulariser."""
 
-    core = JEPACore
+    core: type[torch.nn.Module] = JEPACore
 
     def build(self, det, n_tokens, n_channels, size, hp):
         if self.core is JEPACore:
@@ -325,7 +326,7 @@ class LambdaJEPA(_Regularised):
 
 class _NextLatent(Recipe):
     masked = False
-    style = None
+    style: str | None = None
 
     def build(self, det, n_tokens, n_channels, size, hp):
         return NextLatentCore(

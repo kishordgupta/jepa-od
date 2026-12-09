@@ -24,11 +24,14 @@ Isotropic Gaussian Regularization, no teacher network) or ``'ema'``
 """
 # License: BSD 2 clause
 
+from __future__ import annotations
+
 import math
 
 import numpy as np
 import torch
 import torch.nn.functional as F
+from numpy.typing import ArrayLike
 from pyod.models.base_dl import BaseDeepLearningDetector
 from pyod.utils.torch_utility import TorchDataset
 from sklearn.utils import check_array
@@ -161,40 +164,40 @@ class JEPAOD(BaseDeepLearningDetector):
 
     def __init__(
         self,
-        contamination=0.1,
-        preprocessing=True,
-        lr=1e-3,
-        epoch_num=30,
-        batch_size=64,
-        optimizer_name='adam',
-        criterion_name='mse',
-        device=None,
-        random_state=42,
-        use_compile=False,
-        compile_mode='default',
-        verbose=1,
+        contamination: float = 0.1,
+        preprocessing: bool = True,
+        lr: float = 1e-3,
+        epoch_num: int = 30,
+        batch_size: int = 64,
+        optimizer_name: str = 'adam',
+        criterion_name: str = 'mse',
+        device: str | None = None,
+        random_state: int = 42,
+        use_compile: bool = False,
+        compile_mode: str = 'default',
+        verbose: int = 1,
         optimizer_params: dict = {'weight_decay': 1e-4},
         criterion_params: dict = {},
-        d_model=64,
-        n_heads=4,
-        n_layers=2,
-        pred_layers=1,
-        dropout=0.0,
-        max_tokens=64,
-        mask_ratio=0.3,
-        mask_mode='random',
-        n_mask_samples=8,
-        target_mode='sigreg',
-        sigreg_weight=0.05,
-        sigreg_slices=128,
-        ema_momentum=0.996,
-        recon_weight=0.0,
-        score='combined',
-        error_norm=True,
-        lr_schedule=True,
-        grad_clip=1.0,
-        encoder_norm=False,
-    ):
+        d_model: int = 64,
+        n_heads: int = 4,
+        n_layers: int = 2,
+        pred_layers: int = 1,
+        dropout: float = 0.0,
+        max_tokens: int = 64,
+        mask_ratio: float = 0.3,
+        mask_mode: str = 'random',
+        n_mask_samples: int = 8,
+        target_mode: str = 'sigreg',
+        sigreg_weight: float = 0.05,
+        sigreg_slices: int = 128,
+        ema_momentum: float = 0.996,
+        recon_weight: float = 0.0,
+        score: str = 'combined',
+        error_norm: bool = True,
+        lr_schedule: bool = True,
+        grad_clip: float | None = 1.0,
+        encoder_norm: bool = False,
+    ) -> None:
         super().__init__(
             contamination=contamination,
             preprocessing=preprocessing,
@@ -338,7 +341,7 @@ class JEPAOD(BaseDeepLearningDetector):
         return self._combine(s_pred, s_emb)
 
     @torch.no_grad()
-    def token_embeddings(self, X, batch_size=None):
+    def token_embeddings(self, X: ArrayLike, batch_size: int | None = None) -> np.ndarray:
         """Embeddings of the fitted encoder, for use by another detector.
 
         Parameters

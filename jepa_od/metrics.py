@@ -37,7 +37,12 @@ definition.
 """
 # License: BSD 2 clause
 
+from __future__ import annotations
+
+from collections.abc import Sequence
+
 import numpy as np
+from numpy.typing import ArrayLike
 from sklearn.metrics import average_precision_score, precision_recall_curve, roc_auc_score
 
 __all__ = [
@@ -67,7 +72,7 @@ METRICS = (
 )
 
 
-def _check(label, score):
+def _check(label: ArrayLike, score: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
     label = np.asarray(label).astype(int).ravel()
     score = np.asarray(score, dtype=np.float64).ravel()
     if label.shape != score.shape:
@@ -114,13 +119,13 @@ def _best(values):
 # ----------------------------------------------------------------------
 # threshold-free measures
 # ----------------------------------------------------------------------
-def auc_roc(label, score):
+def auc_roc(label: ArrayLike, score: ArrayLike) -> float:
     """Area under the ROC curve."""
     label, score = _check(label, score)
     return float(roc_auc_score(label, score))
 
 
-def auc_pr(label, score):
+def auc_pr(label: ArrayLike, score: ArrayLike) -> float:
     """Average precision."""
     label, score = _check(label, score)
     return float(average_precision_score(label, score))
@@ -151,7 +156,7 @@ def _extended_runs(starts, ends, window, n):
     return first, last
 
 
-def vus(label, score, window=100, n_thresholds=250):
+def vus(label: ArrayLike, score: ArrayLike, window: int = 100, n_thresholds: int = 250) -> tuple[float, float]:
     """VUS-ROC and VUS-PR.
 
     Parameters
@@ -200,14 +205,14 @@ def vus(label, score, window=100, n_thresholds=250):
 # ----------------------------------------------------------------------
 # best F over thresholds
 # ----------------------------------------------------------------------
-def standard_f1(label, score):
+def standard_f1(label: ArrayLike, score: ArrayLike) -> float:
     """Best point-wise F1 over all thresholds (every distinct score)."""
     label, score = _check(label, score)
     precision, recall, _ = precision_recall_curve(label, score)
     return float(np.max(2 * precision * recall / (precision + recall + 0.00001)))
 
 
-def pa_f1(label, score, n_thresholds=100):
+def pa_f1(label: ArrayLike, score: ArrayLike, n_thresholds: int = 100) -> float:
     """Best F1 after point adjustment.
 
     For a threshold, every anomaly with at least one flagged timestamp
@@ -230,7 +235,7 @@ def pa_f1(label, score, n_thresholds=100):
     return _best(f1)
 
 
-def event_f1(label, score, n_thresholds=100):
+def event_f1(label: ArrayLike, score: ArrayLike, n_thresholds: int = 100) -> float:
     """Best F1 of event recall (share of anomalies with a flagged
     timestamp) and point-wise precision.
 
@@ -275,7 +280,7 @@ def _cums(binary):
     return (np.concatenate([[0], np.cumsum(binary)]), np.concatenate([[0], np.cumsum(start)]), start)
 
 
-def range_f1(label, score, n_thresholds=100, alpha=0.2):
+def range_f1(label: ArrayLike, score: ArrayLike, n_thresholds: int = 100, alpha: float = 0.2) -> float:
     """Best range-based F1: range recall with existence weight ``alpha``
     and range precision (the same formula with the roles swapped and no
     existence term)."""
@@ -382,7 +387,7 @@ def _affiliation(gs, ge, bounds, ps, pe):
     return precision, recall
 
 
-def affiliation_f1(label, score, n_thresholds=100):
+def affiliation_f1(label: ArrayLike, score: ArrayLike, n_thresholds: int = 100) -> float:
     """Best affiliation F1.
 
     Events are half-open intervals of timestamps. Every real event owns
@@ -405,7 +410,7 @@ def affiliation_f1(label, score, n_thresholds=100):
 
 
 # ----------------------------------------------------------------------
-def acf_window(x, max_lag=400, base=3):
+def acf_window(x: ArrayLike, max_lag: int = 400, base: int = 3) -> int:
     """Dominant period of a series, the label extension TSB-AD uses for
     the VUS measures: the lag (from ``base`` on) of the highest local
     maximum of the autocorrelation of the first 20,000 values; 125 if it
@@ -430,7 +435,9 @@ def acf_window(x, max_lag=400, base=3):
     return 125 if period > 300 else period
 
 
-def ts_metrics(label, score, window=100, metrics=METRICS):
+def ts_metrics(
+    label: ArrayLike, score: ArrayLike, window: int = 100, metrics: Sequence[str] = METRICS
+) -> dict[str, float]:
     """All measures of one score vector.
 
     Parameters

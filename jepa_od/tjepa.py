@@ -77,8 +77,7 @@ class TJEPAOD(JEPAOD):
 
     criterion_name : str, optional (default='mse')
 
-    device, random_state, use_compile, compile_mode, verbose,
-    optimizer_params, criterion_params
+    device, random_state, use_compile, compile_mode, verbose, optimizer_params, criterion_params
         See :class:`pyod.models.base_dl.BaseDeepLearningDetector`.
 
     d_model : int, optional (default=64)

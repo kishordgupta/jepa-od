@@ -34,7 +34,7 @@ class TestMetrics(unittest.TestCase):
 
     def test_against_tsb_ad(self):
         # values computed with TSB-AD's own code (commit 303dffb) by
-        # benchmarks/check_metrics_tsb.py --fixture
+        # study/benchmarks/check_metrics_tsb.py --fixture
         data = np.load(FIXTURE)
         self.assertEqual(tuple(data['names']), METRICS)
         self.assertGreaterEqual(int(data['n']), 30)

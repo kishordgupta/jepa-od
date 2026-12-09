@@ -5,11 +5,12 @@
 * :class:`jepa_od.TSJEPAOD` -- time-series detector (PyOD time-series API);
   ``variant`` selects the JEPA version (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and thirty more)
 * :mod:`jepa_od.metrics`    -- the nine evaluation measures of the TSB-AD benchmark for a score vector
+* ``VARIANTS``, ``STABLE_VARIANTS``, ``EXPERIMENTAL_VARIANTS`` -- the names ``variant`` accepts
 """
 
 from .jepa import JEPAOD
 from .tjepa import TJEPAOD
-from .ts_jepa import TSJEPAOD
+from .ts_jepa import EXPERIMENTAL_VARIANTS, STABLE_VARIANTS, TSJEPAOD, VARIANTS
 
-__all__ = ['JEPAOD', 'TJEPAOD', 'TSJEPAOD']
+__all__ = ['EXPERIMENTAL_VARIANTS', 'JEPAOD', 'STABLE_VARIANTS', 'TJEPAOD', 'TSJEPAOD', 'VARIANTS']
 __version__ = '0.7.0'

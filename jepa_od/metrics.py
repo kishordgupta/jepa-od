@@ -4,22 +4,22 @@ The nine measures that the TSB-AD benchmark (Liu and Paparrizos, NeurIPS
 2024) reports for a score vector, written with numpy so that a series of
 a million timestamps takes seconds:
 
-==================  ====================================================
-``'AUC-ROC'``       area under the ROC curve
-``'AUC-PR'``        average precision
-``'VUS-ROC'``       volume under the ROC surface (Paparrizos et al.,
-                    2022; Boniol et al., 2025): range-AUC with the
-                    labels extended by ``0 .. window`` timestamps,
-                    averaged over the extensions
-``'VUS-PR'``        the same for the precision-recall curve; the measure
-                    TSB-AD ranks by
-``'Standard-F1'``   best point-wise F1 over all thresholds
-``'PA-F1'``         best F1 after point adjustment: an anomaly counts as
-                    found in full once one of its timestamps is flagged
+====================  ====================================================
+``'AUC-ROC'``         area under the ROC curve
+``'AUC-PR'``          average precision
+``'VUS-ROC'``         volume under the ROC surface (Paparrizos et al.,
+                      2022; Boniol et al., 2025): range-AUC with the
+                      labels extended by ``0 .. window`` timestamps,
+                      averaged over the extensions
+``'VUS-PR'``          the same for the precision-recall curve; the measure
+                      TSB-AD ranks by
+``'Standard-F1'``     best point-wise F1 over all thresholds
+``'PA-F1'``           best F1 after point adjustment: an anomaly counts as
+                      found in full once one of its timestamps is flagged
 ``'Event-based-F1'``  best F1 of event recall and point precision
-``'R-based-F1'``    best range-based F1 (Tatbul et al., 2018)
-``'Affiliation-F'``  best affiliation F1 (Huet et al., 2022)
-==================  ====================================================
+``'R-based-F1'``      best range-based F1 (Tatbul et al., 2018)
+``'Affiliation-F'``   best affiliation F1 (Huet et al., 2022)
+====================  ====================================================
 
 The first four need no threshold. The other five are the best value over
 100 thresholds spread evenly between the lowest and the highest score,
@@ -27,7 +27,7 @@ that is, with a threshold chosen with the labels, as TSB-AD reports them.
 
 The definitions, including their edge cases, follow TSB-AD's
 ``TSB_AD.evaluation`` so that numbers can be compared with that
-benchmark. ``benchmarks/check_metrics_tsb.py`` compares every function
+benchmark. ``study/benchmarks/check_metrics_tsb.py`` compares every function
 with TSB-AD's own on random and on real score vectors; the notes below
 name the edge cases that are TSB-AD's and not part of the measure's
 definition.

@@ -11,7 +11,10 @@ how to set it up and what a change needs before it can be merged.
 | `tests/` | the test suite |
 | `docs/` | the pages of the documentation site |
 | `examples/` | a runnable example |
-| `study/` | the benchmark study behind the library: scripts, results and reports. It is not part of a release |
+
+The benchmark study behind the library, with its scripts, results and reports, is on the branch
+[`study`](https://github.com/kishordgupta/jepa-od/tree/study). That branch is a record: it is not merged into `main`, and `main` is not merged
+into it.
 
 ## Set up
 
@@ -66,8 +69,8 @@ One test file is enough while working on one module, for example `python -m pyte
 ### Claims about accuracy
 
 The library makes no claim about a detector that the study has not tested. A statement such as "version X
-is better on data of kind Y" needs a benchmark in `study/` whose comparisons and tests were written
-down and committed before the runs, as the plans in `study/results/*_plan.md` are. Anything else is
+is better on data of kind Y" needs a benchmark on the branch `study` whose comparisons and tests were
+written down and committed before the runs, as the plans in `results/*_plan.md` there are. Anything else is
 reported as exploratory.
 
 ## Releases

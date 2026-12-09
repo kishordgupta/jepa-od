@@ -133,7 +133,7 @@ class TSJEPAOD(BaseDetector):
 
     Twelve further versions are re-implemented from their papers
     (constants and what was adapted: ``jepa_od/_recipes.py``; benchmark:
-    study/REPORT.md, section 7.8):
+    REPORT.md, section 7.8):
 
     ================  ====================================================
     ``variant``       what trains the network
@@ -170,7 +170,7 @@ class TSJEPAOD(BaseDetector):
     first patch of a window (for ``'cfjepa'`` the leading crop) gets none.
 
     Ten more versions were added in version 0.5.0 (constants and what was
-    adapted: ``jepa_od/_recipes2.py``; benchmark: study/REPORT.md, section
+    adapted: ``jepa_od/_recipes2.py``; benchmark: REPORT.md, section
     7.11):
 
     =================  ===================================================
@@ -213,10 +213,10 @@ class TSJEPAOD(BaseDetector):
     reconstruction term. It hides no patches; the patches of the first
     half get no ``pred`` score; its ``embed`` score is computed on the code
     distributions. Constants are the paper's (``jepa_od/_recipes2.py``;
-    study/REPORT.md, section 7.13).
+    REPORT.md, section 7.13).
 
     Version 0.7.0 adds seven versions from papers of November 2026
-    (``jepa_od/_recipes3.py``; study/REPORT.md, sections 4.12 and 7.18):
+    (``jepa_od/_recipes3.py``; REPORT.md, sections 4.12 and 7.18):
 
     =================  ===================================================
     ``variant``        what trains the network
@@ -265,7 +265,7 @@ class TSJEPAOD(BaseDetector):
         Random cap on the number of training windows per fit. Together
         with ``epochs`` this bounds the number of gradient steps; long
         contaminated series are otherwise over-fitted (the anomalous
-        regime gets absorbed into the model, see study/REPORT.md).
+        regime gets absorbed into the model, see REPORT.md).
 
     d_model, n_heads, n_layers, pred_layers, dropout
         Transformer sizes, see :class:`jepa_od.JEPAOD`.
@@ -328,7 +328,7 @@ class TSJEPAOD(BaseDetector):
         sees anomalies of shape that are longer than a patch (an abnormal
         heartbeat) and is blunt on single abnormal points.
         ``'multiscale'`` is the mean of ``'embed'`` and ``'window'`` after
-        standardising. Added in version 0.6.0; see ``study/REPORT.md`` sections
+        standardising. Added in version 0.6.0; see ``REPORT.md`` sections
         7.15 and 7.16.
 
     score_aggregation : {'mean', 'max'}, optional (default='mean')

@@ -3,9 +3,10 @@
     python .github/scripts/check_release_files.py dist
 
 A release has the package ``jepa_od/``, ``README.md`` (the page of the library and the text of the
-PyPI page), ``LICENSE`` and the files of the build. Nothing of the study (``study/``), the tests, the
-documentation pages or the example belongs in it. The script lists every file of the source
-distribution and of the wheel in the folder and exits with 1 if one of them is not expected.
+PyPI page), ``LICENSE`` and the files of the build. The tests, the documentation pages and the
+example do not belong in it, and neither does anything of the study, which is on the branch
+``study``. The script lists every file of the source distribution and of the wheel in the folder
+and exits with 1 if one of them is not expected.
 """
 
 import pathlib

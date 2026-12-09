@@ -10,4 +10,4 @@
       listed under "Changed" in `CHANGELOG.md`
 - [ ] `CHANGELOG.md` has a line under "Unreleased", if a user can notice the change
 - [ ] Docstrings and `docs/` are updated, if the API changed
-- [ ] No claim about accuracy without a benchmark in `study/` (see CONTRIBUTING.md)
+- [ ] No claim about accuracy without a benchmark on the branch `study` (see CONTRIBUTING.md)

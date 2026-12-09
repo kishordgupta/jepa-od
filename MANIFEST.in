@@ -1,11 +1,10 @@
 # The source distribution holds the library only: the package jepa_od/, README.md (the page of the
 # library and the text of the PyPI page), LICENSE and pyproject.toml. setuptools adds the tests on its
-# own, so they are taken out here. The study (study/), the documentation pages, the example and the
-# project files stay in the repository. .github/workflows/ci.yml checks the list of files on every change.
+# own, so they are taken out here. The documentation pages, the example and the project files stay in
+# the repository. .github/workflows/ci.yml checks the list of files on every change.
 prune tests
 prune examples
 prune docs
-prune study
 prune paper
 prune .github
 exclude REPORT.md CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md RELEASING.md CITATION.cff

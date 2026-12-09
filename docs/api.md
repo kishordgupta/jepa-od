@@ -3,6 +3,8 @@
 The three detectors inherit `predict`, `predict_proba`, `predict_confidence`, `fit_predict` and the
 fitted attributes `decision_scores_`, `threshold_` and `labels_` from PyOD's base classes; see the
 [PyOD documentation](https://pyod.readthedocs.io/) for those. This page documents what the classes add.
+Where a docstring names `REPORT.md` or a script in `benchmarks/`, it means a file of the
+[study](study.md).
 
 ## Time series
 

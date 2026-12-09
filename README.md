@@ -146,9 +146,8 @@ each version.
 
 Alpha. No detector is best on every kind of data, so run a simple baseline next to it, such as PyOD's
 `TimeSeriesOD` with `KNN` for series or `IForest` for rows. The library comes from a benchmark study on
-ADBench, SKAB, NAB and TSB-AD, whose scripts, results and report are in the folder
-[`study/`](https://github.com/kishordgupta/jepa-od/tree/main/study) of the repository and not in the
-installed package.
+ADBench, SKAB, NAB and TSB-AD, whose scripts, results and report are on the branch
+[`study`](https://github.com/kishordgupta/jepa-od/tree/study) of the repository and not in the installed package.
 
 ## Contributing and citing
 

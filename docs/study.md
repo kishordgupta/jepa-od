@@ -1,9 +1,9 @@
 # The study behind the library
 
 The library comes from a benchmark study that asked whether a JEPA makes a useful outlier detector and
-whether it is better than the detectors PyOD already has. The study is in the folder
-[`study/`](https://github.com/kishordgupta/jepa-od/tree/main/study) of the repository: its
-[final report](https://github.com/kishordgupta/jepa-od/blob/main/study/README.md), the laboratory
+whether it is better than the detectors PyOD already has. The study is on the branch
+[`study`](https://github.com/kishordgupta/jepa-od/tree/study) of the repository: its
+[final report](https://github.com/kishordgupta/jepa-od/blob/study/README.md), the laboratory
 notebook, the benchmark scripts and the per-series results. It is not part of the installed package.
 
 ## What was measured
@@ -28,5 +28,5 @@ notebook, the benchmark scripts and the per-series results. It is not part of th
   training score at least as well.
 
 The numbers, the tests behind each statement and the limitations are in the
-[final report](https://github.com/kishordgupta/jepa-od/blob/main/study/README.md). [](choosing.md) turns
+[final report](https://github.com/kishordgupta/jepa-od/blob/study/README.md). [](choosing.md) turns
 the findings into advice.

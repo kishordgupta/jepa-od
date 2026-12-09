@@ -1,7 +1,5 @@
 # Checks that run before each commit. Once per clone:  pre-commit install
 # All of them on every file:                           pre-commit run --all-files
-# study/ is the record of the benchmark runs and is left as it is.
-exclude: ^study/
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

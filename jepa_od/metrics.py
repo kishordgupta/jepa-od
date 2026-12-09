@@ -27,10 +27,11 @@ that is, with a threshold chosen with the labels, as TSB-AD reports them.
 
 The definitions, including their edge cases, follow TSB-AD's
 ``TSB_AD.evaluation`` so that numbers can be compared with that
-benchmark. ``study/benchmarks/check_metrics_tsb.py`` compares every function
+benchmark. ``benchmarks/check_metrics_tsb.py`` compares every function
 with TSB-AD's own on random and on real score vectors; the notes below
 name the edge cases that are TSB-AD's and not part of the measure's
-definition.
+definition. The script is part of the benchmark study, on the branch
+``study`` of the repository.
 
     >>> from jepa_od.metrics import ts_metrics
     >>> ts_metrics(labels, scores, window=acf_window(series))  # doctest: +SKIP

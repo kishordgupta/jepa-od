@@ -1,5 +1,6 @@
 # REPORT.md has moved
 
-The laboratory notebook of the study is now [`study/REPORT.md`](study/REPORT.md), and the study's final
-report is [`study/README.md`](study/README.md). This file stays so that older links to it still lead
-somewhere.
+The study behind the library is now on the branch [`study`](https://github.com/kishordgupta/jepa-od/tree/study) of this repository: its
+laboratory notebook is [`REPORT.md`](https://github.com/kishordgupta/jepa-od/blob/study/REPORT.md) there, and its final report is the
+[`README.md`](https://github.com/kishordgupta/jepa-od/blob/study/README.md) of that branch. This file stays so that older links to it still
+lead somewhere.

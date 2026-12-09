@@ -17,12 +17,7 @@ htmlcov/
 # the built documentation site
 docs/_build/
 
-# third-party benchmark datasets (fetch with study/benchmarks/download_data.py); also a link to them
+# folders that the branch study fills; they stay in the working tree after a switch of branch
 data/
-/study/data
-
-# local reference copies of third-party files
 downloads/
-
-# per-task files of study/benchmarks/bench_extended.py; study/results/extended_results.csv is their merge
-study/results/extended_parts/
+results/extended_parts/

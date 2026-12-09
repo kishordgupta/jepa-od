@@ -10,7 +10,7 @@ The PyPI name of the package is `jepa-od`, the import name `jepa_od`.
      becomes the text of the GitHub release;
    - in `CITATION.cff`, set `version` and `date-released`;
    - bring `README.md` up to date if the interface changed. It is the page of the library and the text
-     of the PyPI page, so it describes the library only. The study is in `study/` and is not part of a
+     of the PyPI page, so it describes the library only. The study is on the branch `study` and is not part of a
      release.
 2. Merge the change into `main` through a pull request, or push it, and wait for the workflow `CI` to
    pass there (`.github/workflows/ci.yml`): lint, types, the tests on Python 3.11 to 3.15 and with the
@@ -72,4 +72,5 @@ ran there, outside the repository. The syntax of the package was checked under P
 version of Python, numpy or torch has been tried.
 
 Up to 0.7.0 the text of the PyPI page was a file of its own, `PYPI_README.md`, and `README.md` was the report
-of the study. Since then `README.md` is the page of the library and the report is `study/README.md`.
+of the study. Since then `README.md` is the page of the library, and the study with its report is on the
+branch `study`.

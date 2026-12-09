@@ -19,5 +19,5 @@ Say which version is affected and how the problem can be reproduced.
 - **Pickled detectors run code when they are loaded.** A fitted detector is saved with `pickle` or
   `joblib`, and loading such a file executes what it contains. Load only files that you or someone you
   trust has written.
-- The library reads no files and opens no network connections on its own. The scripts in `study/` that
-  download benchmark datasets are not part of the installed package.
+- The library reads no files and opens no network connections on its own. The scripts of the
+  study that download benchmark datasets are on the branch `study` and are not part of the installed package.

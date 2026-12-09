@@ -6,7 +6,8 @@ What changed in the library, version by version. The format follows
 [stability policy](https://github.com/kishordgupta/jepa-od/blob/main/docs/stability.md) describes it: before 1.0.0 a minor version may change behaviour,
 and such a change is listed under "Changed" or "Removed".
 
-The benchmark results of each version are in the study ([`study/README.md`](https://github.com/kishordgupta/jepa-od/blob/main/study/README.md)), not here.
+The benchmark results of each version are in the study, on the branch [`study`](https://github.com/kishordgupta/jepa-od/tree/study) of the
+repository, not here.
 
 ## [Unreleased]
 

@@ -60,7 +60,7 @@ class NormHeadStack(nn.Module):
     Transformer, then ``LayerNorm -> Linear -> LayerNorm``. With
     ``output_norm=False`` the blocks are pre-norm and both LayerNorms of
     the head are removed, so the output keeps the magnitude of the input
-    (the JEPA-OD finding of study/REPORT.md section 4.6 applied to T-JEPA).
+    (the JEPA-OD finding of REPORT.md section 4.6 applied to T-JEPA).
     """
 
     def __init__(self, dim, n_heads, n_layers, dim_feedforward, dropout=0.0, output_norm=True):

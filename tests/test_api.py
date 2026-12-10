@@ -28,7 +28,7 @@ class TestPublicAPI(unittest.TestCase):
 
 class TestVariantLists(unittest.TestCase):
     def test_every_version_is_in_exactly_one_list(self):
-        self.assertEqual(len(VARIANTS), 34)
+        self.assertEqual(len(VARIANTS), 37)
         self.assertEqual(len(set(VARIANTS)), len(VARIANTS))
         self.assertEqual(set(STABLE_VARIANTS) | set(EXPERIMENTAL_VARIANTS), set(VARIANTS))
         self.assertFalse(set(STABLE_VARIANTS) & set(EXPERIMENTAL_VARIANTS))

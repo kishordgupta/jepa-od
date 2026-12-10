@@ -21,11 +21,15 @@
 #   QUEUE=seven ROOT=<work folder> GPUS=0,2,5,6,7 JOBS=13 sh benchmarks/run_tsb.sh
 # runs the seven versions of 0.7.0 the same way (REPORT.md section 7.18); the zero-epoch control of logcosh is
 # that of lewm.
+#   QUEUE=three ROOT=<work folder> GPUS=0,2,5,6,7 JOBS=30 sh benchmarks/run_tsb.sh
+# runs the three versions of December 2026 the same way (REPORT.md section 7.19); each has its own network, so
+# each has its own zero-epoch control.
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=${ROOT:-$HOME/jepa-od-gpu}
 MORE="ststjepa hepa subjepa straight motionjepa njepa gmmjepa variational phijepa harjepa"
 SEVEN="rejepa madjepa hitsjepa sadl lindjepa svreg logcosh"   # version 0.7.0
-PROTOTYPE="$MORE scjepa $SEVEN"   # the versions that only jepa_od.TSJEPAOD has
+THREE="scorejepa dpc midjepa"   # December 2026
+PROTOTYPE="$MORE scjepa $SEVEN $THREE"   # the versions that only jepa_od.TSJEPAOD has
 GPUS=${GPUS:-0}
 OUT=$ROOT/results/tsb
 mkdir -p "$OUT/logs"
@@ -77,6 +81,10 @@ elif [ "$QUEUE" = seven ]; then   # version 0.7.0 (REPORT.md section 7.18), the 
             for v in rejepa madjepa hitsjepa sadl lindjepa svreg; do echo "$l $v untrained"; done
         done
     } > "$OUT/.queue"
+elif [ "$QUEUE" = three ]; then   # December 2026 (REPORT.md section 7.19), the longest lists first
+    for k in trained untrained; do
+        for l in U-Rest U M U-Tuning M-Tuning; do for v in $THREE; do echo "$l $v $k"; done; done
+    done > "$OUT/.queue"
 elif [ "$QUEUE" = scjepa ]; then   # version 0.5.1 (REPORT.md section 7.13)
     for l in M U U-Rest U-Tuning M-Tuning; do echo "$l scjepa trained"; echo "$l scjepa untrained"; done > "$OUT/.queue"
 elif [ "$QUEUE" = more ]; then

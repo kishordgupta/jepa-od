@@ -127,3 +127,61 @@ parts of its score one at a time, if they are computed; fitting time.
 **Not done.** No tuning: every constant, also those marked "ours" in the code, stays as committed with this
 addendum, and anything varied after results are read is exploratory and labelled so. One seed on TSB-AD. The
 default version and the default score stay as they are whatever the outcome.
+
+## Addendum, 2026-12-10: three versions from papers of November and December 2026
+
+Written after the three versions were implemented and their unit tests passed (commit aa3b63d of the library,
+branch `feature/three-variants-dec-2026`), and before any benchmark run.
+
+**What was seen before, and one change made after it.** As a check that the code runs and trains, each of the
+three and `lewm` was fitted on a series from PyOD's `generate_ts_data` (three channels, anomaly type `both`,
+`random_state=1`), which is the generator of the unit tests and also of the synthetic group of the small
+benchmarks: with 1,500 training steps, a window of 40 and patches of 5, zero and five epochs, the ROC-AUC of
+the three scores was printed; with 3,000 training steps and the default window, eight epochs, the training loss
+per epoch and the spread of the embeddings were printed. After that check one thing was changed: `dpc` got a
+layer normalisation of its latents, because its loss stayed at the level of predicting the mean and its latents
+were about six times smaller than the unit noise they are mixed with. Nothing else was changed, and no ROC-AUC
+was looked at after the change. So the synthetic group is not unseen for these three versions (one of its
+configurations was looked at, at other lengths); TSB-AD, SKAB and NAB were not touched.
+
+**The versions** (`jepa_od/_recipes4.py`, `jepa_od/_variant_nets4.py`; the docstrings say for each what is the
+paper's and what is ours). All three papers train on videos with actions; here a patch takes the place of a
+frame and there are no actions, as for `lewm`. None hides patches.
+
+| key | paper | arXiv | what it does |
+|---|---|---|---|
+| `midjepa` | Mid-JEPA | 2612.03235 | the embedding of the middle patch of an interval is predicted from those of its two ends, recursively; SIGReg; the paper's action heads are left out |
+| `dpc` | Denoising Predictive Coding, forecasting case | 2612.07941 | a denoiser estimates the latent of a patch from a noised copy and the clean latents before it; the encoder learns through the clean context only; no regulariser |
+| `scorejepa` | "Planning as Likelihood Evaluation" (its S-JEPA) | 2611.39990 | the predictor is a conditional denoiser of the target representation of the next patches; EMA targets, a variance hinge; `pred` is the paper's energy of the observed next patch |
+
+**What is run.** The protocol above: all five TSB-AD lists and the small benchmarks with 5 seeds, each version
+trained and with zero epochs. Each of the three has its own network, so each has its own zero-epoch control:
+6 runs per list (30 on TSB-AD) and 6 on the small benchmarks. The code that runs is the library of this branch
+(0.7.0) with the two modules of commit aa3b63d added; for a fixed seed the three versions return the same scores
+there as in the library branch (checked on one series, on the CPU). Before the queue, every version is run on
+one series of each tuning list, trained and with zero epochs, to see that it runs on a GPU; the scores are
+written and no measure is computed.
+
+**Tests fixed in advance.** Default score `pred`, two-sided Wilcoxon signed-rank test, paired by series.
+
+* TSB-AD, VUS-PR, on each of the five lists:
+  (A) each of the three, trained, against the default version `lejepa`, trained (15 tests);
+  (B) each of the three, trained, against its zero-epoch control (15 tests);
+  (C) each of the three, trained, against `lewm`, trained (15 tests). `lewm` is the plain version of what the
+  three do: the same per-patch encoder, the next embedding predicted by regression. C asks whether the paper's
+  objective does more in this detector than that.
+  Holm over these 45. The tests of the earlier parts of this plan keep their corrections.
+* Small benchmarks, ROC-AUC of `block[pred]`: the same three comparisons in the three groups (synthetic, SKAB,
+  NAB): 9 + 9 + 9 = 27 tests, Holm over the 27.
+
+**Reading.** As in the addendum of 2026-12-06: ahead (behind) when the test is significant after the correction
+and the mean difference is positive (negative); mixed when a significant test has a mean difference and signed
+ranks of opposite sign; otherwise not separated.
+
+**Reported without a test.** The `embed` and `combined` scores; the place of each version among the 37; a view
+per source dataset; the comparison with the control without a network (raw patches) and with the references of
+the earlier sections; fitting time and GPU memory.
+
+**Not done.** No tuning: every constant, also those marked "ours" in the code, stays as committed with this
+addendum, and anything varied after results are read is exploratory and labelled so. One seed on TSB-AD. The
+default version and the default score stay as they are whatever the outcome.

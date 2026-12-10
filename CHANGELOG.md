@@ -14,7 +14,7 @@ repository, not here.
 ### Added
 
 - Three versions of `TSJEPAOD` from papers of November and December 2026 (37 versions in all), all
-  experimental and none benchmarked yet:
+  experimental:
   - `'midjepa'`: Mid-JEPA ([arXiv:2612.03235](https://arxiv.org/abs/2612.03235)) without its action
     heads. The embedding of the middle patch of an interval is predicted from those of its two ends,
     recursively. It needs windows of at least three patches.

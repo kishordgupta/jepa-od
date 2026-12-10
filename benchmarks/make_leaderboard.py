@@ -20,8 +20,11 @@ R = os.path.join(ROOT, 'results', 'tsb')
 PUB = os.path.join(ROOT, 'data', 'tsb_published')
 VERSIONS = ['lejepa', 'ijepa', 'tsjepa', 'tjepa', 'vjepa', 'vjepa21', 'cjepa', 'sjepa', 'salt', 'vicreg', 'kerjepa',
             'lpjepa', 'lambdajepa', 'lenepa', 'lewm', 'cfjepa', 'ststjepa', 'hepa', 'subjepa', 'straight',
-            'motionjepa', 'njepa', 'gmmjepa', 'variational', 'phijepa', 'harjepa', 'scjepa']
-CONTROL = {'subjepa': 'lewm', 'straight': 'lewm', 'motionjepa': 'lewm'}   # same untrained network
+            'motionjepa', 'njepa', 'gmmjepa', 'variational', 'phijepa', 'harjepa', 'scjepa',
+            # the seven of Section 7.18 and the three of Section 7.19
+            'logcosh', 'lindjepa', 'svreg', 'sadl', 'hitsjepa', 'rejepa', 'madjepa', 'midjepa', 'dpc', 'scorejepa']
+assert len(VERSIONS) == 37 and len(set(VERSIONS)) == 37
+CONTROL = {'subjepa': 'lewm', 'straight': 'lewm', 'motionjepa': 'lewm', 'logcosh': 'lewm'}   # same untrained network
 MEASURES = ['VUS-PR', 'VUS-ROC', 'AUC-PR', 'AUC-ROC', 'Standard-F1', 'PA-F1', 'Event-based-F1', 'R-based-F1',
             'Affiliation-F']
 LISTS = {'M-Eva': 180, 'M-Tuning': 20, 'U-Eva': 350, 'U-Tuning': 48, 'U-Rest': 472}
@@ -108,11 +111,12 @@ out = ['# Leaderboard: every `TSJEPAOD` version on TSB-AD, nine measures', '',
        '(its evaluation lists, its tuning lists and the 472 univariate series in neither). Protocol of '
        '`REPORT.md` Section 7.9: class defaults, no tuning, one seed (42), fit on the training prefix of each '
        'series, score the whole series. Measures: `jepa_od/metrics.py`, which gives the numbers of TSB-AD\'s own '
-       'evaluation code (`benchmarks/check_metrics_tsb.py`). VUS-PR is the measure TSB-AD ranks by. The five F '
+       'evaluation code (`benchmarks/check_metrics_tsb.py`). All 37 versions of `TSJEPAOD` have a row. VUS-PR is the '
+       'measure TSB-AD ranks by. The five F '
        'measures are the best over 100 thresholds, chosen with the labels; PA-F1 counts an anomaly as found in '
        'full after one hit and is close to 1 for many detectors.', '',
        'What the tables do not show: the differences between neighbouring rows are mostly not significant '
-       '(tests: `REPORT.md` Sections 7.9 to 7.11), the versions were not tuned, and the control without any network '
+       '(tests: `REPORT.md` Sections 7.9 to 7.11, 7.13, 7.18 and 7.19), the versions were not tuned, and the control without any network '
        'is a row of its own because it is hard to beat on univariate series. The tables of the versions are '
        "followed by PyOD's own time-series detectors on the same series (tests: Section 7.14).", '']
 

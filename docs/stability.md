@@ -41,13 +41,13 @@ of its requirements. Across versions of the library:
 
 ## Stable and experimental versions of `TSJEPAOD`
 
-`variant` accepts 34 names, listed in `jepa_od.VARIANTS` and on the page [](variants.md).
+`variant` accepts 37 names, listed in `jepa_od.VARIANTS` and on the page [](variants.md).
 
 - The sixteen names in `jepa_od.STABLE_VARIANTS` are covered by this policy: the name, the constants of
   the recipe and the scores at a fixed seed change only as the sections above say. They are the versions
   that a second, independent copy of the detector (its port to PyOD) has as well, and the two copies
   return the same scores for them.
-- The eighteen names in `jepa_od.EXPERIMENTAL_VARIANTS` exist only in this package. Their constants and
+- The twenty-one names in `jepa_od.EXPERIMENTAL_VARIANTS` exist only in this package. Their constants and
   scores can change, and a version can be removed, in any minor version, with a line in the changelog
   and without a warning period.
 

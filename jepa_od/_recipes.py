@@ -441,3 +441,8 @@ RECIPES['scjepa'] = SCJEPA()  # added in version 0.5.1
 from ._recipes3 import NEW_RECIPES  # noqa: E402
 
 RECIPES.update(NEW_RECIPES)
+
+# three versions from papers of November and December 2026, added after version 0.8.0
+from ._recipes4 import DEC_RECIPES  # noqa: E402
+
+RECIPES.update(DEC_RECIPES)

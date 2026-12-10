@@ -17,7 +17,7 @@ from those of the training data (`embed`).
 |---|---|---|
 | `JEPAOD` | tabular rows | a small token Transformer over the features, trained with SIGReg (LeJEPA) or an EMA target |
 | `TJEPAOD` | tabular rows | the same scores on a network trained with the T-JEPA recipe |
-| `TSJEPAOD` | univariate and multivariate time series | the patches of a sliding window are the tokens; one score per timestamp; 34 selectable JEPA versions |
+| `TSJEPAOD` | univariate and multivariate time series | the patches of a sliding window are the tokens; one score per timestamp; 37 selectable JEPA versions |
 
 `jepa_od.metrics` computes the nine evaluation measures of the TSB-AD benchmark for a score vector.
 
@@ -99,14 +99,17 @@ the same for every version.
   `'rejepa'`, `'madjepa'`.
 * The next patches predicted from the patches before them, without masks: `'lewm'`, `'lenepa'`,
   `'hepa'`, `'subjepa'`, `'straight'`, `'motionjepa'`, `'logcosh'`, `'lindjepa'`, `'svreg'`, `'sadl'`,
-  and `'cfjepa'` (crops of the window as context).
+  `'cfjepa'` (crops of the window as context), and two versions whose predictor is a denoiser, `'dpc'`
+  and `'scorejepa'`.
+* `'midjepa'`: the patch in the middle of an interval predicted from the patches at its two ends,
+  recursively, without masks.
 * `'scjepa'`: the first half of a window predicts the second, one variable at a time, as distributions
   over a codebook.
 
 `help(TSJEPAOD)` describes each version and names its paper. `variant_params` overrides the
 constants of a version, and `epochs=0` gives the untrained network of any version.
 
-Sixteen versions are stable and eighteen are experimental: `jepa_od.STABLE_VARIANTS` and
+Sixteen versions are stable and twenty-one are experimental: `jepa_od.STABLE_VARIANTS` and
 `jepa_od.EXPERIMENTAL_VARIANTS` list them. An experimental version can change or be removed in a minor
 release; the [stability policy](https://kishordgupta.github.io/jepa-od/stability.html) says what is kept.
 
@@ -138,7 +141,7 @@ definitions follow TSB-AD's evaluation code. The five F measures choose their th
 ## Documentation
 
 <https://kishordgupta.github.io/jepa-od/> has the quickstart, advice on the choice of a score and a
-version, the table of the 34 versions, the API reference and the stability policy.
+version, the table of the 37 versions, the API reference and the stability policy.
 [CHANGELOG.md](https://github.com/kishordgupta/jepa-od/blob/main/CHANGELOG.md) lists what changed in
 each version.
 

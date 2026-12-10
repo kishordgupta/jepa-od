@@ -11,6 +11,23 @@ repository, not here.
 
 ## [Unreleased]
 
+### Added
+
+- Three versions of `TSJEPAOD` from papers of November and December 2026 (37 versions in all), all
+  experimental and none benchmarked yet:
+  - `'midjepa'`: Mid-JEPA ([arXiv:2612.03235](https://arxiv.org/abs/2612.03235)) without its action
+    heads. The embedding of the middle patch of an interval is predicted from those of its two ends,
+    recursively. It needs windows of at least three patches.
+  - `'dpc'`: Denoising Predictive Coding ([arXiv:2612.07941](https://arxiv.org/abs/2612.07941)), its
+    forecasting case. A denoiser estimates the latent of a patch from a noised copy and the clean latents
+    before it; the encoder learns through the clean context only.
+  - `'scorejepa'`: the S-JEPA of "Planning as Likelihood Evaluation"
+    ([arXiv:2611.39990](https://arxiv.org/abs/2611.39990)) without its action and language inputs. The
+    predictor is a conditional denoiser, and `pred` is the paper's energy of the observed next patch. The
+    name `'sjepa'` already belongs to another paper's model.
+
+No existing version, score or default changed: for a fixed `random_state` their scores are those of 0.8.0.
+
 ## [0.8.0](https://pypi.org/project/jepa-od/0.8.0/) - 2026-12-09
 
 ### Added

@@ -7,16 +7,17 @@ the interface are the detector's own and the same for every version.
 ```python
 import jepa_od
 
-jepa_od.VARIANTS                 # all 34 names
+jepa_od.VARIANTS                 # all 37 names
 jepa_od.STABLE_VARIANTS          # the 16 that the stability policy covers
-jepa_od.EXPERIMENTAL_VARIANTS    # the 18 that may change or go in a minor release
+jepa_od.EXPERIMENTAL_VARIANTS    # the 21 that may change or go in a minor release
 ```
 
 The versions fall into four groups:
 
 - **S**: one shared encoder and a regulariser against collapse, hidden patches as targets;
 - **E**: targets from an EMA copy or a frozen teacher, hidden patches as targets;
-- **N**: prediction of the next patches, no hidden patches (`mask_mode` and `mask_ratio` do not apply);
+- **N**: prediction of the next patches or, for `'midjepa'`, of the patches between two ends; no hidden
+  patches (`mask_mode` and `mask_ratio` do not apply);
 - **C**: predictions as distributions over a codebook.
 
 | `variant` | status | group | what trains the network | source |
@@ -54,6 +55,9 @@ The versions fall into four groups:
 | `'lindjepa'` | experimental | N | `'lewm'` with a quarter of the embedding following one learned linear map and the rest an additive update from the Transformer | [LiND-JEPA](https://arxiv.org/abs/2611.40543) |
 | `'svreg'` | experimental | N | a floor on the spread of the embeddings along random directions in place of SIGReg, slow channels and a gated residual predictor | [Slow SVReg](https://arxiv.org/abs/2611.35007) |
 | `'sadl'` | experimental | N | `'lewm'` with a projector, and a penalty when the encoder output supplies less than the projected embedding demands | [SADL](https://arxiv.org/abs/2611.21596) |
+| `'midjepa'` | experimental | N | the embedding of the middle patch of an interval is predicted from those of its two ends, recursively down to neighbouring patches; SIGReg; the paper's action heads are removed | [Mid-JEPA](https://arxiv.org/abs/2612.03235) |
+| `'dpc'` | experimental | N | a denoiser estimates the latent of a patch from a noised copy and the clean latents of the patches before it; the encoder learns through the clean context only, with no regulariser; `pred` is the error of the estimate from pure noise | [Denoising Predictive Coding](https://arxiv.org/abs/2612.07941), its forecasting case |
+| `'scorejepa'` | experimental | N | the predictor is a conditional denoiser of the target representation of the next patches, trained by denoising score matching; EMA targets and a variance hinge; `pred` is the paper's energy of the observed next patch; the paper's action and language inputs are removed | the S-JEPA of [Planning as Likelihood Evaluation](https://arxiv.org/abs/2611.39990); not `'sjepa'` |
 | `'scjepa'` | experimental | C | the first half of a window predicts the second half, one variable at a time, as distributions over the prototypes of a soft codebook; EMA copies of the encoder and the codebook give the targets; a decoder reconstructs the first half | [SC-JEPA](https://arxiv.org/abs/2602.04643), first published as MTS-JEPA |
 
 ## What the table does not say
@@ -63,7 +67,11 @@ The versions fall into four groups:
   constants of a version, for example `TSJEPAOD(variant='vicreg', variant_params={'cov_weight': 40.0})`.
 - With one exception none of the papers defines an unsupervised anomaly score: the scores are this
   library's. The exception is MADJEPA, and `'madjepa'` uses its weighted sum of three parts with
-  pseudo-abnormal windows of the library's own making.
+  pseudo-abnormal windows of the library's own making. `'scorejepa'` uses the energy that its paper
+  defines for planning, read at the observed next patch.
+- `'midjepa'`, `'dpc'` and `'scorejepa'` come from papers on videos with actions. Here a patch takes the
+  place of a frame and there are no actions, as for `'lewm'`. `'midjepa'` gives no `pred` score to the
+  first and the last patch of a window and needs windows of at least three patches.
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
   ([](choosing.md)).
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.

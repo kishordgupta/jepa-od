@@ -40,10 +40,11 @@ for name, detector in candidates.items():
 
 ## Stable and experimental versions
 
-Sixteen of the 34 versions of `TSJEPAOD` are stable and eighteen are experimental; [](variants.md) says
+Sixteen of the 37 versions of `TSJEPAOD` are stable and twenty-one are experimental; [](variants.md) says
 which, and [](stability.md) what the two words promise. The split says how firmly a version is kept, not
 how well it detects: some experimental versions have higher means on TSB-AD than the stable default, and
-several of them are behind it on other data.
+several of them are behind it on other data. The three newest versions, `'midjepa'`, `'dpc'` and
+`'scorejepa'`, have not been benchmarked yet: nothing on this page is about them.
 
 ## Options worth knowing
 

@@ -11,7 +11,7 @@ from those of the training data (`embed`).
 |---|---|---|
 | {class}`~jepa_od.JEPAOD` | tabular rows | a small token Transformer over the features, trained with SIGReg (LeJEPA) or an EMA target |
 | {class}`~jepa_od.TJEPAOD` | tabular rows | the same scores on a network trained with the T-JEPA recipe |
-| {class}`~jepa_od.TSJEPAOD` | univariate and multivariate time series | the patches of a sliding window are the tokens; one score per timestamp; 34 selectable JEPA versions |
+| {class}`~jepa_od.TSJEPAOD` | univariate and multivariate time series | the patches of a sliding window are the tokens; one score per timestamp; 37 selectable JEPA versions |
 
 ```bash
 pip install jepa-od

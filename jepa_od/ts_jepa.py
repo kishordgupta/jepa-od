@@ -17,7 +17,7 @@ second score is the Mahalanobis distance of every patch embedding to the
 training embeddings (``score='embed'``).
 
 The detector is a family: ``variant`` selects which JEPA trains the
-network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and thirty further
+network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and thirty-three further
 versions, see :class:`TSJEPAOD`). Scores, training budget and the PyOD interface are
 the same for all of them.
 """
@@ -246,6 +246,37 @@ class TSJEPAOD(BaseDetector):
     Two names are close: ``'rejepa'`` is Re-JEPA (arXiv:2611.27299) and
     ``'logcosh'`` is ReJEPA (arXiv:2611.31910).
 
+    Three further versions come from papers of November and December 2026
+    (``jepa_od/_recipes4.py``). All three papers train on videos with
+    actions; here a patch takes the place of a frame, there are no
+    actions, and none of the three hides patches:
+
+    =================  ===================================================
+    ``variant``        what trains the network
+    =================  ===================================================
+    ``'midjepa'``      Mid-JEPA without its action heads: the embedding of
+                       the middle patch of an interval is predicted from
+                       those of its two ends, recursively; SIGReg. The
+                       first and the last patch of a window get no
+                       ``pred`` score, so a window needs three patches
+    ``'dpc'``          Denoising Predictive Coding, forecasting case: a
+                       denoiser estimates the latent of a patch from a
+                       noised copy and the clean latents before it, and
+                       the encoder learns through the clean context only;
+                       ``pred`` is the error of the estimate from pure
+                       noise
+    ``'scorejepa'``    the S-JEPA of "Planning as Likelihood Evaluation":
+                       the predictor is a conditional denoiser of the
+                       target representation of the next patches; EMA
+                       targets and a variance hinge; ``pred`` is the
+                       paper's energy, the weighted denoising error of
+                       the observed next patch at two noise levels
+    =================  ===================================================
+
+    ``'scorejepa'`` is not ``'sjepa'``: the paper of the former
+    (arXiv:2611.39990) calls its model S-JEPA, the name that the model of
+    arXiv:2611.09302 already has here.
+
     Parameters
     ----------
     window_size : int, optional (default=100)
@@ -283,24 +314,23 @@ class TSJEPAOD(BaseDetector):
         position (deterministic, complete coverage).
 
     variant : str, optional (default='lejepa')
-        The JEPA version, one of the twenty-six names in the tables above
-        or ``'scjepa'``.
+        The JEPA version, one of the names in the tables above; they are
+        listed in ``jepa_od.VARIANTS``.
 
     variant_params : dict or None, optional (default=None)
         Overrides of the constants of a version of the second or third
         table, e.g. ``{'var_weight': 1.0, 'cov_weight': 40.0}`` for
         ``'vicreg'``. The names and published values are in
-        ``jepa_od/_recipes.py``, ``_recipes2.py`` and ``_recipes3.py``; the
-        resolved
-        values are in ``variant_params_`` after ``fit``.
+        ``jepa_od/_recipes.py`` and ``_recipes2.py`` to ``_recipes4.py``;
+        the resolved values are in ``variant_params_`` after ``fit``.
 
     sigreg_weight, sigreg_slices
         SIGReg settings of ``variant='lejepa'``, see
         :class:`jepa_od.JEPAOD`. ``sigreg_slices`` is also the number of
         random projections of ``'lenepa'``, ``'lewm'``, ``'lpjepa'``,
         ``'hepa'``, ``'subjepa'``, ``'motionjepa'``, ``'logcosh'``,
-        ``'lindjepa'``, ``'svreg'`` and ``'sadl'``; the other versions
-        ignore both.
+        ``'lindjepa'``, ``'svreg'``, ``'sadl'`` and ``'midjepa'``; the
+        other versions ignore both.
 
     ema_momentum : float or None, optional (default=None)
         Start value of the target-encoder momentum of the EMA versions; it
@@ -311,8 +341,9 @@ class TSJEPAOD(BaseDetector):
         ``'cfjepa'`` and 0.9996 (rising to 0.9999) for ``'ststjepa'``;
         ``'njepa'``, ``'gmmjepa'``, ``'variational'``, ``'phijepa'`` and
         ``'harjepa'`` use 0.996, and so does ``'scjepa'`` (held fixed);
-        ``'rejepa'`` and ``'madjepa'`` use 0.996 and ``'hitsjepa'`` 0.99.
-        Ignored by the versions without an EMA target.
+        ``'rejepa'`` and ``'madjepa'`` use 0.996, ``'hitsjepa'`` 0.99 and
+        ``'scorejepa'`` 0.999 (held fixed). Ignored by the versions
+        without an EMA target.
 
     recon_weight : float, optional (default=0.0)
         Weight of the reconstruction anchor, see :class:`jepa_od.JEPAOD`.

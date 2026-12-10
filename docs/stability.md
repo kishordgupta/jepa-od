@@ -21,8 +21,8 @@ detector. A detector pickled with one version of the library is not promised to 
 The numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The library is before
 1.0.0, where the rules are:
 
-- A **patch** version (0.8.0 to 0.8.1) fixes errors. It adds nothing and changes no default.
-- A **minor** version (0.8 to 0.9) can add features and can change behaviour. Every change a user can
+- A **patch** version (0.9.0 to 0.9.1) fixes errors. It adds nothing and changes no default.
+- A **minor** version (0.9 to 0.10) can add features and can change behaviour. Every change a user can
   notice is in the [changelog](changelog.md) under "Changed" or "Removed".
 - A public name or parameter is removed or renamed only after one minor version in which using it gave a
   `FutureWarning` that names the replacement.

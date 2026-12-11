@@ -99,7 +99,9 @@ PyOD's detectors in general, and JEPA training explains its strength for one kin
    default on two to four of the five TSB-AD lists; three of them change `lewm`, and none is first on
    any list. Three more from papers of late November and early December (Section 4.3.8), `midjepa`,
    `dpc` and `scorejepa`, are ahead of the default on the 472 further univariate series and on no other
-   list.
+   list. With two more seeds for all 37 versions (Section 4.3.9), 45 of the 48 leads and deficits against
+   the default are repeated and none is reversed; the lead of `dpc` on the univariate series is the one
+   lead that is gone.
 5. **A library, not only a result.** Three detectors with the PyOD interface, 37 JEPA versions behind
    one option, five scores, and `jepa_od.metrics`, which computes the nine measures of TSB-AD to within
    3e-15 of TSB-AD's own code in a fraction of its time.
@@ -336,6 +338,7 @@ their results was read. "Not separated" means not significant after the correcti
 | `scjepa` | all of TSB-AD; synthetic series, SKAB, NAB | 10; 6 | addendum of `results/tsb_more_plan.md` |
 | seven versions of November 2026 | all of TSB-AD; synthetic series, SKAB, NAB | 90; 54 | second addendum of `results/tsb_more_plan.md` |
 | three versions of December 2026 | all of TSB-AD; synthetic series, SKAB, NAB | 45; 27 | third addendum of `results/tsb_more_plan.md` |
+| all 37 versions with two more seeds | all of TSB-AD | 72; 74 | `results/tsb_seeds_plan.md` |
 | the default detector against PyOD's fourteen | all of TSB-AD | 28 | `results/tsb_pyod_plan.md` |
 | the window scores | all of TSB-AD | 26 | `results/tsb_window_plan.md` |
 | the window scores | synthetic series, SKAB | 26 | `results/ts_window_plan.md` |
@@ -616,7 +619,8 @@ The tests, the average precision and the NAB series one by one are in
 [TSB-AD](https://github.com/TheDatumOrg/TSB-AD) (Liu and Paparrizos, NeurIPS 2024) is the largest
 benchmark of the study: 200 multivariate and 870 univariate series, the longest with 900,000 timestamps.
 Everything below is at the class defaults, untuned, with one seed (42); the default version also ran with
-two more seeds on the evaluation lists and `straight` with two more on all lists.
+two more seeds on the evaluation lists and `straight` with two more on all lists. Section 4.3.9 repeats
+the comparison of the 37 versions with two more seeds for all of them.
 
 #### 4.3.1 All 37 versions with the default score
 
@@ -1487,6 +1491,60 @@ the place among the 37 trained versions</summary>
 All 72 tests, the other two scores, the means per source dataset and the fitting times are in
 `results/tsb_three_tables.md`, `results/tsb_three_report.md` and in Section 7.19 of `REPORT.md`.
 
+#### 4.3.9 All 37 versions with three seeds
+
+Sections 4.3.1 to 4.3.8 have one seed for 35 of the 37 versions. On 11 December 2026 every version was
+run with two more seeds (0 and 1), trained and with zero epochs, on all five lists: 700 runs, of which 14
+existed. The plan was committed before the runs. The value of a series is its mean VUS-PR over the two
+new seeds, default score `pred`; the series are pooled into the 200 multivariate and the 870 univariate
+ones; each version is tested against the default (72 tests, Holm over the 72) and against its own
+zero-epoch control (74 tests, Holm over the 74). Seed 42 is in no test: the same tests on seed 42 alone
+are what the readings are compared with. A difference is called robust to sources when its interval from
+a bootstrap over source datasets excludes zero.
+
+| each version against the default (72 tests) | ahead | behind | not separated | mixed | ahead, robust to sources | behind, robust to sources |
+|---|---|---|---|---|---|---|
+| the two new seeds (the planned tests) | 28 | 20 | 24 | 0 | 14 | 6 |
+| seed 42 alone | 28 | 20 | 23 | 1 | 12 | 7 |
+
+| each version against its zero-epoch control (74 tests) | training helps | training hurts | not separated |
+|---|---|---|---|
+| the two new seeds (the planned tests) | 64 | 0 | 10 |
+| seed 42 alone | 70 | 0 | 4 |
+
+* **The readings of one seed are repeated.** 65 of the 72 readings against the default are the same; of
+  the 48 leads and deficits of seed 42, 45 are repeated, and no lead became a deficit or the reverse.
+* **One lead is gone: `dpc` on the univariate set.** It has 0.304 with seed 42 and 0.250 and 0.264 with
+  the new seeds, against 0.266 to 0.267 for the default. On the 472 further univariate series (Section 4.3.8) about
+  half of its lead is left; the plan has no test for single lists. Two deficits are no longer separated
+  (`vjepa21`, `harjepa`), and three readings are new on the multivariate set: `tsjepa` and `phijepa`
+  behind, `scorejepa` ahead by 0.009.
+* **Half of the leads rest on particular source datasets, as before.** The four largest leads on the
+  univariate set (`lindjepa`, `midjepa`, `svreg`, `lenepa`, 0.072 to 0.087) are not robust to sources, and
+  the lead of `hepa` on the multivariate set (0.062) no longer is.
+* **Training helps the default score in 64 of 74 tests and hurts in none.** For the default version on the
+  multivariate series the gain (0.004) is not separated from zero with the new seeds; on the univariate
+  series it is (0.029).
+* **The order holds on the multivariate set and less on the univariate one.** Rank correlation of the 37
+  means between the seeds 0 and 1: 0.978 and 0.908. On the multivariate set the same ten versions hold the
+  first ten places with each seed and the mean of a version moves by 0.005 between seeds (median). On the
+  univariate set it moves by 0.012 and for 13 versions by more than 0.02; `scjepa` has 0.140, 0.111 and
+  0.277, last with two seeds and 15th with the third.
+* **The seed's effect on the univariate set is mostly YAHOO** (259 of the 870 series; not in the plan).
+  Between the seeds 0 and 1 the rank correlation of the versions is 0.739 on YAHOO and 0.982 on the other
+  611 series.
+
+Mean VUS-PR of `pred` over the three seeds, trained (no test):
+
+| set | first five versions | default |
+|---|---|---|
+| multivariate (200 series) | `straight` 0.426, `hepa` 0.417, `lindjepa` 0.400, `sadl` 0.392, `lewm` 0.391 | 0.352, 17th of 37 |
+| univariate (870 series) | `lindjepa` 0.348, `midjepa` 0.347, `svreg` 0.343, `lenepa` 0.341, `sadl` 0.323 | 0.266, 19th of 37 |
+
+The leaderboards with each seed, the seed's effect per version, the other two scores, the nine measures
+and all 146 tests are in `results/tsb_seeds_tables.md`, `results/tsb_seeds_report.md` and in Section 7.20
+of `REPORT.md`. `LEADERBOARD.md` shows seed 42.
+
 ### 4.4 Why: six analyses
 
 #### The unit that is scored (exploratory)
@@ -1606,8 +1664,11 @@ beat the JEPA detector on much of what was measured here.
   normalisation of ours, added after a check on one synthetic series. The
   results say how each recipe does in this detector at this budget and nothing about the papers' own
   results.
-* **One seed on TSB-AD** for every version but the default (three seeds on the evaluation lists) and
-  `straight` (three), and no tuning on either side of any comparison.
+* **Three seeds on TSB-AD for the 37 versions with the default score** (Section 4.3.9), and one seed for
+  everything else there: the window scores, PyOD's detectors, the controls without a network and the
+  per-list tests of Sections 4.3.1 to 4.3.8. The run with more seeds varies the seed and nothing else, so
+  it says nothing new about selection, source datasets or another training budget. No tuning on either
+  side of any comparison.
 * **Selection.** The evaluation lists had been looked at before the confirmation, whose multivariate
   part has 20 series. All five lists had been used before the ten later versions, `scjepa`, the seven
   versions of November 2026 and the three of Section 4.3.8 were run, although nothing about them was
@@ -1840,6 +1901,10 @@ python benchmarks/make_tsb_seven_tables.py           # tables and REPORT.md sect
 QUEUE=three ROOT=<work folder> GPUS=0,1 JOBS=30 sh benchmarks/run_tsb.sh    # the three versions of 0.9.0,
 SET=three sh benchmarks/run_ts_versions.sh 6         # their small benchmarks, eval_tsb.py as above, and
 python benchmarks/make_tsb_three_tables.py           # tables and REPORT.md section 7.19
+QUEUE=seeds ROOT=<work folder> GPUS=0,1 JOBS=32 GPUOPTS="--idle-mb 600 --max-per-gpu 8" sh benchmarks/run_tsb.sh
+                                                     # all 37 versions with the seeds 0 and 1 (700 runs),
+python benchmarks/make_tsb_seeds_tables.py           # eval_tsb.py as above, the tables of the planned tests
+python benchmarks/make_tsb_seeds_report.py           # and REPORT.md section 7.20
 python benchmarks/make_leaderboard.py                # LEADERBOARD.md and REPORT.md section 7.12
 python -I benchmarks/diag_ts_collapse.py --pyod <pyod checkout> <a TSB-AD csv file>   # finding 4 of 7.11
 ```
@@ -1900,10 +1965,11 @@ The stored tables: `results/report_tables.md`, `results/tjepa_tables.md`, `resul
 `results/ts_control_tables.md`, `results/ts_variant_tables.md`, `results/ts_versions_tables.md`,
 `results/tsb_tables.md`, `results/tsb_confirm_tables.md`, `results/tsb_more_tables.md`,
 `results/tsb_scjepa_tables.md`, `results/tsb_seven_tables.md`, `results/tsb_three_tables.md`,
-`results/tsb_pyod_tables.md`, `results/tsb_unit_tables.md`,
+`results/tsb_seeds_tables.md`, `results/tsb_pyod_tables.md`, `results/tsb_unit_tables.md`,
 `results/tsb_window_tables.md`, `results/ts_window_tables.md` and `LEADERBOARD.md`. The plans that were
 committed before their runs: `results/tsb_confirm_plan.md`, `results/tsb_more_plan.md`,
-`results/tsb_pyod_plan.md`, `results/tsb_window_plan.md` and `results/ts_window_plan.md`.
+`results/tsb_pyod_plan.md`, `results/tsb_window_plan.md`, `results/ts_window_plan.md` and
+`results/tsb_seeds_plan.md`.
 
 ## 9. Repository, tests, releases and the PyOD port
 

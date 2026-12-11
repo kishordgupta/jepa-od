@@ -24,7 +24,7 @@ and the scores change by rounding only (``--check`` measures it against the clas
 The data files are third-party (https://www.thedatum.org/datasets/TSB-AD-M.zip and TSB-AD-U.zip); ``-I`` keeps
 Python from importing anything from their folders.
 """
-import argparse, csv, fcntl, os, re, subprocess, sys, time, traceback
+import argparse, csv, fcntl, gc, os, re, subprocess, sys, time, traceback
 import numpy as np, pandas as pd
 from numpy.lib.stride_tricks import sliding_window_view
 
@@ -334,11 +334,22 @@ def run(name):
 for i, name in enumerate(files):
     if os.path.exists(os.path.join(out_dir, name[:-4] + '.npz')):
         continue
-    try:
-        row = run(name)
-    except Exception as exc:
-        traceback.print_exc()
-        row = dict(file=name, error=repr(exc)[:300])
+    for attempt in range(6):
+        again = False
+        try:
+            row = run(name)
+        except Exception as exc:
+            traceback.print_exc()
+            row = dict(file=name, error=repr(exc)[:300])
+            # a shared GPU can be full for a moment (another run at its peak): such a file is tried again, up to
+            # six times in all. The fit is seeded, so a later try gives the scores of an undisturbed run
+            again = cuda and 'out of memory' in str(exc).lower() and attempt < 5
+        if not again:
+            break
+        gc.collect()
+        torch.cuda.empty_cache()
+        print(f'  GPU memory full, try {attempt + 1} of 6 failed: waiting', flush=True)
+        time.sleep(30 * (attempt + 1) + os.getpid() % 30)
     with open(log_path, 'a', newline='') as f:
         csv.DictWriter(f, FIELDS).writerow({k: (round(v, 3) if isinstance(v, float) else v) for k, v in row.items()})
     print(f'{tag} {i + 1}/{len(files)} {name} ' + ' '.join(

@@ -24,6 +24,10 @@
 #   QUEUE=three ROOT=<work folder> GPUS=0,2,5,6,7 JOBS=30 sh benchmarks/run_tsb.sh
 # runs the three versions of December 2026 the same way (REPORT.md section 7.19); each has its own network, so
 # each has its own zero-epoch control.
+#   QUEUE=seeds ROOT=<work folder> GPUS=0,2,5,6,7 JOBS=30 GPUOPTS="--idle-mb 600 --max-per-gpu 6" sh benchmarks/run_tsb.sh
+# runs all 37 versions with the seeds 0 and 1, trained and untrained, on all five lists (results/tsb_seeds_plan.md).
+# GPUOPTS goes to bench_tsb.py: here a GPU counts as free when no other job holds more than 600 MiB on it, and a
+# GPU takes six runs; the other runs of the JOBS wait and start as GPUs become free.
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=${ROOT:-$HOME/jepa-od-gpu}
 MORE="ststjepa hepa subjepa straight motionjepa njepa gmmjepa variational phijepa harjepa"
@@ -40,6 +44,7 @@ if [ "$1" = --one ]; then   # one run: list (M or U: the evaluation list; or M-T
         trained)   opts="";               tag=${v}_trained_s42_semi;;
         untrained) opts="--epochs 0";     tag=${v}_e0_s42_semi;;
         seed*)     opts="--seed ${kind#seed}"; tag=${v}_trained_s${kind#seed}_semi;;
+        e0seed*)   opts="--epochs 0 --seed ${kind#e0seed}"; tag=${v}_e0_s${kind#e0seed}_semi;;
         unsup)     opts="--mode unsup";   tag=${v}_trained_s42_unsup;;
         unitconst)  opts="--unit-const";            tag=${v}_trained_s42_semi_unitconst;;
         unitconst0) opts="--epochs 0 --unit-const"; tag=${v}_e0_s42_semi_unitconst;;
@@ -62,13 +67,14 @@ if [ "$1" = --one ]; then   # one run: list (M or U: the evaluation list; or M-T
         OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 \
         "$ROOT/.venv/bin/python" -I "$HERE/bench_tsb.py" --pyod "$ROOT/pyod" --data "$ROOT/data/tsb/sets" \
             --lists "$ROOT/ref/TSB-AD/Datasets/File_List" --suite "$suite" --split "$split" --variant "$v" \
-            $pkg $gpu $opts --out "$OUT" >> "$log" 2>&1
+            $pkg $gpu $GPUOPTS $opts --out "$OUT" >> "$log" 2>&1
         [ $? -eq 75 ] || exit 0
         sleep 10
     done
 fi
 JOBS=${JOBS:-3}
 FIRST="lejepa kerjepa vicreg lambdajepa ijepa tsjepa tjepa"
+FIRST_REST="kerjepa vicreg lambdajepa ijepa tsjepa tjepa"
 REST="vjepa vjepa21 cjepa sjepa salt lpjepa lenepa lewm cfjepa"
 if [ "$QUEUE" = scjepa_nonorm ]; then   # the ablation of section 7.13: no normalisation of the halves
     for l in M U U-Rest U-Tuning M-Tuning; do echo "$l scjepa nonorm"; done > "$OUT/.queue"
@@ -79,6 +85,19 @@ elif [ "$QUEUE" = seven ]; then   # version 0.7.0 (REPORT.md section 7.18), the 
         for l in U-Rest U M U-Tuning M-Tuning; do for v in $SEVEN; do echo "$l $v trained"; done; done
         for l in U-Rest U M U-Tuning M-Tuning; do
             for v in rejepa madjepa hitsjepa sadl lindjepa svreg; do echo "$l $v untrained"; done
+        done
+    } > "$OUT/.queue"
+elif [ "$QUEUE" = seeds ]; then   # results/tsb_seeds_plan.md: one seed after the other, the untrained controls last
+    ALL="lejepa $FIRST_REST $REST $MORE scjepa $SEVEN $THREE"
+    SHARED=" subjepa straight motionjepa logcosh "   # they start from the network of lewm: its zero-epoch control
+    {
+        for s in 0 1; do
+            for l in U-Rest U M U-Tuning M-Tuning; do for v in $ALL; do echo "$l $v seed$s"; done; done
+        done
+        for s in 0 1; do
+            for l in U-Rest U M U-Tuning M-Tuning; do
+                for v in $ALL; do case "$SHARED" in *" $v "*) ;; *) echo "$l $v e0seed$s";; esac; done
+            done
         done
     } > "$OUT/.queue"
 elif [ "$QUEUE" = three ]; then   # December 2026 (REPORT.md section 7.19), the longest lists first

@@ -24,7 +24,7 @@ and the scores change by rounding only (``--check`` measures it against the clas
 The data files are third-party (https://www.thedatum.org/datasets/TSB-AD-M.zip and TSB-AD-U.zip); ``-I`` keeps
 Python from importing anything from their folders.
 """
-import argparse, csv, os, re, subprocess, sys, time, traceback
+import argparse, csv, fcntl, os, re, subprocess, sys, time, traceback
 import numpy as np, pandas as pd
 from numpy.lib.stride_tricks import sliding_window_view
 
@@ -64,6 +64,13 @@ ap.add_argument('--gpus', default=None,
                      'its memory there, and is to be started again (benchmarks/run_tsb.sh does)')
 ap.add_argument('--resident', default='bench_tsb|VLLM|vllm|docling|embed|comfyui',
                 help='with --gpus: pattern of the processes that do not make a GPU busy (these runs, idle services)')
+ap.add_argument('--idle-mb', type=float, default=0,
+                help='with --gpus: another job that holds at most this many MiB on a GPU does not make it busy '
+                     '(a job that computes on other GPUs and only has an empty context on this one)')
+ap.add_argument('--max-per-gpu', type=int, default=0,
+                help='with --gpus: a run does not start on a GPU that already has this many of these runs; it '
+                     'waits. 0 = no limit. With it a queue can be started with more runs than the free GPUs take: '
+                     'the others start as GPUs become free')
 ap.add_argument('--score-batch', type=int, default=2048)
 ap.add_argument('--threads', type=int, default=4)
 ap.add_argument('--only', default=None, help='run only the files whose name contains this text')
@@ -182,12 +189,13 @@ def smi(what, fields):
 
 
 def pick_gpu(current):
-    """A GPU of --gpus that has no job of somebody else: the current one if it still is such a GPU, else the one
-    with the fewest of these runs; None when all are busy."""
+    """A GPU of --gpus that has no job of somebody else. With a current GPU: that one as long as it still is such
+    a GPU, else None. Without: the one with the fewest of these runs, below --max-per-gpu; None when there is
+    none."""
     index = {uuid: int(i) for i, uuid in smi('gpu', 'index,uuid')}
     ours = {int(g): 0 for g in args.gpus.split(',')}
     busy = set()
-    for uuid, pid, name in smi('compute-apps', 'gpu_uuid,pid,process_name'):
+    for uuid, pid, name, used in smi('compute-apps', 'gpu_uuid,pid,process_name,used_memory'):
         try:
             with open(f'/proc/{pid}/cmdline', 'rb') as f:
                 name += ' ' + f.read().replace(b'\0', b' ').decode(errors='replace')
@@ -197,10 +205,19 @@ def pick_gpu(current):
         if 'bench_tsb' in name:
             ours[gpu] = ours.get(gpu, 0) + (int(pid) != os.getpid())
         elif not re.search(args.resident, name):
-            busy.add(gpu)
+            try:
+                idle = float(used) <= args.idle_mb
+            except ValueError:   # memory not reported
+                idle = False
+            if not idle:
+                busy.add(gpu)
     free = [g for g in ours if g not in busy and g in index.values()]
-    if current in free or not free:
-        return current if free else None
+    if current is not None:
+        return current if current in free else None
+    if args.max_per_gpu:
+        free = [g for g in free if ours[g] < args.max_per_gpu]
+    if not free:
+        return None
     # runs that start together all see the same counts: the process id spreads them
     fewest = [g for g in free if ours[g] == min(ours[f] for f in free)]
     return fewest[os.getpid() % len(fewest)]
@@ -215,14 +232,21 @@ def choose_device():
         return
     if last_pick[1] is None:
         while True:
-            gpu = pick_gpu(None)
+            # one run at a time chooses, and it is on its GPU (visible to nvidia-smi) before the next one counts
+            with open(os.path.join(args.out, '.gpu_lock'), 'w') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                gpu = pick_gpu(None)
+                if gpu is not None:
+                    KW['device'] = 'cuda:%d' % args.gpus.split(',').index(str(gpu))   # among the visible GPUs
+                    torch.cuda.set_device(KW['device'])   # or PyTorch also opens the first visible GPU
+                    torch.zeros(1, device=KW['device'])
+                    time.sleep(1)
             if gpu is not None:
                 break
-            print('  every GPU of --gpus has another job on it; waiting', flush=True)
-            time.sleep(120)
+            print('  no GPU of --gpus is free (another job on it, or --max-per-gpu of these runs); waiting',
+                  flush=True)
+            time.sleep(60 + os.getpid() % 60)
         last_pick[:] = [time.time(), gpu]
-        KW['device'] = 'cuda:%d' % args.gpus.split(',').index(str(gpu))   # the place among the visible GPUs
-        torch.cuda.set_device(KW['device'])   # or PyTorch also opens the first visible GPU
         print(f'  on GPU {gpu}', flush=True)
     elif time.time() - last_pick[0] > 20:
         if pick_gpu(last_pick[1]) != last_pick[1]:

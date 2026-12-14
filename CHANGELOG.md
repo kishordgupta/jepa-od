@@ -11,6 +11,13 @@ repository, not here.
 
 ## [Unreleased]
 
+### Added
+
+- A page of the documentation, "Benchmark your own JEPA variant": how to add a variant as a recipe,
+  run it on TSB-AD under the protocol of the study and compare it, series by series, with the stored
+  results of the 37 versions, of their untrained networks and of the detectors without a network. No
+  code of the library changed.
+
 ## [0.9.0](https://pypi.org/project/jepa-od/0.9.0/) - 2026-12-10
 
 ### Added

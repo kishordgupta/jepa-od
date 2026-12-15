@@ -75,3 +75,5 @@ The versions fall into four groups:
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
   ([](choosing.md)).
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.
+- A variant of your own can be added as a recipe and run against these 37 on the same benchmark:
+  [](benchmark.md) has the steps.

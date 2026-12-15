@@ -29,4 +29,5 @@ notebook, the benchmark scripts and the per-series results. It is not part of th
 
 The numbers, the tests behind each statement and the limitations are in the
 [final report](https://github.com/kishordgupta/jepa-od/blob/study/README.md). [](choosing.md) turns
-the findings into advice.
+the findings into advice, and [](benchmark.md) says how to run a JEPA variant of your own against the
+stored results.

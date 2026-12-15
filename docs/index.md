@@ -37,6 +37,7 @@ install
 quickstart
 choosing
 variants
+benchmark
 api
 ```
 

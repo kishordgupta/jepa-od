@@ -30,7 +30,7 @@
 * **The same scores on the small benchmarks (Section 7.17, added 2026-11-29).** With 26 tests and a rule for reading them fixed and pushed before the runs, five seeds: on the 15 synthetic series `window` and `multiscale` are behind the default score `pred` (ROC-AUC 0.823 and 0.913 against 0.941), on the 16 SKAB files they are ahead (0.874 and 0.850 against 0.825), and the 7 NAB series decide nothing (0.614 and 0.685 against 0.628). By the rule this speaks against making either the default, and `pred` stays. No score is best on every kind of data: short anomalies go to the scores of one patch, long ones to the score of a window. Outside the plan, a Gaussian on raw patches without any network has 0.956 on the synthetic series and 0.862 on SKAB, above the default detector on both.
 * **Seven versions from papers of November 2026, 34 in all (Sections 4.12 and 7.18, added 2026-12-06, version 0.7.0).** `variant` also accepts `'logcosh'`, `'lindjepa'`, `'svreg'`, `'sadl'`, `'hitsjepa'`, `'rejepa'` and `'madjepa'`, each written from its paper. With 90 tests on the 1070 TSB-AD series and 54 on the small benchmarks fixed before the runs: five of the seven are ahead of the default version on one to four of the five TSB-AD lists and behind on none (`sadl` on four, `madjepa` on three, `lindjepa` and `svreg` on two, `logcosh` on one); `rejepa` is behind on three lists and `hitsjepa` on one. Four of the five change `lewm`, which was ahead of the default already, and against `lewm` they gain on univariate series only: `lindjepa` and `svreg` through the YAHOO series, where their untrained networks score as high, and `sadl` on ECG and UCR series; `logcosh` is slightly behind `lewm`. On SKAB six of the seven are behind the default and `sadl` falls below chance after training (ROC-AUC 0.295); `madjepa`, the one recipe of the seven written for anomaly detection, is ahead there too (0.840 against 0.825) and is never behind the default. None of the seven is first on any list, and the best pooled means (0.401 multivariate, 0.338 univariate, `lindjepa`) stay below PyOD's windowed `KNN` and `AutoEncoder` and below the default version with `score='window'`. The default version and score are unchanged.
 * **Three further versions, 37 in all (Sections 4.13 and 7.19, added 2026-12-10).** `variant` also accepts `'midjepa'` (Mid-JEPA without its action heads: the middle patch of an interval predicted from its two ends), `'dpc'` (Denoising Predictive Coding: the predictor is a denoiser and the encoder learns through the clean context only) and `'scorejepa'` (the S-JEPA of "Planning as Likelihood Evaluation": a denoising predictor scored by the paper's energy), each written from its paper and run without the actions that the papers have. With 45 tests on the 1070 TSB-AD series and 27 on the small benchmarks fixed before the runs: all three are ahead of the default version on one list, the 472 further univariate series (by 0.064 to 0.139), where their lead is on YAHOO and WSD, and on no other; `midjepa` and `scorejepa` are not separated from the default on the other four lists, and `dpc` is behind on both evaluation lists. Against `lewm`, the plain next-embedding version on the same encoder, none of the three gains anywhere but on those 472 series. Pooled, `midjepa` has the third highest mean of the 37 versions on the univariate series (0.335) and the sixth highest on the multivariate ones (0.391), and `dpc` is next to last on the multivariate ones (0.218). On SKAB all three are behind the default (0.764, 0.520 and 0.280 against 0.825), and `dpc` falls below chance after training. None of the three is first on any list, and none reaches PyOD's windowed `KNN` or the default version with `score='window'`. The default version and score are unchanged.
-* **Four further versions, 41 in all (Sections 4.14 and 7.21, added 2026-12-15).** `variant` also accepts `'glimpse'` (GLIMPSE: hidden samples replaced at the input, latent prediction plus reconstruction), `'decjepa'` (DecJEPA: I-JEPA with a cosine loss, a spectral corruption of the context and a decoder), `'strokejepa'` (Stroke-JEPA: causal prediction towards a target that reads the whole window) and `'tdcare'` (`'lewm'` with temporal discrimination and CARE). With 60 tests on the five TSB-AD lists, 16 on the two pooled sets and 36 on the small benchmarks fixed before the runs: `tdcare` is ahead of the default on both multivariate lists, by as much as `lewm` is, to which its two auxiliary tasks add nothing; `glimpse` and `strokejepa` are ahead of the default on the 472 further univariate series only; `decjepa` is ahead on no list and behind on one; on SKAB all four are behind the default. `glimpse` is ahead of `ijepa`, the version it is built on, on three lists. The default is unchanged. The leaderboard and Section 7.12 hold all 41 versions.
+* **Four further versions, 41 in all (Sections 4.14 and 7.21, added 2026-12-15).** `variant` also accepts `'glimpse'` (GLIMPSE: hidden samples replaced at the input, latent prediction plus reconstruction), `'decjepa'` (DecJEPA: I-JEPA with a cosine loss, a spectral corruption of the context and a decoder), `'strokejepa'` (Stroke-JEPA: causal prediction towards a target that reads the whole window) and `'tdcare'` (`'lewm'` with temporal discrimination and CARE). With 60 tests on the five TSB-AD lists, 16 on the two pooled sets and 36 on the small benchmarks fixed before the runs: `tdcare` is ahead of the default on both multivariate lists, by as much as `lewm` is, to which its two auxiliary tasks add nothing; `glimpse` and `strokejepa` are ahead of the default on the 472 further univariate series only; `decjepa` is ahead on no list and behind on one; on SKAB all four are behind the default. `glimpse` is ahead of `ijepa`, the version it is built on, on three lists. With two more seeds (Section 7.22) five of the eight comparisons with the default read the same and none is reversed; the univariate lead of `glimpse` is gone. The default is unchanged. The leaderboard and Section 7.12 hold all 41 versions.
 
 **Verdict for the library goal (revised after Section 7.6).** The evidence does not support adding the tabular detector to PyOD on performance grounds: on the full ADBench suite it is a mid-table detector, significantly behind IForest, not ahead of AutoEncoder and about 40 times slower than it, and a network with no training scores at least as well. The time-series detector has one supported strength, anomalies that break temporal structure, where training is what makes its default score work. On the two real benchmarks training adds nothing, and the known weak spots remain (sustained level shifts, large raw-space deviations that a windowed KNN already finds). The earlier verdict, "the highest mean among the deep models on the tabular sweep", described the 16-dataset subset and is withdrawn. The code in this repo is structured to drop into `pyod/models/jepa.py` and `pyod/models/ts_jepa.py` (Section 6). PyOD's inclusion policy requires an accepted issue first and, for a new method, a two-year maintenance commitment. Section 7.9 adds to the verdict for the time-series detector: on TSB-AD it is competitive with the published detectors at its defaults, which is a reason to include it that the earlier benchmarks did not give, and the evidence that JEPA training is what makes it work stays weak. Section 7.10 confirms the comparison of versions on series that were not used to find it, and takes back the reading of `cfjepa` with the `embed` score as the best configuration. Sections 7.11 to 7.13 widen the family to 27 versions and the evaluation to nine measures without changing this verdict: several versions are ahead of the default on TSB-AD, each on particular kinds of series, and on univariate series no version beats a Mahalanobis distance of raw patches. Section 7.14 takes back part of what Section 7.9 added: run with the same protocol, PyOD's own `TimeSeriesOD` wrapper with `KNN`, `AutoEncoder` or `LOF` is significantly ahead of the default time-series detector on both the multivariate and the univariate series of TSB-AD, at a similar cost and without a GPU. "Competitive with the published detectors" remains true and is not a performance reason to add the detector to PyOD, which already has stronger detectors for this benchmark. Sections 7.15 and 7.16 change the second half of that for one setting: scored on whole windows (`score='window'`, version 0.6.0) the detector is ahead of PyOD's leading windowed detectors on the univariate series of TSB-AD and level with them on the multivariate ones, in tests fixed in advance. They do not change the first concern of this verdict: the same score on raw windows, without a network, is not separated from it, so the benchmark still does not show that the JEPA network is what makes the detector work. Section 7.17 adds the small benchmarks: the window scores lose to the default score on the synthetic series and win on SKAB, so the default stays `pred` and the window scores stay an option for data whose anomalies outlast a patch; and a Gaussian on raw patches, without a network, matches or passes the default detector on the synthetic series and on SKAB too.
 
@@ -4128,7 +4128,7 @@ Mean VUS-PR with each seed and over the three seeds; place by the mean of the th
 
 <!-- FOUR:BEGIN -->
 
-*Added 2026-12-15.* The four versions of Section 4.14 were benchmarked like the three versions of Section 7.19.
+*Added 2026-12-15.* The four versions of Section 4.14 were benchmarked like the three versions of Section 7.19. Section 7.22 repeats the tests on the pooled sets with two more seeds; three of the readings in finding 2 do not hold there.
 
 **Setup.** The tests are in the addendum of 2026-12-15 of `results/tsb_more_plan.md`, committed with the code and with the script that computes them (commit 435301f) before any benchmark run. Default score `pred`. On the five TSB-AD lists, trained, VUS-PR: (A) each of the four against the default version `lejepa`, (B) each against its own zero-epoch control, (C) each against the plain version of what it does, `ijepa` for `glimpse` and `decjepa` and `lewm` for `strokejepa` and `tdcare`: 60 tests, Holm over the 60. On the two pooled sets (200 multivariate and 870 univariate series): (A) and (B), 16 tests, Holm over the 16, with an interval that resamples the source datasets; they use the same runs and are a second reading of them. In the three small groups, ROC-AUC, five seeds: (A), (B) and (C), 36 tests, Holm over the 36. Before the plan was written the four had been fitted on one series of the generator that also makes the synthetic group (the plan says what was printed and what was changed afterwards), so that group is not unseen for them; TSB-AD, SKAB and NAB are. Every constant is as committed; nothing was tuned afterwards. All 35 TSB-AD runs have every series and none failed. Fitting and scoring took 10.8 hours in all (about 55 minutes on three or four shared H100s, up to 20 runs at a time; the queue was started again after a few minutes to leave out a GPU without free memory, and finished series were kept).
 
@@ -4440,6 +4440,80 @@ Coverage: the four versions, trained and with zero epochs (the control of `tdcar
 <!-- FOUR:END -->
 
 ---
+
+### 7.22 The four versions of Section 7.21 with two more seeds on all of TSB-AD
+
+<!-- FOURSEEDS:BEGIN -->
+
+*Added 2026-12-16.* Section 7.20 gave the 37 versions before them two more seeds. This section does the same for `glimpse`, `decjepa`, `strokejepa` and `tdcare`, so that all 41 have three.
+
+**Setup.** The plan is the addendum of 2026-12-15 of `results/tsb_seeds_plan.md`, committed with the script that computes the tests (commit d5b873c) before any of these runs. The seeds 0 and 1, the five lists, trained and with zero epochs: 70 runs (`tdcare` starts from the network of `lewm`, so its untrained control is the stored one). Measure, value of a series, sets, test and interval are those of Section 7.20. (A2) Each of the four against the default version `lejepa`: 8 tests, Holm over the 8. (B2) Each against its own zero-epoch control with the same seeds: 8 tests, Holm over the 8. All 70 runs have every series and none failed. Fitting and scoring took 27.2 hours in all, 1 hour 44 minutes on two H100s shared with other jobs, 14 runs at a time.
+
+**Findings.**
+
+1. **Five of the eight readings against the default version are repeated, and none is reversed.** `tdcare` is ahead on both sets (+0.038 and +0.025), `strokejepa` on the univariate set (+0.019) and `decjepa` is behind on the multivariate set (-0.075); `glimpse` is not separated on the multivariate set, as with seed 42. Only the lead of `tdcare` on the multivariate set is robust to sources.
+2. **Three leads or deficits of seed 42 are no longer separated.** `glimpse` is not ahead on the univariate set (+0.009 after +0.020), `decjepa` is not behind there (-0.043 after -0.055; better on 481 series and worse on 388, so the mean and the count point in different directions), and `strokejepa` is not behind on the multivariate set (-0.069 after -0.087; better on 95 series and worse on 105). Of the seven leads and deficits that seed 42 gave these four, four are repeated; of the 48 it gave the 36 versions of Section 7.20, 45 were.
+3. **Training helps in all eight tests (B2)**, as with seed 42, and all eight gains are robust to sources.
+4. **`tdcare` is still `lewm`** (no test). With the new seeds its mean differs from that of `lewm` by less than 0.001 on the multivariate set (better on 102 series, worse on 97) and is 0.016 lower on the univariate one.
+5. **The seed matters most for `strokejepa`** (no test). Its means are 0.265, 0.296 and 0.271 on the multivariate set and 0.287, 0.301 and 0.270 on the univariate one. What Section 7.21 said of its source datasets holds with each seed: GHL 0.216, 0.278 and 0.216 (default 0.015), Exathlon 0.377, 0.516 and 0.443 (default 0.898), YAHOO 0.367, 0.406 and 0.349 (default 0.215 to 0.220), and on the univariate series that are not YAHOO it is below the default with each seed.
+6. **The `embed` score of `glimpse` holds its place on the multivariate set** (no test): 0.398, 0.400 and 0.399, second of the 41 over the three seeds (`cfjepa` 0.447), and 0.390 to 0.395 untrained. On the univariate set it is sixth (0.472; `tsjepa` 0.487, and four versions within 0.004 of `glimpse`).
+7. **Places among the 41 by the mean of the three seeds** (no test): `tdcare` 6th, `glimpse` 19th, `strokejepa` 36th and `decjepa` 38th on the multivariate set, the default 18th; `strokejepa` 15th, `tdcare` 16th, `glimpse` 17th and `decjepa` 36th on the univariate set, the default 22nd.
+
+**What this means.** Nothing changes for the default. `tdcare` keeps the lead that `lewm` has, and `strokejepa` the univariate lead that rests on YAHOO and WSD; the univariate lead of `glimpse` was one seed. The limits are those of Section 7.20: the series are the same, and the new tests use the mean of two seeds. With one Holm correction over the tests of both plans together no reading changes.
+
+#### (A2) The four, trained, against the default version, trained: 8 tests
+
+| version | set | mean A / B | difference [95 % over sources] | better / worse | p (Holm, 8) | reading | robust to sources | seed 42: difference, reading |
+|---|---|---|---|---|---|---|---|---|
+| `glimpse` | M | 0.353 / 0.352 | +0.001 [-0.054, +0.056] | 84 / 116 | 0.607 | not separated | no | -0.002, not separated |
+| `decjepa` | M | 0.278 / 0.352 | -0.075 [-0.176, +0.023] | 77 / 123 | <0.001 | behind | no | -0.085, behind |
+| `strokejepa` | M | 0.283 / 0.352 | -0.069 [-0.206, +0.064] | 95 / 105 | 0.130 | not separated | no | -0.087, behind |
+| `tdcare` | M | 0.390 / 0.352 | +0.038 [+0.012, +0.062] | 160 / 40 | <0.001 | ahead | yes | +0.038, ahead |
+| `glimpse` | U | 0.275 / 0.266 | +0.009 [-0.077, +0.051] | 451 / 413 | 0.507 | not separated | no | +0.020, ahead |
+| `decjepa` | U | 0.223 / 0.266 | -0.043 [-0.122, +0.018] | 481 / 388 | 0.607 | not separated | no | -0.055, behind |
+| `strokejepa` | U | 0.286 / 0.266 | +0.019 [-0.159, +0.099] | 517 / 350 | <0.001 | ahead | no | +0.020, ahead |
+| `tdcare` | U | 0.291 / 0.266 | +0.025 [-0.003, +0.058] | 527 / 337 | <0.001 | ahead | no | +0.007, ahead |
+
+#### (B2) The four, trained, against the zero-epoch control: 8 tests
+
+| version | set | mean A / B | difference [95 % over sources] | better / worse | p (Holm, 8) | reading | robust to sources | seed 42: difference, reading |
+|---|---|---|---|---|---|---|---|---|
+| `glimpse` | M | 0.353 / 0.173 | +0.180 [+0.072, +0.299] | 158 / 42 | <0.001 | training helps | yes | +0.180, training helps |
+| `decjepa` | M | 0.278 / 0.141 | +0.137 [+0.075, +0.203] | 154 / 46 | <0.001 | training helps | yes | +0.141, training helps |
+| `strokejepa` | M | 0.283 / 0.136 | +0.147 [+0.076, +0.221] | 172 / 28 | <0.001 | training helps | yes | +0.098, training helps |
+| `tdcare` | M | 0.390 / 0.361 | +0.029 [+0.009, +0.055] | 158 / 41 | <0.001 | training helps | yes | +0.019, training helps |
+| `glimpse` | U | 0.275 / 0.086 | +0.189 [+0.108, +0.321] | 711 / 159 | <0.001 | training helps | yes | +0.228, training helps |
+| `decjepa` | U | 0.223 / 0.091 | +0.132 [+0.092, +0.222] | 691 / 179 | <0.001 | training helps | yes | +0.082, training helps |
+| `strokejepa` | U | 0.286 / 0.098 | +0.188 [+0.086, +0.273] | 731 / 139 | <0.001 | training helps | yes | +0.154, training helps |
+| `tdcare` | U | 0.291 / 0.238 | +0.054 [+0.017, +0.110] | 584 / 277 | <0.001 | training helps | yes | +0.055, training helps |
+
+13 of the 16 readings are those of the same tests on seed 42 alone. With one Holm correction over (A) and (A2) together (80 tests) and over (B) and (B2) together (82), no reading of either plan changes.
+
+#### Means with each seed, multivariate (200 series)
+
+| version | seed 42 | seed 0 | seed 1 | mean of the three seeds | place of 41 |
+|---|---|---|---|---|---|
+| `glimpse` | 0.350 | 0.357 | 0.349 | 0.352 | 19 |
+| `decjepa` | 0.267 | 0.271 | 0.285 | 0.274 | 38 |
+| `strokejepa` | 0.265 | 0.296 | 0.271 | 0.277 | 36 |
+| `tdcare` | 0.390 | 0.388 | 0.392 | 0.390 | 6 |
+| `lejepa` | 0.352 | 0.353 | 0.352 | 0.352 | 18 |
+
+Rank correlation of the 41 means: 0.977 between seed 42 and the mean of the new seeds, 0.971 between the seeds 0 and 1.
+
+#### Means with each seed, univariate (870 series)
+
+| version | seed 42 | seed 0 | seed 1 | mean of the three seeds | place of 41 |
+|---|---|---|---|---|---|
+| `glimpse` | 0.287 | 0.268 | 0.281 | 0.279 | 17 |
+| `decjepa` | 0.212 | 0.223 | 0.224 | 0.219 | 36 |
+| `strokejepa` | 0.287 | 0.301 | 0.270 | 0.286 | 15 |
+| `tdcare` | 0.274 | 0.303 | 0.279 | 0.285 | 16 |
+| `lejepa` | 0.267 | 0.266 | 0.266 | 0.266 | 22 |
+
+Rank correlation of the 41 means: 0.959 between seed 42 and the mean of the new seeds, 0.915 between the seeds 0 and 1.
+
+<!-- FOURSEEDS:END -->
 
 ## 8. Limitations and next steps
 

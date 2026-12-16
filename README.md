@@ -5,8 +5,9 @@
 > code of the library that produced them. The library itself continues on the branch
 > [`main`](https://github.com/kishordgupta/jepa-od). The two branches are not merged into each other.
 > Three versions that the library has since version 0.9.0 (`midjepa`, `dpc`, `scorejepa`) were benchmarked
-> here on 10 December 2026 (Section 4.3.8), so the tables of this page hold 37 versions. Four more (`glimpse`, `decjepa`, `strokejepa`, `tdcare`) followed on
-> 15 December 2026: they are in `LEADERBOARD.md` and in Sections 4.14 and 7.21 of `REPORT.md`, not in this page.
+> here on 10 December 2026 (Section 4.3.8), so the tables of this page hold 37 versions. Four more
+> (`glimpse`, `decjepa`, `strokejepa`, `tdcare`) followed on 15 December 2026: they are in `LEADERBOARD.md`
+> and in Sections 4.14, 7.21 and 7.22 of `REPORT.md`, not on this page.
 
 **Final report of the study and documentation of the library, version 0.7.0.**
 

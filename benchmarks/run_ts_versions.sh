@@ -6,6 +6,7 @@
 #   SET=scjepa sh benchmarks/run_ts_versions.sh 2      scjepa of 0.5.1 (section 7.13)
 #   SET=seven sh benchmarks/run_ts_versions.sh [JOBS]   the seven versions of 0.7.0 (section 7.18)
 #   SET=three sh benchmarks/run_ts_versions.sh [JOBS]   the three versions of December 2026 (section 7.19)
+#   SET=four sh benchmarks/run_ts_versions.sh [JOBS]    the four versions of the middle of December 2026 (section 7.21)
 # Finished runs (a log ending in "ALL DONE") are skipped, so the script can be restarted.
 cd "$(dirname "$0")/.." || exit 1
 PY=${PYTHON:-.venv/bin/python}
@@ -15,7 +16,7 @@ if [ "$1" = --one ]; then   # one run: version, kind
     v=$2; kind=$3
     if tail -n 1 "$OUT/${v}_${kind}.log" 2>/dev/null | grep -q 'ALL DONE'; then exit 0; fi
     modes=block,forecast
-    case $v in lenepa|lewm|cfjepa|hepa|subjepa|straight|motionjepa|scjepa|logcosh|lindjepa|svreg|sadl|midjepa|dpc|scorejepa) modes=block;; esac
+    case $v in lenepa|lewm|cfjepa|hepa|subjepa|straight|motionjepa|scjepa|logcosh|lindjepa|svreg|sadl|midjepa|dpc|scorejepa|strokejepa|tdcare) modes=block;; esac
     epochs=
     if [ "$kind" = untrained ]; then epochs="--epochs 0"; fi
     exec $PY benchmarks/bench_ts_jepa_final.py --seeds 5 --threads 2 --variant "$v" --modes $modes $epochs \
@@ -30,7 +31,10 @@ TEN="hepa njepa phijepa variational gmmjepa ststjepa harjepa motionjepa subjepa 
 # the seven versions of 0.7.0 (REPORT.md section 7.18); logcosh has the network of lewm, so its zero-epoch
 # control is lewm's and is not run again
 SEVEN="rejepa madjepa hitsjepa sadl lindjepa svreg logcosh"
-if [ "$SET" = three ]; then        # December 2026 (REPORT.md section 7.19): none hides patches
+if [ "$SET" = four ]; then          # the middle of December 2026 (REPORT.md section 7.21); tdcare has the network of lewm
+    printf 'glimpse trained\ndecjepa trained\nstrokejepa trained\ntdcare trained\n' > "$OUT/.queue"
+    printf 'glimpse untrained\ndecjepa untrained\nstrokejepa untrained\n' >> "$OUT/.queue"
+elif [ "$SET" = three ]; then        # December 2026 (REPORT.md section 7.19): none hides patches
     for k in trained untrained; do for v in scorejepa dpc midjepa; do echo "$v $k"; done; done > "$OUT/.queue"
 elif [ "$SET" = seven ]; then
     for v in $SEVEN; do echo "$v trained"; done > "$OUT/.queue"

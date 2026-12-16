@@ -428,3 +428,9 @@ RECIPES.update(NEW_RECIPES)
 from ._recipes4 import DEC_RECIPES  # noqa: E402
 
 RECIPES.update(DEC_RECIPES)
+
+# four versions from papers of December 2026 (commit 95f305e of the library, branch
+# feature/four-variants-dec-2026): the two modules are copies of that commit
+from ._recipes5 import LATE_DEC_RECIPES  # noqa: E402
+
+RECIPES.update(LATE_DEC_RECIPES)

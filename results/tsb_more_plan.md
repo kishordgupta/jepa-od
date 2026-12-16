@@ -185,3 +185,70 @@ the earlier sections; fitting time and GPU memory.
 **Not done.** No tuning: every constant, also those marked "ours" in the code, stays as committed with this
 addendum, and anything varied after results are read is exploratory and labelled so. One seed on TSB-AD. The
 default version and the default score stay as they are whatever the outcome.
+
+## Addendum, 2026-12-15: four versions from papers of the middle of December 2026
+
+Written after the four versions were implemented, their unit tests passed and they were merged into the library
+(commit 95f305e, `main` = b8dc24c), and before any benchmark run.
+
+**What was seen before.** As a check that the code runs and trains, each of the four and `lejepa`, `ijepa` and
+`lewm` was fitted on one series from PyOD's `generate_ts_data` (three channels, `random_state=42`, the generator's
+default lengths and anomaly type) with the class defaults, zero and ten epochs, and the ROC-AUC of `pred` and
+`embed` and the training loss per epoch were printed. That is the generator of the synthetic group of the small
+benchmarks, at other settings, so the synthetic group is not unseen for these versions. After that check two things
+were changed, neither of them because of a score: the tokenizer of `glimpse` (its convolution is written as a
+linear map, because the gradient of `Conv1d` did not repeat to the last digit on a GPU, and it reads every timestamp
+of a patch instead of leaving out the tenth), and the way `tdcare` picks the second patch of a pair (a matrix
+product instead of a gather, for the same reason; the value is the same). No ROC-AUC was looked at after the
+changes. The four were also timed on a made-up series of 100,000 timestamps, and the scripts of the documentation
+page on benchmarks were run with them on two made-up files; the measures written there were not read. TSB-AD, SKAB
+and NAB were not touched.
+
+**The versions** (`jepa_od/_recipes5.py`, `jepa_od/_variant_nets5.py`; the docstrings say for each what is left out
+of the paper and what is ours).
+
+| key | paper | arXiv | what it does |
+|---|---|---|---|
+| `glimpse` | GLIMPSE, an encoder of gaze and pupil series | 2612.22218 | hidden samples replaced at the input, the encoder reads the whole masked window; smooth L1 to the outputs of an EMA copy of the whole encoder plus the squared error of the reconstructed hidden samples; the paper's term for missing samples is left out |
+| `decjepa` | DecJEPA, ultrasound images | 2612.18609 | `ijepa` with a cosine loss, some frequencies of the context removed at random, and a decoder that reconstructs the window from the context; `pred` is the cosine distance |
+| `strokejepa` | Stroke-JEPA, sketches; its model with one level | 2612.18513 | a causal encoder and predictor predict the embedding of the next patch in an EMA copy that reads the whole window in both directions; a floor on the spread of the embeddings |
+| `tdcare` | temporal discrimination and CARE, its model for video without actions | 2612.16728 | `lewm` with two auxiliary classifiers: are two patches neighbours or far apart, and is the prediction of a patch among the worst of the batch |
+
+**What is run.** The protocol above: all five TSB-AD lists (1070 series, seed 42) and the small benchmarks with 5
+seeds, each version trained and with zero epochs. `tdcare` starts from the network of `lewm` (a unit test checks
+it), so its zero-epoch control is the stored one of `lewm`: 7 runs per list (35 on TSB-AD) and 7 on the small
+benchmarks. `glimpse` and `decjepa` hide patches with the detector's masks; on the small benchmarks they are run
+with both mask modes, as the versions before them, and only `block` is tested. The code that runs is the library of
+this branch with the two modules of commit 95f305e added; for a fixed seed the four versions return the same scores
+there as in the library (checked on one series, on the CPU). Before the queue, every version is run on one series
+of each tuning list, trained and with zero epochs, to see that it runs on a GPU; the scores are written and no
+measure is computed. A series that fails is run again; one that fails twice is left out and named.
+
+**Tests fixed in advance.** Default score `pred`, two-sided Wilcoxon signed-rank test, paired by series. Three
+families, each with its own Holm correction.
+
+* **TSB-AD, VUS-PR, on each of the five lists** (60 tests, as for the versions before):
+  (A) each of the four, trained, against the default version `lejepa`, trained (20 tests);
+  (B) each of the four, trained, against its zero-epoch control (20 tests);
+  (C) each of the four, trained, against the plain version of what it does, trained (20 tests): `glimpse` and
+  `decjepa` against `ijepa` (hidden patches, EMA target), `strokejepa` and `tdcare` against `lewm` (the next patch
+  from the patches before it). C asks whether what the paper adds does anything in this detector.
+* **TSB-AD, VUS-PR, on the two pooled sets**, all 200 multivariate and all 870 univariate series (16 tests, the
+  form of `results/tsb_seeds_plan.md`): (A) and (B) for each of the four. With each the 95 % interval that resamples
+  the source datasets and then the series within each (10 000 draws); a difference is "robust to sources" when the
+  interval excludes zero. These 16 use the same runs as the 60, so they are a second reading of them and not a
+  confirmation.
+* **Small benchmarks, ROC-AUC of `block[pred]`** in the three groups (synthetic, SKAB, NAB): (A), (B) and (C),
+  4 x 3 x 3 = 36 tests.
+
+**Reading.** As in the addendum of 2026-12-06: ahead (behind) when the test is significant after the correction
+and the mean difference is positive (negative); mixed when a significant test has a mean difference and signed
+ranks of opposite sign; otherwise not separated.
+
+**Reported without a test.** The `embed` and `combined` scores; the place of each version among the 41; a view
+per source dataset; the comparison with the references of the earlier sections; fitting time and GPU memory.
+
+**Not done.** No tuning: every constant, also those marked "Ours" in the code, stays as committed with this
+addendum, and anything varied after results are read is exploratory and labelled so. One seed on TSB-AD: the seeds
+0 and 1, which the other 37 versions have, are not run here. The default version and the default score stay as they
+are whatever the outcome.

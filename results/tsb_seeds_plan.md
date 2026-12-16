@@ -77,3 +77,35 @@ that version's tests for both seeds and is named.
 No constant is changed, no version is added or dropped, and the budget stays at 10 epochs. The default `variant` and
 the default `score` stay as they are whatever the outcome. The small benchmarks already have five seeds and are not
 run again.
+
+## Addendum, 2026-12-15: the four versions added after this plan
+
+Written on the evening of 2026-12-15, after the results of `glimpse`, `decjepa`, `strokejepa` and `tdcare` with seed
+42 were read (REPORT.md section 7.21) and before any run of theirs with another seed.
+
+**Why.** The other 37 versions have three seeds on TSB-AD, and the comparison of the versions rests on the tests of
+this plan. The four are brought to the same state.
+
+**What is known.** Everything with seed 42: on the pooled sets `tdcare` was ahead of the default on both,
+`glimpse` ahead on the univariate set, `strokejepa` behind on the multivariate and ahead on the univariate set,
+`decjepa` behind on both; training helped in all eight cases. As for the 37, this is a test of the seed and not of new
+series.
+
+**What is run.** The seeds 0 and 1, all five lists, trained and with zero epochs, the protocol above
+(`benchmarks/run_tsb.sh` with `QUEUE=fourseeds`): 70 runs. `tdcare` starts from the network of `lewm`, so its untrained
+control is the stored one of `lewm` with the same seed. The default version's runs with these seeds are the stored
+ones.
+
+**Tests fixed in advance.** Measure, value of a series, sets, test, reading and interval as above.
+
+* **(A2)** each of the four, trained, against `lejepa`, trained: 4 versions x 2 sets = 8 tests, Holm over the 8.
+* **(B2)** each of the four, trained, against its zero-epoch control with the same seeds: 8 tests, Holm over the 8.
+
+They are families of their own because the tests (A) and (B) have been read. Reported next to them, without changing
+a reading: what Holm over (A) and (A2) together (80 tests) and over (B) and (B2) together (82) would give.
+
+**Reported without a test.** The readings of the same 16 tests on seed 42 alone and how many are repeated; the means
+with each seed and over the three; the place of each of the four among the 41 by the mean of the three seeds; the rank
+correlation of the 41 means between seed 42 and the mean of the new seeds.
+
+**Not done.** No constant is changed and no version is dropped, whatever the outcome.

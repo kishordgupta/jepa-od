@@ -27,6 +27,7 @@
 #   QUEUE=four ROOT=<work folder> GPUS=0,2,5,6,7 JOBS=20 GPUOPTS="--idle-mb 600 --max-per-gpu 5" sh benchmarks/run_tsb.sh
 # runs the four versions of the middle of December 2026 the same way (REPORT.md section 7.21); tdcare starts from the
 # network of lewm, so its zero-epoch control is that of lewm.
+#   QUEUE=fourseeds ...   the same four with the seeds 0 and 1 (results/tsb_seeds_plan.md, addendum of 2026-12-15).
 #   QUEUE=seeds ROOT=<work folder> GPUS=0,2,5,6,7 JOBS=30 GPUOPTS="--idle-mb 600 --max-per-gpu 6" sh benchmarks/run_tsb.sh
 # runs all 37 versions with the seeds 0 and 1, trained and untrained, on all five lists (results/tsb_seeds_plan.md).
 # GPUOPTS goes to bench_tsb.py: here a GPU counts as free when no other job holds more than 600 MiB on it, and a
@@ -108,6 +109,13 @@ elif [ "$QUEUE" = three ]; then   # December 2026 (REPORT.md section 7.19), the 
     for k in trained untrained; do
         for l in U-Rest U M U-Tuning M-Tuning; do for v in $THREE; do echo "$l $v $k"; done; done
     done > "$OUT/.queue"
+elif [ "$QUEUE" = fourseeds ]; then   # the four with the seeds 0 and 1 (results/tsb_seeds_plan.md, addendum)
+    {
+        for l in U-Rest U M U-Tuning M-Tuning; do for s in 0 1; do for v in $FOUR; do echo "$l $v seed$s"; done; done; done
+        for l in U-Rest U M U-Tuning M-Tuning; do
+            for s in 0 1; do for v in glimpse decjepa strokejepa; do echo "$l $v e0seed$s"; done; done
+        done
+    } > "$OUT/.queue"
 elif [ "$QUEUE" = four ]; then   # the middle of December 2026 (REPORT.md section 7.21), the longest lists first
     {
         for l in U-Rest U M U-Tuning M-Tuning; do for v in $FOUR; do echo "$l $v trained"; done; done

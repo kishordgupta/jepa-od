@@ -7,9 +7,9 @@ the interface are the detector's own and the same for every version.
 ```python
 import jepa_od
 
-jepa_od.VARIANTS                 # all 37 names
+jepa_od.VARIANTS                 # all 41 names
 jepa_od.STABLE_VARIANTS          # the 16 that the stability policy covers
-jepa_od.EXPERIMENTAL_VARIANTS    # the 21 that may change or go in a minor release
+jepa_od.EXPERIMENTAL_VARIANTS    # the 25 that may change or go in a minor release
 ```
 
 The versions fall into four groups:
@@ -44,6 +44,8 @@ The versions fall into four groups:
 | `'hitsjepa'` | experimental | E | Huber loss between layer-normalised predictions and targets, a spectral term on the embeddings, VICReg terms on the online embeddings | [JEPA-HITS](https://arxiv.org/abs/2611.02489) (industrial sensor series) |
 | `'rejepa'` | experimental | E | the network of `'vjepa21'` plus two decoders that reconstruct the Fourier amplitudes and phases of the hidden patches | [Re-JEPA](https://arxiv.org/abs/2611.27299) (surface EMG) |
 | `'madjepa'` | experimental | E | three stages: `'ijepa'` with a smooth L1 loss, a student distilled from the frozen target encoder, a classifier of pseudo-abnormal windows; `pred` is the weighted sum of the three parts | [MADJEPA](https://arxiv.org/abs/2611.25194) (anomaly detection in medical images) |
+| `'glimpse'` | experimental | E | the samples of the hidden patches are replaced by a learned value before the tokenizer and the encoder reads the whole masked window; a cross-attention predictor of the outputs of an EMA copy of the whole encoder (smooth L1) and a decoder of the hidden samples; the paper's term for missing samples is left out | [GLIMPSE](https://arxiv.org/abs/2612.22218) (gaze and pupil series) |
+| `'decjepa'` | experimental | E | `'ijepa'` with a cosine loss; some frequencies of the context are removed at random (low-pass or bands), and a decoder reconstructs the clean window from the context embeddings; `pred` is the cosine distance | [DecJEPA](https://arxiv.org/abs/2612.18609) (ultrasound images) |
 | `'lenepa'` | stable | N | a causal Transformer predicts the embedding of the next patch; SIGReg per window | [LeNEPA](https://arxiv.org/abs/2607.00958) |
 | `'lewm'` | stable | N | next-patch embedding prediction with SIGReg per patch position; the paper's action input is removed | [LeWorldModel](https://arxiv.org/abs/2603.19312) |
 | `'subjepa'` | experimental | N | `'lewm'` with SIGReg in frozen random subspaces | [Sub-JEPA](https://arxiv.org/abs/2605.09241) |
@@ -58,6 +60,8 @@ The versions fall into four groups:
 | `'midjepa'` | experimental | N | the embedding of the middle patch of an interval is predicted from those of its two ends, recursively down to neighbouring patches; SIGReg; the paper's action heads are removed | [Mid-JEPA](https://arxiv.org/abs/2612.03235) |
 | `'dpc'` | experimental | N | a denoiser estimates the latent of a patch from a noised copy and the clean latents of the patches before it; the encoder learns through the clean context only, with no regulariser; `pred` is the error of the estimate from pure noise | [Denoising Predictive Coding](https://arxiv.org/abs/2612.07941), its forecasting case |
 | `'scorejepa'` | experimental | N | the predictor is a conditional denoiser of the target representation of the next patches, trained by denoising score matching; EMA targets and a variance hinge; `pred` is the paper's energy of the observed next patch; the paper's action and language inputs are removed | the S-JEPA of [Planning as Likelihood Evaluation](https://arxiv.org/abs/2611.39990); not `'sjepa'` |
+| `'strokejepa'` | experimental | N | a causal encoder and a causal predictor, told the place of the next patch, predict its embedding in an EMA copy of the encoder that reads the whole window in both directions; smooth L1 and a floor on the spread of the embeddings; the paper's coarse level over parts of a sketch is left out | [Stroke-JEPA](https://arxiv.org/abs/2612.18513) (sketches) |
+| `'tdcare'` | experimental | N | `'lewm'` with two auxiliary classifiers: whether two patches of a window are neighbours or far apart (temporal discrimination), and whether the prediction of a patch is among the worst 30 % of the batch (CARE) | [temporal discrimination and difficulty prediction](https://arxiv.org/abs/2612.16728) |
 | `'scjepa'` | experimental | C | the first half of a window predicts the second half, one variable at a time, as distributions over the prototypes of a soft codebook; EMA copies of the encoder and the codebook give the targets; a decoder reconstructs the first half | [SC-JEPA](https://arxiv.org/abs/2602.04643), first published as MTS-JEPA |
 
 ## What the table does not say
@@ -72,8 +76,10 @@ The versions fall into four groups:
 - `'midjepa'`, `'dpc'` and `'scorejepa'` come from papers on videos with actions. Here a patch takes the
   place of a frame and there are no actions, as for `'lewm'`. `'midjepa'` gives no `pred` score to the
   first and the last patch of a window and needs windows of at least three patches.
+- `'glimpse'`, `'decjepa'`, `'strokejepa'` and `'tdcare'` are the newest. They are tested as code, but
+  they have not been run on a benchmark.
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
   ([](choosing.md)).
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.
-- A variant of your own can be added as a recipe and run against these 37 on the same benchmark:
+- A variant of your own can be added as a recipe and run against the 37 versions that have stored results:
   [](benchmark.md) has the steps.

@@ -17,7 +17,7 @@ second score is the Mahalanobis distance of every patch embedding to the
 training embeddings (``score='embed'``).
 
 The detector is a family: ``variant`` selects which JEPA trains the
-network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and thirty-three further
+network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and thirty-seven further
 versions, see :class:`TSJEPAOD`). Scores, training budget and the PyOD interface are
 the same for all of them.
 """
@@ -277,6 +277,32 @@ class TSJEPAOD(BaseDetector):
     (arXiv:2611.39990) calls its model S-JEPA, the name that the model of
     arXiv:2611.09302 already has here.
 
+    Four further versions come from papers of December 2026
+    (``jepa_od/_recipes5.py``). They have not been benchmarked yet. The
+    first two hide patches, the last two do not:
+
+    =================  ===================================================
+    ``variant``        what trains the network
+    =================  ===================================================
+    ``'glimpse'``      GLIMPSE, an encoder of gaze series: the hidden
+                       samples are replaced at the input and the encoder
+                       reads the whole masked window; prediction of the
+                       outputs of an EMA copy plus reconstruction of the
+                       hidden samples
+    ``'decjepa'``      DecJEPA: ``'ijepa'`` with a cosine loss, some
+                       frequencies of the context removed at random, and a
+                       decoder that reconstructs the whole window from the
+                       context; ``pred`` is the cosine distance
+    ``'strokejepa'``   Stroke-JEPA: a causal encoder and predictor predict
+                       the embedding of the next patch in an EMA copy that
+                       reads the whole window in both directions; a floor
+                       on the spread of the embeddings
+    ``'tdcare'``       ``'lewm'`` with two auxiliary classifiers: are two
+                       patches neighbours or far apart (temporal
+                       discrimination), and is the prediction of a patch
+                       among the worst of the batch (CARE)
+    =================  ===================================================
+
     Parameters
     ----------
     window_size : int, optional (default=100)
@@ -321,7 +347,7 @@ class TSJEPAOD(BaseDetector):
         Overrides of the constants of a version of the second or third
         table, e.g. ``{'var_weight': 1.0, 'cov_weight': 40.0}`` for
         ``'vicreg'``. The names and published values are in
-        ``jepa_od/_recipes.py`` and ``_recipes2.py`` to ``_recipes4.py``;
+        ``jepa_od/_recipes.py`` and ``_recipes2.py`` to ``_recipes5.py``;
         the resolved values are in ``variant_params_`` after ``fit``.
 
     sigreg_weight, sigreg_slices
@@ -329,8 +355,8 @@ class TSJEPAOD(BaseDetector):
         :class:`jepa_od.JEPAOD`. ``sigreg_slices`` is also the number of
         random projections of ``'lenepa'``, ``'lewm'``, ``'lpjepa'``,
         ``'hepa'``, ``'subjepa'``, ``'motionjepa'``, ``'logcosh'``,
-        ``'lindjepa'``, ``'svreg'``, ``'sadl'`` and ``'midjepa'``; the
-        other versions ignore both.
+        ``'lindjepa'``, ``'svreg'``, ``'sadl'``, ``'midjepa'`` and
+        ``'tdcare'``; the other versions ignore both.
 
     ema_momentum : float or None, optional (default=None)
         Start value of the target-encoder momentum of the EMA versions; it
@@ -342,7 +368,9 @@ class TSJEPAOD(BaseDetector):
         ``'njepa'``, ``'gmmjepa'``, ``'variational'``, ``'phijepa'`` and
         ``'harjepa'`` use 0.996, and so does ``'scjepa'`` (held fixed);
         ``'rejepa'`` and ``'madjepa'`` use 0.996, ``'hitsjepa'`` 0.99 and
-        ``'scorejepa'`` 0.999 (held fixed). Ignored by the versions
+        ``'scorejepa'`` 0.999 (held fixed); ``'glimpse'`` uses 0.996
+        (rising to 0.9999), ``'strokejepa'`` 0.996 and ``'decjepa'``
+        0.99925. Ignored by the versions
         without an EMA target.
 
     recon_weight : float, optional (default=0.0)

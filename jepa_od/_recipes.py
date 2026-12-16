@@ -446,3 +446,8 @@ RECIPES.update(NEW_RECIPES)
 from ._recipes4 import DEC_RECIPES  # noqa: E402
 
 RECIPES.update(DEC_RECIPES)
+
+# four versions from papers of December 2026, added after version 0.9.0
+from ._recipes5 import LATE_DEC_RECIPES  # noqa: E402
+
+RECIPES.update(LATE_DEC_RECIPES)

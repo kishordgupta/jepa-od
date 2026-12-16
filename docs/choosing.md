@@ -48,7 +48,9 @@ several of them are behind it on other data. The seven newest versions were benc
 Of `'glimpse'`, `'decjepa'`, `'strokejepa'` and `'tdcare'` none is a reason to leave the default. On TSB-AD
 `'tdcare'` is ahead of it on the two multivariate lists, by as much as `'lewm'`, the version it extends, and
 `'glimpse'` and `'strokejepa'` are ahead on one univariate list of three; `'decjepa'` is ahead on none and
-behind on one. On SKAB all four are behind the default. The results rest on one seed on TSB-AD.
+behind on one. These tests have one seed. With two further seeds, on the pooled series, `'tdcare'` is ahead on
+both sets, `'strokejepa'` on the univariate one, and the univariate lead of `'glimpse'` is gone. On SKAB all
+four are behind the default.
 
 `'midjepa'`, `'dpc'` and `'scorejepa'` are ahead of the default on one TSB-AD list of five; `'midjepa'` and
 `'scorejepa'` are not separated from it on the other four, and `'dpc'` is behind it on two. On SKAB all three

@@ -13,10 +13,24 @@ repository, not here.
 
 ### Added
 
+- Four versions of `TSJEPAOD` from papers of December 2026 (41 versions in all), all experimental and not
+  benchmarked yet:
+  - `'glimpse'`: GLIMPSE ([arXiv:2612.22218](https://arxiv.org/abs/2612.22218)), an encoder of gaze
+    series, without its term for missing samples. The hidden samples are replaced at the input; the loss
+    is latent prediction plus reconstruction of the hidden samples.
+  - `'decjepa'`: DecJEPA ([arXiv:2612.18609](https://arxiv.org/abs/2612.18609)). The context loses some
+    frequencies at random, the latent loss is a cosine distance, and a decoder reconstructs the window
+    from the context.
+  - `'strokejepa'`: Stroke-JEPA ([arXiv:2612.18513](https://arxiv.org/abs/2612.18513)), its model with
+    one level. Causal prediction of the next patch towards a target network that reads the whole window.
+  - `'tdcare'`: `'lewm'` with temporal discrimination and CARE, two auxiliary classifiers
+    ([arXiv:2612.16728](https://arxiv.org/abs/2612.16728), its model for video without the action input).
 - A page of the documentation, "Benchmark your own JEPA variant": how to add a variant as a recipe,
   run it on TSB-AD under the protocol of the study and compare it, series by series, with the stored
-  results of the 37 versions, of their untrained networks and of the detectors without a network. No
-  code of the library changed.
+  results of the 37 benchmarked versions, of their untrained networks and of the detectors without a
+  network.
+
+No existing version, score or default changed: for a fixed `random_state` their scores are those of 0.9.0.
 
 ## [0.9.0](https://pypi.org/project/jepa-od/0.9.0/) - 2026-12-10
 

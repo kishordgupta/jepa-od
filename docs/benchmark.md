@@ -1,13 +1,16 @@
 # Benchmark your own JEPA variant
 
-You have a new JEPA variant and want to know how it does. The [benchmark study](study.md) ran the
-[37 versions of `TSJEPAOD`](variants.md) on the 1070 series of TSB-AD under one protocol, and it keeps
+You have a new JEPA variant and want to know how it does. The [benchmark study](study.md) ran 37
+[versions of `TSJEPAOD`](variants.md) on the 1070 series of TSB-AD under one protocol, and it keeps
 the result of every single series in the repository. Run your variant under the same protocol and you
 can compare it, series by series, with each of the 37, with its own network before training and with
 detectors that have no network at all.
 
 The steps are: put the variant into the detector, get the data, run it trained and untrained, compare,
 and read the result with care.
+
+The library has four more versions, `'glimpse'`, `'decjepa'`, `'strokejepa'` and `'tdcare'`, which have
+no stored results yet. The steps work for them as for a variant of yours; skip the first one.
 
 ## The protocol
 
@@ -95,7 +98,7 @@ What a recipe can set, all of it in the class `Recipe` of the same module:
 - `train_epochs`, `pretrain` and `finish` are for a variant with more than one training stage.
 - A recipe can bring its own network. The scores are read from its method `multi_mask_errors`, which
   returns the prediction error of every hidden patch and the embeddings of all patches. The modules
-  `jepa_od/_nets.py` and `jepa_od/_variant_nets*.py` hold the networks of the 37 versions, one worked
+  `jepa_od/_nets.py` and `jepa_od/_variant_nets*.py` hold the networks of the versions, one worked
   example for each kind of variant on the page [](variants.md).
 
 The recipes are private code ([](stability.md)), so a recipe lives in a clone like this one, or in the

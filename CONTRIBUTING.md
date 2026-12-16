@@ -57,7 +57,7 @@ One test file is enough while working on one module, for example `python -m pyte
 
 ### A new JEPA version for `TSJEPAOD`
 
-To see first how a version does against the 37 on TSB-AD, follow
+To see first how a version does against the 37 with stored results on TSB-AD, follow
 [Benchmark your own JEPA variant](https://kishordgupta.github.io/jepa-od/benchmark.html). For the pull request:
 
 1. Write the recipe from its paper in one of the `jepa_od/_recipes*.py` modules, and its network, if it

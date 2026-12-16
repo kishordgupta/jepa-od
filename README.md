@@ -5,7 +5,8 @@
 > code of the library that produced them. The library itself continues on the branch
 > [`main`](https://github.com/kishordgupta/jepa-od). The two branches are not merged into each other.
 > Three versions that the library has since version 0.9.0 (`midjepa`, `dpc`, `scorejepa`) were benchmarked
-> here on 10 December 2026 (Section 4.3.8), so the tables of this page hold 37 versions.
+> here on 10 December 2026 (Section 4.3.8), so the tables of this page hold 37 versions. Four more (`glimpse`, `decjepa`, `strokejepa`, `tdcare`) followed on
+> 15 December 2026: they are in `LEADERBOARD.md` and in Sections 4.14 and 7.21 of `REPORT.md`, not in this page.
 
 **Final report of the study and documentation of the library, version 0.7.0.**
 
@@ -31,7 +32,7 @@ pip install jepa-od
 Three files hold what does not fit on this page. [`REPORT.md`](https://github.com/kishordgupta/jepa-od/blob/main/REPORT.md) is the
 laboratory notebook: every run in the order it was made, with the literature study, the design rationale,
 the pilot runs and the readings that later runs revised. [`LEADERBOARD.md`](https://github.com/kishordgupta/jepa-od/blob/main/LEADERBOARD.md)
-has all 37 versions on TSB-AD with nine measures. [`results/`](https://github.com/kishordgupta/jepa-od/tree/main/results) has the per-series
+has all 41 versions on TSB-AD with nine measures. [`results/`](https://github.com/kishordgupta/jepa-od/tree/main/results) has the per-series
 numbers behind every table. The files and folders this text names are in the
 [repository](https://github.com/kishordgupta/jepa-od); the package on PyPI holds the detectors and `jepa_od.metrics` only.
 
@@ -1981,7 +1982,7 @@ results/            per-series results, run logs, tables and the plans of the te
 integration/        the PyOD port: patches, hand-off notes, drafted knowledge-base entries
 examples/           a runnable example
 REPORT.md           the laboratory notebook of the study
-LEADERBOARD.md      all 37 versions on TSB-AD, nine measures
+LEADERBOARD.md      all 41 versions on TSB-AD, nine measures
 JEPA_VERSIONS_SURVEY.md   the JEPA recipes that were surveyed
 PYPI_README.md      the text of the PyPI page: the library only
 RELEASING.md        how a version is built and uploaded to PyPI

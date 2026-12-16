@@ -13,8 +13,7 @@ repository, not here.
 
 ### Added
 
-- Four versions of `TSJEPAOD` from papers of December 2026 (41 versions in all), all experimental and not
-  benchmarked yet:
+- Four versions of `TSJEPAOD` from papers of December 2026 (41 versions in all), all experimental:
   - `'glimpse'`: GLIMPSE ([arXiv:2612.22218](https://arxiv.org/abs/2612.22218)), an encoder of gaze
     series, without its term for missing samples. The hidden samples are replaced at the input; the loss
     is latent prediction plus reconstruction of the hidden samples.
@@ -27,7 +26,7 @@ repository, not here.
     ([arXiv:2612.16728](https://arxiv.org/abs/2612.16728), its model for video without the action input).
 - A page of the documentation, "Benchmark your own JEPA variant": how to add a variant as a recipe,
   run it on TSB-AD under the protocol of the study and compare it, series by series, with the stored
-  results of the 37 benchmarked versions, of their untrained networks and of the detectors without a
+  results of the versions of `TSJEPAOD`, of their untrained networks and of the detectors without a
   network.
 
 No existing version, score or default changed: for a fixed `random_state` their scores are those of 0.9.0.

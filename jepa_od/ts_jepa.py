@@ -278,8 +278,8 @@ class TSJEPAOD(BaseDetector):
     arXiv:2611.09302 already has here.
 
     Four further versions come from papers of December 2026
-    (``jepa_od/_recipes5.py``). They have not been benchmarked yet. The
-    first two hide patches, the last two do not:
+    (``jepa_od/_recipes5.py``). The first two hide patches, the last two
+    do not:
 
     =================  ===================================================
     ``variant``        what trains the network

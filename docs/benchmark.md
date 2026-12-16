@@ -9,8 +9,9 @@ detectors that have no network at all.
 The steps are: put the variant into the detector, get the data, run it trained and untrained, compare,
 and read the result with care.
 
-The library has four more versions, `'glimpse'`, `'decjepa'`, `'strokejepa'` and `'tdcare'`, which have
-no stored results yet. The steps work for them as for a variant of yours; skip the first one.
+The four newest versions, `'glimpse'`, `'decjepa'`, `'strokejepa'` and `'tdcare'`, have stored results as
+well, with one seed. They are not yet in the table of means from which the script of step 4 takes the place
+of a variant, so that place is among the 37 versions before them.
 
 ## The protocol
 
@@ -218,8 +219,8 @@ The stored results are on the branch [`study`](https://github.com/kishordgupta/j
 
 | run | what it is | score |
 |---|---|---|
-| `<version>_trained_s42_semi` | a version, trained, seed 42. `_s0_` and `_s1_` are two further seeds | `pred`, `embed`, `combined` |
-| `<version>_e0_s42_semi` | the same network without training. `subjepa`, `straight`, `motionjepa` and `logcosh` start from the network of `lewm` and have no file of their own | `pred`, `embed`, `combined` |
+| `<version>_trained_s42_semi` | a version, trained, seed 42. `_s0_` and `_s1_` are two further seeds, which the four newest versions do not have | `pred`, `embed`, `combined` |
+| `<version>_e0_s42_semi` | the same network without training. `subjepa`, `straight`, `motionjepa`, `logcosh` and `tdcare` start from the network of `lewm` and have no file of their own | `pred`, `embed`, `combined` |
 | `nonet_L100` | no network: a Gaussian fitted to the raw windows of the training prefix | `mah_mean` |
 | `rawpatch_s42_semi` | no network: a Gaussian fitted to the raw patches | `embed` |
 | `pyod_TimeSeriesOD-KNN` and thirteen more `pyod_*` | PyOD's time-series detectors at their defaults | `score` |

@@ -43,12 +43,17 @@ for name, detector in candidates.items():
 Sixteen of the 41 versions of `TSJEPAOD` are stable and twenty-five are experimental; [](variants.md) says
 which, and [](stability.md) what the two words promise. The split says how firmly a version is kept, not
 how well it detects: some experimental versions have higher means on TSB-AD than the stable default, and
-several of them are behind it on other data. The four newest versions, `'glimpse'`, `'decjepa'`,
-`'strokejepa'` and `'tdcare'`, have not been benchmarked: nothing is known yet about how well they
-detect. `'midjepa'`, `'dpc'` and `'scorejepa'` were benchmarked like the others.
-On TSB-AD all three are ahead of the default on one list of five; `'midjepa'` and `'scorejepa'` are not
-separated from it on the other four, and `'dpc'` is behind it on two. On SKAB all three are behind the default, `'midjepa'`
-and `'dpc'` by far, so none of them is a choice for test data in another regime.
+several of them are behind it on other data. The seven newest versions were benchmarked like the others.
+
+Of `'glimpse'`, `'decjepa'`, `'strokejepa'` and `'tdcare'` none is a reason to leave the default. On TSB-AD
+`'tdcare'` is ahead of it on the two multivariate lists, by as much as `'lewm'`, the version it extends, and
+`'glimpse'` and `'strokejepa'` are ahead on one univariate list of three; `'decjepa'` is ahead on none and
+behind on one. On SKAB all four are behind the default. The results rest on one seed on TSB-AD.
+
+`'midjepa'`, `'dpc'` and `'scorejepa'` are ahead of the default on one TSB-AD list of five; `'midjepa'` and
+`'scorejepa'` are not separated from it on the other four, and `'dpc'` is behind it on two. On SKAB all three
+are behind the default, `'midjepa'` and `'dpc'` by far, so none of them is a choice for test data in another
+regime.
 
 ## Options worth knowing
 

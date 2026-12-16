@@ -76,10 +76,8 @@ The versions fall into four groups:
 - `'midjepa'`, `'dpc'` and `'scorejepa'` come from papers on videos with actions. Here a patch takes the
   place of a frame and there are no actions, as for `'lewm'`. `'midjepa'` gives no `pred` score to the
   first and the last patch of a window and needs windows of at least three patches.
-- `'glimpse'`, `'decjepa'`, `'strokejepa'` and `'tdcare'` are the newest. They are tested as code, but
-  they have not been run on a benchmark.
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
   ([](choosing.md)).
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.
-- A variant of your own can be added as a recipe and run against the 37 versions that have stored results:
+- A variant of your own can be added as a recipe and run against these 41 on the same benchmark:
   [](benchmark.md) has the steps.

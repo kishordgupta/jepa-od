@@ -435,8 +435,9 @@ from ._recipes5 import LATE_DEC_RECIPES  # noqa: E402
 
 RECIPES.update(LATE_DEC_RECIPES)
 
-# INTACT carried over to series without actions (commit 26a862f of the library, branch
-# feature/intact-4od-jepa): the two modules are copies of that commit
+# INTACT carried over to series without actions (branch feature/intact-4od-jepa of the library): the two modules
+# are copies of commit 06d3788. The planned benchmark ran with those of commit 26a862f, before the score 'action'
+# was made finite where the operator overflows; nothing else differs but two sentences of a docstring
 from ._recipes6 import INTACT_RECIPES  # noqa: E402
 
 RECIPES.update(INTACT_RECIPES)

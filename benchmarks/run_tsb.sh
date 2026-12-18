@@ -65,6 +65,11 @@ if [ "$1" = --one ]; then   # one run: list (M or U: the evaluation list; or M-T
                         opts="--seed $s --variant-params pred_score=action --tag $tag";;
         actione0s*)     s=${kind#actione0s}; tag=${v}_e0_s${s}_semi_action
                         opts="--epochs 0 --seed $s --variant-params pred_score=action --tag $tag";;
+        # the same after the score was made finite (exploratory, QUEUE=intactfinite)
+        finite[0-9]*)   s=${kind#finite};   tag=${v}_trained_s${s}_semi_action_finite
+                        opts="--seed $s --variant-params pred_score=action --tag $tag";;
+        finitee0s*)     s=${kind#finitee0s}; tag=${v}_e0_s${s}_semi_action_finite
+                        opts="--epochs 0 --seed $s --variant-params pred_score=action --tag $tag";;
         # the scores of whole windows of 0.6.0 (REPORT.md section 7.16); p50: two tokens of 50 timestamps
         win)       tag=${v}_trained_s42_semi_win;     opts="--window-scores --tag $tag"; proto=1;;
         win0)      tag=${v}_e0_s42_semi_win;          opts="--window-scores --epochs 0 --tag $tag"; proto=1;;
@@ -137,6 +142,10 @@ elif [ "$QUEUE" = intact ]; then   # addendum of 2026-12-18: the seed of the cla
             done
         done
     } > "$OUT/.queue"
+elif [ "$QUEUE" = intactfinite ]; then   # exploratory: the score 'action' after it was made finite, multivariate lists
+    for s in 42 0 1; do
+        for l in M M-Tuning; do echo "$l $INTACT finite$s"; echo "$l $INTACT finitee0s$s"; done
+    done > "$OUT/.queue"
 elif [ "$QUEUE" = four ]; then   # the middle of December 2026 (REPORT.md section 7.21), the longest lists first
     {
         for l in U-Rest U M U-Tuning M-Tuning; do for v in $FOUR; do echo "$l $v trained"; done; done

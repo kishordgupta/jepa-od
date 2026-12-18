@@ -331,3 +331,19 @@ the action stay as committed with this addendum, and anything varied after resul
 labelled so. The default version and the default score of the detector stay as they are whatever the outcome, and
 so does the default score of this version.
 
+### Exploratory, 2026-12-18, after the results of `intact-4od-jepa` were read: the score `action` made finite
+
+The run records of the planned runs showed that with the score `action` the `pred` score is not a number at many
+timestamps of 11 multivariate series (six of OPPORTUNITY, five of Exathlon), in every run, trained or not. The
+values of these series leave the range of their training part by many orders of magnitude; the product of an
+embedding and a move then overflows in the operator. The evaluation sets such a score to the median of the finite
+scores of the series, as it does for every run of the study, so the planned tests have a measure for these series
+and stand as they are. The library was changed afterwards (commit 06d3788): the score of such a patch is a large
+finite value, so that it counts as most surprising. Scores that were finite are unchanged.
+
+To see what the change does to the measures, the 12 multivariate runs with the score `action` (M-Eva and M-Tuning,
+the seeds 42, 0 and 1, trained and with zero epochs) are repeated with the changed code (`QUEUE=intactfinite`, runs
+ending in `_action_finite`). Nothing is tested. Reported: the means on the 200 multivariate series and on the 11
+series, next to those of the planned runs, and the number of series whose measure changes. The univariate lists
+have no such series and are not run again.
+

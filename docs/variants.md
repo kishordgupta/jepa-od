@@ -7,9 +7,9 @@ the interface are the detector's own and the same for every version.
 ```python
 import jepa_od
 
-jepa_od.VARIANTS                 # all 41 names
+jepa_od.VARIANTS                 # all 42 names
 jepa_od.STABLE_VARIANTS          # the 16 that the stability policy covers
-jepa_od.EXPERIMENTAL_VARIANTS    # the 25 that may change or go in a minor release
+jepa_od.EXPERIMENTAL_VARIANTS    # the 26 that may change or go in a minor release
 ```
 
 The versions fall into four groups:
@@ -62,6 +62,7 @@ The versions fall into four groups:
 | `'scorejepa'` | experimental | N | the predictor is a conditional denoiser of the target representation of the next patches, trained by denoising score matching; EMA targets and a variance hinge; `pred` is the paper's energy of the observed next patch; the paper's action and language inputs are removed | the S-JEPA of [Planning as Likelihood Evaluation](https://arxiv.org/abs/2611.39990); not `'sjepa'` |
 | `'strokejepa'` | experimental | N | a causal encoder and a causal predictor, told the place of the next patch, predict its embedding in an EMA copy of the encoder that reads the whole window in both directions; smooth L1 and a floor on the spread of the embeddings; the paper's coarse level over parts of a sketch is left out | [Stroke-JEPA](https://arxiv.org/abs/2612.18513) (sketches) |
 | `'tdcare'` | experimental | N | `'lewm'` with two auxiliary classifiers: whether two patches of a window are neighbours or far apart (temporal discrimination), and whether the prediction of a patch is among the worst 30 % of the batch (CARE) | [temporal discrimination and difficulty prediction](https://arxiv.org/abs/2612.16728) |
+| `'intact-4od-jepa'` | experimental | N | `'lewm'` with SIGReg at weight 0.02 and the intent-to-action operator of a world model for robot control: from the embedding of a patch, a move in latent space (to the next patch, or to the last patch of the window) and the previous action, one shared network gives a Gaussian law of the action. A series has no actions: the change of the series from one patch to the next stands in for them, which is this library's choice and not the paper's | [INTACT](https://arxiv.org/abs/2607.26056), carried over to series without actions; not the paper's model |
 | `'scjepa'` | experimental | C | the first half of a window predicts the second half, one variable at a time, as distributions over the prototypes of a soft codebook; EMA copies of the encoder and the codebook give the targets; a decoder reconstructs the first half | [SC-JEPA](https://arxiv.org/abs/2602.04643), first published as MTS-JEPA |
 
 ## What the table does not say
@@ -76,8 +77,15 @@ The versions fall into four groups:
 - `'midjepa'`, `'dpc'` and `'scorejepa'` come from papers on videos with actions. Here a patch takes the
   place of a frame and there are no actions, as for `'lewm'`. `'midjepa'` gives no `pred` score to the
   first and the last patch of a window and needs windows of at least three patches.
+- `'intact-4od-jepa'` is the newest version. The other versions from papers on control leave the actions
+  out. That does not work for INTACT, which is trained on recorded actions throughout: without them it
+  would be `'lewm'`. So the change of the series from one patch to the next is taken as the action. The
+  paper did not test this, which is why the version has a name of its own. With
+  `variant_params={'pred_score': 'action'}` the `pred` score is how unlikely the operator finds the observed
+  change, given the move the predictor expects. The version is tested as code, but it has not been run on a
+  benchmark.
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
   ([](choosing.md)).
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.
-- A variant of your own can be added as a recipe and run against these 41 on the same benchmark:
+- A variant of your own can be added as a recipe and run against the 41 versions that have stored results:
   [](benchmark.md) has the steps.

@@ -6,6 +6,9 @@ the result of every single series in the repository. Run your variant under the 
 can compare it, series by series, with each of the 41, with its own network before training and with
 detectors that have no network at all.
 
+The library has one more version, `'intact-4od-jepa'`, which has no stored results yet. The steps work for
+it as for a variant of yours; skip the first one.
+
 The steps are: put the variant into the detector, get the data, run it trained and untrained, compare,
 and read the result with care.
 

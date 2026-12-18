@@ -11,6 +11,18 @@ repository, not here.
 
 ## [Unreleased]
 
+### Added
+
+- `'intact-4od-jepa'`, a version of `TSJEPAOD` (42 versions in all), experimental and not benchmarked yet:
+  INTACT ([arXiv:2607.26056](https://arxiv.org/abs/2607.26056)), a world model for robot control, carried
+  over to series without actions. To the objective of `'lewm'` it adds one operator that gives a Gaussian
+  law of the action from the embedding of a patch and a move in latent space, to the next patch or to the
+  last patch of the window. A series has no actions, so the change of the series from one patch to the next
+  stands in for them. That is this library's choice, not the paper's, and the reason for the name. With
+  `variant_params={'pred_score': 'action'}` the `pred` score reads the operator.
+
+No existing version, score or default changed: for a fixed `random_state` their scores are those of 0.10.0.
+
 ## [0.10.0](https://pypi.org/project/jepa-od/0.10.0/) - 2026-12-17
 
 ### Added

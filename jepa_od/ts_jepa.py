@@ -17,7 +17,7 @@ second score is the Mahalanobis distance of every patch embedding to the
 training embeddings (``score='embed'``).
 
 The detector is a family: ``variant`` selects which JEPA trains the
-network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and thirty-seven further
+network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and thirty-eight further
 versions, see :class:`TSJEPAOD`). Scores, training budget and the PyOD interface are
 the same for all of them.
 """
@@ -303,6 +303,24 @@ class TSJEPAOD(BaseDetector):
                        among the worst of the batch (CARE)
     =================  ===================================================
 
+    One further version is not a paper's model as it stands
+    (``jepa_od/_recipes6.py``). It has not been benchmarked yet and hides
+    no patches:
+
+    =====================  ===============================================
+    ``variant``            what trains the network
+    =====================  ===============================================
+    ``'intact-4od-jepa'``  INTACT, a world model for robot control,
+                           carried over to series without actions:
+                           ``'lewm'`` plus one operator that gives a
+                           Gaussian law of the action from the embedding
+                           of a patch and a move in latent space, to the
+                           next patch or to the last patch of the window.
+                           The change of the series from one patch to the
+                           next stands in for the action; that is this
+                           library's choice, not the paper's
+    =====================  ===============================================
+
     Parameters
     ----------
     window_size : int, optional (default=100)
@@ -347,7 +365,7 @@ class TSJEPAOD(BaseDetector):
         Overrides of the constants of a version of the second or third
         table, e.g. ``{'var_weight': 1.0, 'cov_weight': 40.0}`` for
         ``'vicreg'``. The names and published values are in
-        ``jepa_od/_recipes.py`` and ``_recipes2.py`` to ``_recipes5.py``;
+        ``jepa_od/_recipes.py`` and ``_recipes2.py`` to ``_recipes6.py``;
         the resolved values are in ``variant_params_`` after ``fit``.
 
     sigreg_weight, sigreg_slices
@@ -355,8 +373,9 @@ class TSJEPAOD(BaseDetector):
         :class:`jepa_od.JEPAOD`. ``sigreg_slices`` is also the number of
         random projections of ``'lenepa'``, ``'lewm'``, ``'lpjepa'``,
         ``'hepa'``, ``'subjepa'``, ``'motionjepa'``, ``'logcosh'``,
-        ``'lindjepa'``, ``'svreg'``, ``'sadl'``, ``'midjepa'`` and
-        ``'tdcare'``; the other versions ignore both.
+        ``'lindjepa'``, ``'svreg'``, ``'sadl'``, ``'midjepa'``,
+        ``'tdcare'`` and ``'intact-4od-jepa'``; the other versions ignore
+        both.
 
     ema_momentum : float or None, optional (default=None)
         Start value of the target-encoder momentum of the EMA versions; it

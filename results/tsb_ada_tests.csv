@@ -1,0 +1,49 @@
+benchmark,comparison,A,B,where,series,mean_difference,p,p_holm,reading,robust to sources
+"TSB-AD lists, seed 42, VUS-PR",A,`adajepa`,"the default version `lejepa`, trained",M-Eva,180,0.04405283379146657,1.7056526101221424e-06,2.3879136541709992e-05,ahead,
+"TSB-AD lists, seed 42, VUS-PR",A,`adajepa`,"the default version `lejepa`, trained",M-Tuning,20,0.027311205050193826,0.08969497680664062,0.8072547912597656,not separated,
+"TSB-AD lists, seed 42, VUS-PR",A,`adajepa`,"the default version `lejepa`, trained",U-Eva,350,0.0038450373457187834,0.01214077925433082,0.14568935105196984,not separated,
+"TSB-AD lists, seed 42, VUS-PR",A,`adajepa`,"the default version `lejepa`, trained",U-Tuning,48,0.041731495023510735,0.15312170014771095,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",A,`adajepa`,"the default version `lejepa`, trained",U-Rest,472,0.15973458464507476,2.4096896490743728e-29,4.3374413683338715e-28,ahead,
+"TSB-AD lists, seed 42, VUS-PR",B,`adajepa`,"`adajepa [e0]`: zero epochs, with adaptation",M-Eva,180,0.023792035779209693,1.3468091275374991e-15,2.1548946040599986e-14,training helps,
+"TSB-AD lists, seed 42, VUS-PR",B,`adajepa`,"`adajepa [e0]`: zero epochs, with adaptation",M-Tuning,20,0.012979349941074931,0.1893482208251953,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",B,`adajepa`,"`adajepa [e0]`: zero epochs, with adaptation",U-Eva,350,0.09081085918700967,4.668376198610761e-41,8.869914777360446e-40,training helps,
+"TSB-AD lists, seed 42, VUS-PR",B,`adajepa`,"`adajepa [e0]`: zero epochs, with adaptation",U-Tuning,48,0.09481817316633127,1.095235863726036e-05,0.00014238066228438467,training helps,
+"TSB-AD lists, seed 42, VUS-PR",B,`adajepa`,"`adajepa [e0]`: zero epochs, with adaptation",U-Rest,472,0.15448669417732003,6.776763280927563e-64,1.3553526561855125e-62,training helps,
+"TSB-AD lists, seed 42, VUS-PR",C,`adajepa`,"`straight`: the same fitted weights, no adaptation",M-Eva,180,-0.03259225289169294,0.019468980476979782,0.21415878524677762,not separated,
+"TSB-AD lists, seed 42, VUS-PR",C,`adajepa`,"`straight`: the same fitted weights, no adaptation",M-Tuning,20,-0.05336133192341756,0.04844093322753906,0.4844093322753906,not separated,
+"TSB-AD lists, seed 42, VUS-PR",C,`adajepa`,"`straight`: the same fitted weights, no adaptation",U-Eva,350,-0.015728800393920855,0.2547566733755703,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",C,`adajepa`,"`straight`: the same fitted weights, no adaptation",U-Tuning,48,-0.017891171508709877,0.755516962416405,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",C,`adajepa`,"`straight`: the same fitted weights, no adaptation",U-Rest,472,0.10499454274878108,3.6916429279423424e-20,6.275792977501982e-19,adaptation helps,
+"TSB-AD lists, seed 42, VUS-PR",D,`adajepa [e0]`,"`lewm [e0]`: the same untrained weights, no adaptation",M-Eva,180,0.0024837297050640393,0.5356541172785754,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",D,`adajepa [e0]`,"`lewm [e0]`: the same untrained weights, no adaptation",M-Tuning,20,-0.013389073794077106,0.16495704650878906,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",D,`adajepa [e0]`,"`lewm [e0]`: the same untrained weights, no adaptation",U-Eva,350,-0.017708067603911387,0.38973950568877536,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",D,`adajepa [e0]`,"`lewm [e0]`: the same untrained weights, no adaptation",U-Tuning,48,-0.020336258966551155,0.7805540922622453,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",D,`adajepa [e0]`,"`lewm [e0]`: the same untrained weights, no adaptation",U-Rest,472,0.039151683501144605,5.345006579018104e-12,8.017509868527156e-11,adaptation helps,
+"TSB-AD pooled, seed 42, VUS-PR",A,`adajepa`,"the default version `lejepa`, trained",M (200),200,0.042378670917339295,3.6857139814689527e-07,1.474285592587581e-06,ahead,no
+"TSB-AD pooled, seed 42, VUS-PR",A,`adajepa`,"the default version `lejepa`, trained",U (870),870,0.09050988366046596,5.731976152247493e-25,4.012383306573245e-24,ahead,no
+"TSB-AD pooled, seed 42, VUS-PR",B,`adajepa`,"`adajepa [e0]`: zero epochs, with adaptation",M (200),200,0.022710767195396216,1.0329569247307554e-15,6.197741548384532e-15,training helps,yes
+"TSB-AD pooled, seed 42, VUS-PR",B,`adajepa`,"`adajepa [e0]`: zero epochs, with adaptation",U (870),870,0.12557792261969233,1.0264103174450692e-107,8.211282539560553e-107,training helps,yes
+"TSB-AD pooled, seed 42, VUS-PR",C,`adajepa`,"`straight`: the same fitted weights, no adaptation",M (200),200,-0.0346691607948654,0.004967807769531339,0.009935615539062678,adaptation hurts,no
+"TSB-AD pooled, seed 42, VUS-PR",C,`adajepa`,"`straight`: the same fitted weights, no adaptation",U (870),870,0.04964777908866012,1.456353666531521e-09,7.281768332657604e-09,adaptation helps,no
+"TSB-AD pooled, seed 42, VUS-PR",D,`adajepa [e0]`,"`lewm [e0]`: the same untrained weights, no adaptation",M (200),200,0.000896449355149922,0.31875467069831587,0.31875467069831587,not separated,no
+"TSB-AD pooled, seed 42, VUS-PR",D,`adajepa [e0]`,"`lewm [e0]`: the same untrained weights, no adaptation",U (870),870,0.012994977610088292,1.0685393167107317e-05,3.205617950132195e-05,adaptation helps,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",A2,`adajepa`,"the default version `lejepa`, trained",M (200),200,0.04057950060530853,3.1779369281167905e-07,3.1779369281167905e-07,ahead,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",A2,`adajepa`,"the default version `lejepa`, trained",U (870),870,0.11712617107753097,7.126657105878973e-38,1.4253314211757945e-37,ahead,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",B2,`adajepa`,"`adajepa [e0]`: zero epochs, with adaptation",M (200),200,0.024196120575866172,4.782828130988875e-18,4.782828130988875e-18,training helps,yes
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",B2,`adajepa`,"`adajepa [e0]`: zero epochs, with adaptation",U (870),870,0.11035158824926088,4.268900752236735e-103,8.53780150447347e-103,training helps,yes
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",C2,`adajepa`,"`straight`: the same fitted weights, no adaptation",M (200),200,-0.031088578368014194,0.027122117966708575,0.027122117966708575,adaptation hurts,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",C2,`adajepa`,"`straight`: the same fitted weights, no adaptation",U (870),870,0.06724399142474634,2.6759288976514836e-12,5.351857795302967e-12,adaptation helps,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",D2,`adajepa [e0]`,"`lewm [e0]`: the same untrained weights, no adaptation",M (200),200,0.007578128378357335,0.6750585173645003,0.6750585173645003,not separated,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",D2,`adajepa [e0]`,"`lewm [e0]`: the same untrained weights, no adaptation",U (870),870,0.03543849495993577,2.7453237078764355e-06,5.490647415752871e-06,adaptation helps,no
+"small, ROC-AUC",A,`adajepa`,"the default version `lejepa`, trained",synthetic,15,-0.07720053525041444,0.00030517578125,0.00274658203125,behind,
+"small, ROC-AUC",A,`adajepa`,"the default version `lejepa`, trained",SKAB,16,-0.45686295193733334,3.0517578125e-05,0.0003662109375,behind,
+"small, ROC-AUC",A,`adajepa`,"the default version `lejepa`, trained",NAB,7,0.04783801455948249,0.375,0.90838623046875,not separated,
+"small, ROC-AUC",B,`adajepa`,"`adajepa [e0]`: zero epochs, with adaptation",synthetic,15,0.03448237914392819,0.5994873046875,0.90838623046875,not separated,
+"small, ROC-AUC",B,`adajepa`,"`adajepa [e0]`: zero epochs, with adaptation",SKAB,16,0.05016246661108649,0.19281005859375,0.78125,not separated,
+"small, ROC-AUC",B,`adajepa`,"`adajepa [e0]`: zero epochs, with adaptation",NAB,7,0.09027692562435159,0.078125,0.546875,not separated,
+"small, ROC-AUC",C,`adajepa`,"`straight`: the same fitted weights, no adaptation",synthetic,15,-0.03029532208766599,6.103515625e-05,0.0006103515625,adaptation hurts,
+"small, ROC-AUC",C,`adajepa`,"`straight`: the same fitted weights, no adaptation",SKAB,16,-0.263759123553859,0.00030517578125,0.00274658203125,adaptation hurts,
+"small, ROC-AUC",C,`adajepa`,"`straight`: the same fitted weights, no adaptation",NAB,7,0.05403781121629815,0.109375,0.65625,not separated,
+"small, ROC-AUC",D,`adajepa [e0]`,"`lewm [e0]`: the same untrained weights, no adaptation",synthetic,15,0.030697041345478984,0.30279541015625,0.90838623046875,not separated,
+"small, ROC-AUC",D,`adajepa [e0]`,"`lewm [e0]`: the same untrained weights, no adaptation",SKAB,16,-0.49202679475485184,3.0517578125e-05,0.0003662109375,adaptation hurts,
+"small, ROC-AUC",D,`adajepa [e0]`,"`lewm [e0]`: the same untrained weights, no adaptation",NAB,7,-0.07486187926095808,0.15625,0.78125,not separated,

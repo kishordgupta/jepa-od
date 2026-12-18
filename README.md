@@ -8,8 +8,9 @@
 > here on 10 December 2026 (Section 4.3.8), so the tables of this page hold 37 versions. Four more
 > (`glimpse`, `decjepa`, `strokejepa`, `tdcare`) followed on 15 December 2026: they are in `LEADERBOARD.md`
 > and in Sections 4.14, 7.21 and 7.22 of `REPORT.md`, not on this page. A 42nd, `intact-4od-jepa`, followed
-> on 18 December 2026: Sections 4.15 and 7.23 of `REPORT.md` and `results/tsb_intact_report.md`.
-> `LEADERBOARD.md` holds the 41 versions before it.
+> on 18 December 2026: Sections 4.15 and 7.23 of `REPORT.md` and `results/tsb_intact_report.md`. A 43rd,
+> `adajepa`, followed the same day: Sections 4.16 and 7.24 of `REPORT.md` and `results/tsb_ada_report.md`.
+> `LEADERBOARD.md` holds the 41 versions before these two.
 
 **Final report of the study and documentation of the library, version 0.7.0.**
 

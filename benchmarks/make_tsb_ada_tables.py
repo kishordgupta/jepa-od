@@ -341,8 +341,14 @@ for name_, seeds in (('seed 42', (42,)), ('mean of the seeds 42, 0 and 1', SEEDS
                      f'{means[order[0]]:.3f}; `lejepa` {order.index("lejepa") + 1}., `straight` '
                      f'{order.index("straight") + 1}.)' if ADA in means else 'missing')
     rows.append(row)
+# added after the results were read: the optional score of the version before, which is not among the 43 rows
+act = [pooled(POOLS['U (870)'], f'intact-4od-jepa_trained_s{s}_semi_action') for s in SEEDS]
+note = ('' if any(x is None for x in act) else
+        f". Not among them, because it is not a default score: `intact-4od-jepa` with `pred_score='action'`, "
+        f'{act[0].mean():.3f} on the univariate set with seed 42 and {np.mean([x.mean() for x in act]):.3f} as the '
+        'mean of the three seeds (Section 7.23)')
 out.append('#### Not tested: place of `adajepa` among the 42 trained versions before it and itself, score `pred`, '
-           'the two pooled sets (mean VUS-PR, place)\n\n' + md(pd.DataFrame(rows).set_index('by')))
+           'the two pooled sets (mean VUS-PR, place)' + note + '\n\n' + md(pd.DataFrame(rows).set_index('by')))
 
 # ---------------------------------------------------------------- fitting and scoring time
 rows = []
@@ -384,6 +390,31 @@ for s, lists in (('M', POOLS['M (200)']), ('U', POOLS['U (870)'])):
     t.index.name = 'dataset'
     out.append(f'#### Not tested: mean VUS-PR of `pred` per source dataset, seed 42, all {len(d)} '
                f'{"multivariate" if s == "M" else "univariate"} series (the lists pooled)\n\n' + md(t))
+
+# ---------------------------------------------------------------- not in the plan: (C) without one source dataset
+# Added after the results were read: the intervals over source datasets include zero for (C) on both sets, and the
+# tables per source show one dataset with a large difference on each. It changes no test.
+rows = []
+for name, lists in POOLS.items():
+    for seeds, which in (((42,), 'seed 42'), (NEW, 'the seeds 0 and 1')):
+        a, b = over_seeds(lists, ADA, True, seeds), over_seeds(lists, 'straight', True, seeds)
+        if a is None or b is None:
+            continue
+        d = a - b
+        src = pd.Series(d.index.str.split('_').str[1], index=d.index)
+        share = d.groupby(src).sum().abs().sort_values(ascending=False)
+        for source in share.index[:2]:   # the two sources that move the sum most
+            rest, out_ = d[src != source], d[src == source]
+            rows.append({'set': name, 'seeds': which, '(C) on all series': f'{d.mean():+.3f}', 'left out': source,
+                         'its series': len(out_), '(C) on its series': f'{out_.mean():+.3f}',
+                         '(C) on the other series': f'{rest.mean():+.3f}',
+                         'adajepa / straight better on the others': f'{int((rest > 0).sum())} / {int((rest < 0).sum())}',
+                         'p on the others (not corrected)': fmt_p(signed_rank(rest.values))})
+if rows:
+    out.append('#### Not in the plan, added after the results were read: (C) with one source dataset left out, for '
+               'the two source datasets that move the sum of the differences most (`pred`, mean difference in '
+               'VUS-PR, `adajepa` minus `straight`; the p-values are of a two-sided Wilcoxon signed-rank test, not '
+               'corrected, and belong to no family of the plan)\n\n' + md(pd.DataFrame(rows).set_index('set')))
 
 # ---------------------------------------------------------------- (C) by what a series is like (seed 42)
 info_path = os.path.join(R, 'series_info.csv')

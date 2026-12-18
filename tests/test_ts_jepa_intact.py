@@ -37,7 +37,7 @@ class TestIntact4OD(unittest.TestCase):
         return torch.from_numpy(det._to_patches(W)[:n])
 
     def test_registry(self):
-        self.assertEqual(_VARIANTS[41:], (NAME,))
+        self.assertEqual(_VARIANTS[41:42], (NAME,))
         self.assertEqual(len(set(_VARIANTS)), len(_VARIANTS))
         self.assertIn(NAME, EXPERIMENTAL_VARIANTS)
         recipe = RECIPES[NAME]

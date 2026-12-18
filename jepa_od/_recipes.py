@@ -456,3 +456,8 @@ RECIPES.update(LATE_DEC_RECIPES)
 from ._recipes6 import INTACT_RECIPES  # noqa: E402
 
 RECIPES.update(INTACT_RECIPES)
+
+# AdaJEPA: a version that adapts while a series is scored
+from ._recipes7 import ADAPTIVE_RECIPES  # noqa: E402
+
+RECIPES.update(ADAPTIVE_RECIPES)

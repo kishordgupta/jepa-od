@@ -8,7 +8,7 @@ detectors that have no network at all.
 
 The library has one more version, `'intact-4od-jepa'`. It was benchmarked after the table of means was made:
 its per-series results are stored like the others, but it is not among the 41 from which step 4 takes the
-place of a variant.
+place of a variant. `'adajepa'`, the newest version, has no stored results yet.
 
 The steps are: put the variant into the detector, get the data, run it trained and untrained, compare,
 and read the result with care.

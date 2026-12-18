@@ -36,6 +36,10 @@
 # 'latent' it starts from the network of lewm and has lewm's scores before training, so that control is lewm's.
 # GPUOPTS goes to bench_tsb.py: here a GPU counts as free when no other job holds more than 600 MiB on it, and a
 # GPU takes six runs; the other runs of the JOBS wait and start as GPUs become free.
+#   QUEUE=ada ROOT=<work folder> GPUS=0,2,5,6 JOBS=40 GPUOPTS="--idle-mb 600 --max-per-gpu 10" sh benchmarks/run_tsb.sh
+# runs adajepa on all five lists with the seeds 42, 0 and 1, trained and with zero epochs (results/tsb_more_plan.md,
+# addendum of 2026-12-18 for adajepa). The network is fitted on a GPU and the passes that adapt run on one CPU core;
+# the three long lists are run in SHARDS (4) parts each, 84 runs in all.
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=${ROOT:-$HOME/jepa-od-gpu}
 MORE="ststjepa hepa subjepa straight motionjepa njepa gmmjepa variational phijepa harjepa"
@@ -43,13 +47,16 @@ SEVEN="rejepa madjepa hitsjepa sadl lindjepa svreg logcosh"   # version 0.7.0
 THREE="scorejepa dpc midjepa"   # December 2026
 FOUR="glimpse decjepa strokejepa tdcare"   # the middle of December 2026
 INTACT="intact-4od-jepa"   # INTACT carried over to series without actions, after version 0.10.0
-PROTOTYPE="$MORE scjepa $SEVEN $THREE $FOUR $INTACT"   # the versions that only jepa_od.TSJEPAOD has
+ADA="adajepa"   # AdaJEPA: straight, with adaptation while a series is scored
+PROTOTYPE="$MORE scjepa $SEVEN $THREE $FOUR $INTACT $ADA"   # the versions that only jepa_od.TSJEPAOD has
 GPUS=${GPUS:-0}
 OUT=$ROOT/results/tsb
 mkdir -p "$OUT/logs"
 if [ "$1" = --one ]; then   # one run: list (M or U: the evaluation list; or M-Tuning, U-Tuning, U-Rest), version, kind
     suite=${2%%-*}; split=Eva; v=$3; kind=$4; gpu="--gpus $GPUS"
     case $2 in *-*) split=${2#*-};; esac
+    shard=""   # kind@IofN: the I-th of N parts of the list
+    case $kind in *@*) shard=${kind#*@}; kind=${kind%@*};; esac
     case $kind in
         trained)   opts="";               tag=${v}_trained_s42_semi;;
         untrained) opts="--epochs 0";     tag=${v}_e0_s42_semi;;
@@ -70,6 +77,11 @@ if [ "$1" = --one ]; then   # one run: list (M or U: the evaluation list; or M-T
                         opts="--seed $s --variant-params pred_score=action --tag $tag";;
         finitee0s*)     s=${kind#finitee0s}; tag=${v}_e0_s${s}_semi_action_finite
                         opts="--epochs 0 --seed $s --variant-params pred_score=action --tag $tag";;
+        # adajepa: fitted on the GPU, the passes that adapt on one CPU core; ada42 is the seed of the class
+        ada[0-9]*)      s=${kind#ada};    tag=${v}_trained_s${s}_semi
+                        opts="--seed $s --adapt-device cpu --threads 1";;
+        adae0s*)        s=${kind#adae0s}; tag=${v}_e0_s${s}_semi
+                        opts="--epochs 0 --seed $s --adapt-device cpu --threads 1";;
         # the scores of whole windows of 0.6.0 (REPORT.md section 7.16); p50: two tokens of 50 timestamps
         win)       tag=${v}_trained_s42_semi_win;     opts="--window-scores --tag $tag"; proto=1;;
         win0)      tag=${v}_e0_s42_semi_win;          opts="--window-scores --epochs 0 --tag $tag"; proto=1;;
@@ -81,6 +93,7 @@ if [ "$1" = --one ]; then   # one run: list (M or U: the evaluation list; or M-T
     case " $PROTOTYPE " in *" $v "*) pkg="--jepa-od $ROOT/jepa-od";; esac
     [ -n "$proto" ] && pkg="--jepa-od $ROOT/jepa-od"
     log=$OUT/logs/$2_${tag}.log
+    if [ -n "$shard" ]; then opts="$opts --shard $shard"; log=$OUT/logs/$2_${tag}_part$shard.log; fi
     if tail -n 1 "$log" 2>/dev/null | grep -q 'ALL DONE'; then exit 0; fi
     while :; do
         # numpy's BLAS would take every core in every run for the 640-dimensional products of the window scores
@@ -142,6 +155,16 @@ elif [ "$QUEUE" = intact ]; then   # addendum of 2026-12-18: the seed of the cla
             done
         done
     } > "$OUT/.queue"
+elif [ "$QUEUE" = ada ]; then   # addendum of 2026-12-18 for adajepa: the seed of the class first
+    SHARDS=${SHARDS:-4}
+    for s in 42 0 1; do
+        for k in ada adae0s; do
+            for l in M U U-Rest; do
+                i=1; while [ $i -le $SHARDS ]; do echo "$l $ADA $k$s@${i}of$SHARDS"; i=$((i + 1)); done
+            done
+            for l in U-Tuning M-Tuning; do echo "$l $ADA $k$s"; done
+        done
+    done > "$OUT/.queue"
 elif [ "$QUEUE" = intactfinite ]; then   # exploratory: the score 'action' after it was made finite, multivariate lists
     for s in 42 0 1; do
         for l in M M-Tuning; do echo "$l $INTACT finite$s"; echo "$l $INTACT finitee0s$s"; done

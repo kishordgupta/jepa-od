@@ -18,6 +18,11 @@ instead, which also has the ten versions of 0.5.0 (REPORT.md section 7.11). Thre
 are cut from a view of the series, and the Mahalanobis distance is one matrix product. Training is the class's own,
 and the scores change by rounding only (``--check`` measures it against the class).
 
+A version that keeps learning from the series it scores (``adajepa``) is run in two more ways that differ from the
+class. With ``--adapt-device cpu`` the network is fitted on the GPU and moved to the CPU for every pass that adapts
+(an update on one window takes about 16 ms on a GPU and 3 ms on one CPU core), and it is moved back afterwards. And
+the `pred` and the `embed` score of a series are read from one such pass, not from one pass each.
+
     python -I benchmarks/bench_tsb.py --pyod <pyod checkout> --data <folder with TSB-AD-M/ and TSB-AD-U/> \
         --lists <TSB-AD>/Datasets/File_List --suite M --variant lejepa --out <results folder>
 
@@ -72,6 +77,12 @@ ap.add_argument('--max-per-gpu', type=int, default=0,
                      'waits. 0 = no limit. With it a queue can be started with more runs than the free GPUs take: '
                      'the others start as GPUs become free')
 ap.add_argument('--score-batch', type=int, default=2048)
+ap.add_argument('--adapt-device', default=None,
+                help='for a version that adapts while it scores (adajepa): the device of the passes that adapt, '
+                     'e.g. cpu. The fit stays on --device. Default: the device of the fit')
+ap.add_argument('--shard', default=None,
+                help='IofN, e.g. 2of4: run only every N-th file of the list, starting with the I-th. The parts of a '
+                     'list write into the same folder')
 ap.add_argument('--threads', type=int, default=4)
 ap.add_argument('--only', default=None, help='run only the files whose name contains this text')
 ap.add_argument('--limit', type=int, default=None)
@@ -129,6 +140,32 @@ class Detector(TSJEPA):
 
     _mahal = _mahalanobis   # the name of the method in jepa_od.TSJEPAOD
 
+    # for a version that adapts while it scores
+    _keep, _kept = False, None
+
+    def _score_series(self, Xs, device):
+        if args.adapt_device is None or not hasattr(self.model_, 'begin_pass'):
+            return super()._score_series(Xs, device)
+        home = next(self.model_.parameters()).device   # the pass that adapts runs on --adapt-device
+        self.model_.to(args.adapt_device)
+        try:
+            return super()._score_series(Xs, torch.device(args.adapt_device))
+        finally:
+            self.model_.to(home)
+
+    def _adapting(self, batches):
+        # while _keep is set, the batches of the pass are kept and the next pass reads them again
+        if self._kept is not None:
+            yield from self._kept
+            return
+        kept = []
+        for batch in super()._adapting(batches):
+            if self._keep:
+                kept.append(batch)
+            yield batch
+        if self._keep:
+            self._kept = kept
+
 
 KW = dict(variant=args.variant, device=args.device)
 if args.epochs is not None:
@@ -171,14 +208,19 @@ else:
     files = file_list(args.split)
 if args.only:
     files = [f for f in files if args.only in f]
+if args.shard:
+    part, parts = (int(x) for x in args.shard.split('of'))
+    files = files[part - 1::parts]
 files = files[:args.limit]
 cuda = args.device.startswith('cuda')
 FIELDS = ['file', 'n', 'n_channels', 'train_len', 'fit_s', 'score_s', 'pred_invalid', 'nonfinite', 'gpu_peak_mb',
           'error']
 log_path = os.path.join(out_dir, '_runs.csv')
-if not os.path.exists(log_path):
-    with open(log_path, 'w', newline='') as f:
+try:
+    with open(log_path, 'x', newline='') as f:   # the parts of a list (--shard) start together: only one writes it
         csv.writer(f).writerow(FIELDS)
+except FileExistsError:
+    pass
 
 
 def sync():
@@ -281,11 +323,13 @@ def run(name):
     start = time.perf_counter()
     X_std = (validate_ts_input(data) - det.X_mean_) / det.X_std_
     device = det._resolve_device()
+    det._keep = True   # a version that adapts: the pass for `pred` is read again for the other scores
     det.score = 'pred'; s_pred, ok_pred = det._score_series(X_std, device)
     det.score = 'embed'; s_emb, ok_emb = det._score_series(X_std, device)
     if args.window_scores:
         det.score = 'window'; s_win, ok_win = det._score_series(X_std, device)
         assert ok_win.all()
+    det._keep, det._kept = False, None
     sync(); row['score_s'] = time.perf_counter() - start
     assert ok_emb.all()
     # what decision_function returns for score='pred' (the threshold of fit is on that scale) ...

@@ -441,3 +441,9 @@ RECIPES.update(LATE_DEC_RECIPES)
 from ._recipes6 import INTACT_RECIPES  # noqa: E402
 
 RECIPES.update(INTACT_RECIPES)
+
+# AdaJEPA, a version that adapts while a series is scored (branch feature/adajepa of the library): the two modules
+# are copies of commit 7f5a275; TSJEPAOD._score_series frames the pass of such a version, as in that commit
+from ._recipes7 import ADAPTIVE_RECIPES  # noqa: E402
+
+RECIPES.update(ADAPTIVE_RECIPES)

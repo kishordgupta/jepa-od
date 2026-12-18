@@ -8,6 +8,7 @@
 #   SET=three sh benchmarks/run_ts_versions.sh [JOBS]   the three versions of December 2026 (section 7.19)
 #   SET=four sh benchmarks/run_ts_versions.sh [JOBS]    the four versions of the middle of December 2026 (section 7.21)
 #   SET=intact sh benchmarks/run_ts_versions.sh 3       intact-4od-jepa (results/tsb_more_plan.md, addendum of 2026-12-18)
+#   SET=ada sh benchmarks/run_ts_versions.sh 2          adajepa (the same file, addendum of 2026-12-18 for adajepa)
 # Finished runs (a log ending in "ALL DONE") are skipped, so the script can be restarted.
 cd "$(dirname "$0")/.." || exit 1
 PY=${PYTHON:-.venv/bin/python}
@@ -17,7 +18,7 @@ if [ "$1" = --one ]; then   # one run: version, kind
     v=$2; kind=$3
     if tail -n 1 "$OUT/${v}_${kind}.log" 2>/dev/null | grep -q 'ALL DONE'; then exit 0; fi
     modes=block,forecast
-    case $v in lenepa|lewm|cfjepa|hepa|subjepa|straight|motionjepa|scjepa|logcosh|lindjepa|svreg|sadl|midjepa|dpc|scorejepa|strokejepa|tdcare|intact-4od-jepa) modes=block;; esac
+    case $v in lenepa|lewm|cfjepa|hepa|subjepa|straight|motionjepa|scjepa|logcosh|lindjepa|svreg|sadl|midjepa|dpc|scorejepa|strokejepa|tdcare|intact-4od-jepa|adajepa) modes=block;; esac
     epochs=
     if [ "$kind" = untrained ]; then epochs="--epochs 0"; fi
     # intact-4od-jepa with the `pred` score read from its operator, trained and with zero epochs
@@ -35,7 +36,9 @@ TEN="hepa njepa phijepa variational gmmjepa ststjepa harjepa motionjepa subjepa 
 # the seven versions of 0.7.0 (REPORT.md section 7.18); logcosh has the network of lewm, so its zero-epoch
 # control is lewm's and is not run again
 SEVEN="rejepa madjepa hitsjepa sadl lindjepa svreg logcosh"
-if [ "$SET" = intact ]; then        # after version 0.10.0; with the score 'latent' the zero-epoch control is lewm's
+if [ "$SET" = ada ]; then             # after version 0.10.0: with zero epochs it adapts the network of lewm
+    printf 'adajepa trained\nadajepa untrained\n' > "$OUT/.queue"
+elif [ "$SET" = intact ]; then        # after version 0.10.0; with the score 'latent' the zero-epoch control is lewm's
     printf 'intact-4od-jepa trained\nintact-4od-jepa action\nintact-4od-jepa action0\n' > "$OUT/.queue"
 elif [ "$SET" = four ]; then          # the middle of December 2026 (REPORT.md section 7.21); tdcare has the network of lewm
     printf 'glimpse trained\ndecjepa trained\nstrokejepa trained\ntdcare trained\n' > "$OUT/.queue"

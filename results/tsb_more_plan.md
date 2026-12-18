@@ -347,3 +347,114 @@ ending in `_action_finite`). Nothing is tested. Reported: the means on the 200 m
 series, next to those of the planned runs, and the number of series whose measure changes. The univariate lists
 have no such series and are not run again.
 
+
+## Addendum, 2026-12-18: `adajepa`, a version that keeps learning from the series it scores
+
+Written after the version was implemented, its unit tests passed and it was committed in the library (commit
+7f5a275, on top of `intact-4od-jepa`), and before any benchmark run.
+
+**The version** (`jepa_od/_recipes7.py`, `jepa_od/_variant_nets7.py`; the docstring says what is the paper's, what
+was read from its released code and what is ours). AdaJEPA (arXiv:2606.32026) is a latent world model for control
+that adapts while it is used: after every step of the controller, one gradient step on the prediction loss of the
+five most recent transitions updates the last block of the predictor and the last stage of the encoder, and every
+episode starts from the trained model again. The model that the paper adapts is that of temporal straightening,
+which is `straight` here. So this version is trained exactly like `straight` and has its weights after the fit; it
+changes what happens while a series is scored. The windows of the series are read in the order of time, each is
+scored with the weights of the moment, and after every new patch the newest window gives one update (one step of a
+newly made Adam, rates 5e-4 for the end of the predictor and 1e-5 for the per-patch encoder). The fitted weights
+come back when the series is done. The statistics that the scores are standardised with are those of the fitted
+network, without adaptation.
+
+It is not the paper's model: there are no actions and no planner, a series stands for an episode and a patch for a
+frame, and an episode of the paper has at most 30 steps where a series has thousands of patches, with nothing that
+limits how far the weights go within one. Nothing here tests AdaJEPA.
+
+For a detector the adaptation can go either way, and this is said before any result: a model that follows the
+series follows a slow drift of it, which would lower the scores of normal data that have moved away from the
+training part; it also learns from an anomaly while the anomaly lasts, which would lower the scores inside a long
+one. Comparison (C) below measures which of the two weighs more.
+
+| key in the tables | the run | what it is |
+|---|---|---|
+| `adajepa` | 10 epochs, adaptation while scoring | the version |
+| `adajepa [e0]` | zero epochs, adaptation while scoring | the untrained network of `lewm`, which only learns while it scores |
+| `straight` | 10 epochs, no adaptation (stored) | the same fitted weights, frozen |
+| `lewm [e0]` | zero epochs, no adaptation (stored) | the same untrained network, frozen |
+
+**What was seen before.** No measure of detection quality was computed for this version on any series. The unit
+tests and the checks at the commit use one series of PyOD's `generate_ts_data` (the series of the addendum above);
+what was looked at there: that the fitted weights are those of `straight`, that the version without updates
+(`adapt_steps=0`) returns the scores of `straight`, that the scores with adaptation differ from them, are finite and
+repeat, and how long scoring takes. That generator is the one of the synthetic group of the small benchmarks, at
+other settings. On the server the time of an update was measured on a made-up series (sines with noise; 1, 38 and
+248 channels): about 16 ms on a GPU and 2.9, 3.1 and 4.6 ms on one CPU core. The changed benchmark script was tried
+on made-up files in the format of TSB-AD (scores only). On three series of each tuning list the version was run
+without updates (`adapt_steps=0`) on a GPU, to see whether a fit on a GPU repeats: all six returned the stored
+scores of `straight` (seed 42), every value identical. No measure was computed. So the stored runs of `straight`
+are this version with the adaptation switched off, to the last digit, and (C) compares the two. Nothing was changed
+after any of this was seen. SKAB and NAB were not touched.
+
+**What is run.** The protocol above, all five TSB-AD lists (1070 series), with the seeds 42, 0 and 1 in one queue
+(`benchmarks/run_tsb.sh` with `QUEUE=ada`): for each seed and list the version trained and the version with zero
+epochs, both with adaptation: 30 runs. The runs of `lejepa` and `straight` (trained) and of `lewm` (zero epochs)
+with the three seeds are the stored ones. The code is the library of this branch with the two modules of commit
+7f5a275 and the frame of a scoring pass that this commit adds to `TSJEPAOD._score_series`; for a fixed seed the
+version returns the same scores there as in the library (checked on one series, on the CPU: trained, with zero
+epochs and without updates).
+
+The runs differ from those of the other versions in three ways, all for the time they take: a series gives one
+update per patch, 6.4 million for the five lists (with the training parts, which `fit` scores once for its
+threshold), in each of the six combinations of seed and training.
+
+* The network is fitted on a GPU as for every version, and for every pass that adapts it is moved to the CPU and
+  back afterwards (`--adapt-device cpu --threads 1`). The scores of the class are those of one device; here the fit
+  is that of the GPU and the updates are computed on a CPU core.
+* The `pred` and the `embed` score of a series are read from one adapting pass, not from one pass each. On the CPU
+  a second pass returns the same values (checked on the made-up files with `--check`, which also runs the class
+  itself: identical scores).
+* The three long lists are run in four parts each (`--shard`), which write into the folder of the run: 84
+  processes. Checked on the made-up files: the parts write the same scores as one run of the list.
+
+Before the queue, the version is run on one series of each tuning list, trained and with zero epochs, with
+`--check`: the scores are written, the script compares the kept pass with a new one and with the class itself
+(which adapts on the GPU), and no measure is computed. A series that fails is run again; one that fails twice is
+left out and named. Scores that are not finite are counted in the run records and reported; the evaluation sets
+them to the median of the finite scores of the series, as for every run of the study.
+
+The small benchmarks with 5 seeds (`SET=ada` of `benchmarks/run_ts_versions.sh`): trained and with zero epochs, on
+the CPU with the class as it is (it adapts in the scores of the training part and in each of the three scores of
+the test part). The stored runs of `lejepa`, `straight` and `lewm` are the opponents.
+
+**Tests fixed in advance.** Default score `pred`, two-sided Wilcoxon signed-rank test, paired by series. The
+comparisons:
+
+  (A) `adajepa` against the default version `lejepa`, both trained;
+  (B) `adajepa` against `adajepa [e0]`: does training still matter for a network that learns while it scores;
+  (C) `adajepa` against `straight`, the same fitted weights: does the adaptation make the detector better;
+  (D) `adajepa [e0]` against `lewm [e0]`, the same untrained weights: what the adaptation does on its own.
+
+* **TSB-AD, VUS-PR, seed 42, on each of the five lists**: the four comparisons, 20 tests, one Holm correction.
+* **TSB-AD, VUS-PR, seed 42, on the two pooled sets**, all 200 multivariate and all 870 univariate series: the four
+  comparisons, 8 tests, one Holm correction. With each the 95 % interval that resamples the source datasets and
+  then the series within each (10 000 draws); a difference is "robust to sources" when the interval excludes zero.
+  These use the same runs as the 20, so they are a second reading of them and not a confirmation.
+* **TSB-AD, VUS-PR, the seeds 0 and 1, on the two pooled sets**, in the form of `results/tsb_seeds_plan.md`: the
+  value of a series is its mean over the two seeds, the opponent has the same seeds. (A2), (B2), (C2) and (D2), 2
+  tests each; each a family of its own with its own Holm correction, and the same interval. These are the tests
+  that the comparison with the other versions rests on, as for them.
+* **Small benchmarks, ROC-AUC of `block[pred]`** in the three groups (synthetic, SKAB, NAB): the four comparisons,
+  12 tests, one Holm correction.
+
+**Reading.** As in the addendum of 2026-12-06: ahead (behind) when the test is significant after the correction
+and the mean difference is positive (negative); mixed when a significant test has a mean difference and signed
+ranks of opposite sign; otherwise not separated.
+
+**Reported without a test.** The `embed` and `combined` scores; the means with each seed and over the three; how
+many readings of seed 42 on the pooled sets are repeated with the seeds 0 and 1; the place of the version among
+the 42 before it; a view per source dataset of (C); (C) by the length of the series and by the share of anomalous
+timestamps, in three groups of equal size each, as a view of where the adaptation helps or hurts; the series with
+scores that are not finite; fitting and scoring time.
+
+**Not done.** No tuning: the two rates, the number of steps, the size of the buffer, what is adapted and how often
+stay as committed, and anything varied after results are read is exploratory and labelled so. The default version
+and the default score of the detector stay as they are whatever the outcome.

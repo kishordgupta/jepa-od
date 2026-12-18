@@ -745,7 +745,10 @@ class TSJEPAOD(BaseDetector):
         pos_in_patch = np.arange(L)
         offs_p = np.arange(self.n_tokens_) * L   # (P,)
         start = 0
-        for err, h_all in self._raw(patches, device, ctx, tgt):
+        batches = self._raw(patches, device, ctx, tgt)
+        if hasattr(self.model_, 'begin_pass'):  # a version that adapts while it scores
+            batches = self._adapting(batches)
+        for err, h_all in batches:
             B = err.shape[0]
             w0 = (np.arange(start, start + B) * self.step)  # (B,)
             start += B
@@ -797,6 +800,16 @@ class TSJEPAOD(BaseDetector):
         out = np.where(okp & oke, 0.5 * (zp + ze),
                        np.where(okp, zp, ze))
         return out, okp | oke
+
+    def _adapting(self, batches):
+        """The batches of a scoring pass for a version whose network keeps
+        learning from the series it scores: the pass starts from the fitted
+        weights and ends with them."""
+        self.model_.begin_pass(-(-self.patch_len // self.step))  # the windows that bring one new patch
+        try:
+            yield from batches
+        finally:
+            self.model_.end_pass()
 
     @staticmethod
     def _accumulate(acc, cnt, idx, val, use_max):

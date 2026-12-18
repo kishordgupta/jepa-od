@@ -238,6 +238,27 @@ out.append(f'Coverage: the version trained, trained with the score `action`, and
            + f'; series with an error: {errors}; fitting and scoring took {seconds / 3600:.1f} hours in all; largest '
            f'GPU memory of a run {peak / 1024:.1f} GB.')
 
+# series whose `pred` score had values that are not finite (the evaluation puts NaN at the median of the finite
+# scores and infinities at the ends of their range, as for every run of the study). Added after the runs, when the
+# run records showed such values; it changes no test.
+bad = {}
+for who, t in OWN:
+    for seed in SEEDS:
+        for lst in LISTS:
+            d = table(lst, run(who, t, seed))
+            if d is not None:
+                for name, n in d[(d.score == 'pred') & (d.nonfinite > 0)][['file', 'nonfinite']].values:
+                    bad.setdefault((who, name), []).append(int(n))
+if bad:
+    rows = [{'reading': f'`{who}`', 'series': name, 'runs with such values': f'{len(ns)} of {sum(1 for w, t in OWN if w == who) * len(SEEDS)}',
+             'values that are not finite, per run': f'{min(ns)} to {max(ns)}' if min(ns) != max(ns) else str(ns[0])}
+            for (who, name), ns in sorted(bad.items())]
+    out.append(f'#### Series whose `pred` score is not finite at some timestamps ({len(set(n for _, n in bad))} series; '
+               'the evaluation sets such a value to the median of the finite scores of the series)\n\n'
+               + md(pd.DataFrame(rows).set_index('reading')))
+else:
+    out.append('No run has a `pred` score that is not finite.')
+
 # ---------------------------------------------------------------- means, seed 42
 rows = []
 for who in SHOWN:
@@ -248,11 +269,19 @@ for who in SHOWN:
         for name, lists in POOLS.items():
             row[name] = f'{mean(pooled(lists, run(who), s))} / {mean(pooled(lists, run(who, False), s))}'
         rows.append(row)
+# references of the earlier sections: (label, run, score). Added after the results were read; they change no test
+REFS = [('no network (raw patches)', 'rawpatch_s42_semi', 'embed'),
+        ('default version, score `window`', 'lejepa_trained_s42_semi_win', 'window'),
+        ('PyOD `TimeSeriesOD` with `KNN`', 'pyod_TimeSeriesOD-KNN', 'score')]
+for label, tag, score in REFS:
+    rows.append({'version': label, 'score': '`embed`' if score == 'embed' else ('`window`' if score == 'window' else ''),
+                 **{lst: mean(metric(lst, tag, score)) for lst in LISTS},
+                 **{name: mean(pooled(lists, tag, score)) for name, lists in POOLS.items()}})
 gaps = [(pooled(lists, run(LATENT, True, s), 'embed'), pooled(lists, run(ACTION, True, s), 'embed'))
         for lists in POOLS.values() for s in SEEDS]
 gap = max((float((a - b).abs().max()) for a, b in gaps if a is not None and b is not None), default=np.nan)
 out.append('#### Mean VUS-PR with seed 42, trained / zero epochs, per list and for the two sets pooled; the rows of '
-           '`lejepa` and `lewm` are the stored runs. The two readings of the version are one network after the same '
+           '`lejepa` and `lewm` are the stored runs, the three reference rows are from Sections 7.10, 7.16 and 7.14. The two readings of the version are one network after the same '
            f'training, fitted in two runs: over all series and the three seeds their `embed` measures differ by at most {gap:.4f}'
            '\n\n' + md(pd.DataFrame(rows).set_index('version')))
 
@@ -282,6 +311,45 @@ again['repeated'] = np.where(again['reading with seed 42'] == again['reading wit
 again = again.drop(columns=['_mean']).rename(columns={'': 'comparison', 'A': 'version'})
 out.append(f'#### Not tested: the readings on the pooled sets with seed 42 and with the seeds 0 and 1 '
            f'({int((again.repeated == "yes").sum())} of {len(again)} repeated)\n\n' + md(again.set_index('comparison')))
+
+# ---------------------------------------------------------------- not in the plan: the series with such scores
+BAD = sorted(set(name for _, name in bad))
+if BAD:
+    rows = []
+    M = POOLS['M (200)']
+    for seeds, label in (((42,), 'seed 42'), (NEW, 'the seeds 0 and 1')):
+        for trained in (True, False):
+            a, b = over_seeds(M, ACTION, trained, seeds), over_seeds(M, LATENT, trained, seeds)
+            c = over_seeds(M, 'lewm', trained, seeds)
+            keep = [i for i in a.index if i not in BAD]
+            rows.append({'seeds': label, 'run': 'trained' if trained else 'zero epochs',
+                         f'[action], the {len(BAD)} series': f'{a.loc[BAD].mean():.3f}',
+                         f'default score, the {len(BAD)} series': f'{b.loc[BAD].mean():.3f}',
+                         f'[action], the other {len(keep)}': f'{a.loc[keep].mean():.3f}',
+                         f'default score, the other {len(keep)}': f'{b.loc[keep].mean():.3f}',
+                         f'`lewm`, the other {len(keep)}': f'{c.loc[keep].mean():.3f}'})
+    out.append(f'#### Not in the plan: mean VUS-PR of `pred` on the {len(BAD)} multivariate series where the score '
+               '`action` is not finite at some timestamps, and on the other multivariate series\n\n'
+               + md(pd.DataFrame(rows).set_index('seeds')))
+    # exploratory: the same runs after the score was made finite (results/tsb_more_plan.md, note of 2026-12-18)
+    FIN = lambda trained, seed: f'{NAME}_{"trained" if trained else "e0"}_s{seed}_semi_action_finite'
+    if all(metric(lst, FIN(t, s)) is not None for lst in M for t in (True, False) for s in SEEDS):
+        rows, changed, left = [], set(), 0
+        for seed in SEEDS:
+            for trained in (True, False):
+                a, b = pooled(M, run(ACTION, trained, seed)), pooled(M, FIN(trained, seed))
+                changed |= set(a.index[(a - b).abs() > 1e-9])
+                left += int(sum((table(lst, FIN(trained, seed)).query("score == 'pred'").nonfinite > 0).sum() for lst in M))
+                rows.append({'seed': seed, 'run': 'trained' if trained else 'zero epochs',
+                             f'as planned, the {len(BAD)} series': f'{a.loc[BAD].mean():.3f}',
+                             f'finite, the {len(BAD)} series': f'{b.loc[BAD].mean():.3f}',
+                             'as planned, all 200': f'{a.mean():.3f}', 'finite, all 200': f'{b.mean():.3f}',
+                             'series whose measure differs': int(((a - b).abs() > 1e-9).sum())})
+        out.append('#### Exploratory, after the results were read: the multivariate runs with the score `action` '
+                   'repeated after that score was made finite (a patch at which the operator overflows now gets a '
+                   f'large finite score). Mean VUS-PR of `pred`; {len(changed)} series differ in some run, of which '
+                   f'{len(changed & set(BAD))} are among the {len(BAD)}; series with a score that is not finite in '
+                   f'the repeated runs: {left}\n\n' + md(pd.DataFrame(rows).set_index('seed')))
 
 # ---------------------------------------------------------------- means per seed
 rows = []

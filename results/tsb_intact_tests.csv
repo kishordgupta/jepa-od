@@ -1,0 +1,85 @@
+benchmark,comparison,A,B,where,series,mean_difference,p,p_holm,reading,robust to sources
+"TSB-AD lists, seed 42, VUS-PR",A,`intact-4od-jepa`,"the default version `lejepa`, trained",M-Eva,180,0.03769863986376709,6.71691967924858e-11,1.8807375101896023e-09,ahead,
+"TSB-AD lists, seed 42, VUS-PR",A,`intact-4od-jepa`,"the default version `lejepa`, trained",M-Tuning,20,0.07194060945104766,0.013616561889648438,0.24509811401367188,not separated,
+"TSB-AD lists, seed 42, VUS-PR",A,`intact-4od-jepa`,"the default version `lejepa`, trained",U-Eva,350,0.029207196467336282,6.162940687119081e-07,1.602364578650961e-05,ahead,
+"TSB-AD lists, seed 42, VUS-PR",A,`intact-4od-jepa`,"the default version `lejepa`, trained",U-Tuning,48,0.06948703767928392,0.0003461541390160092,0.006576928641304175,ahead,
+"TSB-AD lists, seed 42, VUS-PR",A,`intact-4od-jepa`,"the default version `lejepa`, trained",U-Rest,472,0.058875976673372604,2.053804042289197e-10,5.545270914180832e-09,ahead,
+"TSB-AD lists, seed 42, VUS-PR",A,`intact-4od-jepa [action]`,"the default version `lejepa`, trained",M-Eva,180,-0.04467854067337966,0.6353115750815459,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",A,`intact-4od-jepa [action]`,"the default version `lejepa`, trained",M-Tuning,20,0.00403390864621736,0.36827659606933594,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",A,`intact-4od-jepa [action]`,"the default version `lejepa`, trained",U-Eva,350,-0.011138970214809843,0.4146550848535707,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",A,`intact-4od-jepa [action]`,"the default version `lejepa`, trained",U-Tuning,48,0.0418699988687934,0.06106257293086825,0.9159385939630238,not separated,
+"TSB-AD lists, seed 42, VUS-PR",A,`intact-4od-jepa [action]`,"the default version `lejepa`, trained",U-Rest,472,0.22703025243429606,1.5673510620161508e-44,5.485728717056528e-43,ahead,
+"TSB-AD lists, seed 42, VUS-PR",B,`intact-4od-jepa`,its zero-epoch control (that of `lewm`),M-Eva,180,0.019921571556574254,6.701913789352906e-06,0.00016084593094446974,training helps,
+"TSB-AD lists, seed 42, VUS-PR",B,`intact-4od-jepa`,its zero-epoch control (that of `lewm`),M-Tuning,20,0.04421968054785166,0.3117942810058594,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",B,`intact-4od-jepa`,its zero-epoch control (that of `lewm`),U-Eva,350,0.09846495070471577,1.6462287195838115e-26,4.938686158751435e-25,training helps,
+"TSB-AD lists, seed 42, VUS-PR",B,`intact-4od-jepa`,its zero-epoch control (that of `lewm`),U-Tuning,48,0.10223745685555329,0.0003183265547787081,0.006366531095574162,training helps,
+"TSB-AD lists, seed 42, VUS-PR",B,`intact-4od-jepa`,its zero-epoch control (that of `lewm`),U-Rest,472,0.09277976970676244,6.332523083939793e-35,2.1530578485395298e-33,training helps,
+"TSB-AD lists, seed 42, VUS-PR",B,`intact-4od-jepa [action]`,its zero-epoch control,M-Eva,180,-0.03223032141239455,0.6962667657444978,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",B,`intact-4od-jepa [action]`,its zero-epoch control,M-Tuning,20,0.013955227854552171,0.3117942810058594,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",B,`intact-4od-jepa [action]`,its zero-epoch control,U-Eva,350,0.018754963215521243,1.0425874674992695e-06,2.606468668748174e-05,training helps,
+"TSB-AD lists, seed 42, VUS-PR",B,`intact-4od-jepa [action]`,its zero-epoch control,U-Tuning,48,0.047354380979737855,0.016479486526354472,0.280151270948026,not separated,
+"TSB-AD lists, seed 42, VUS-PR",B,`intact-4od-jepa [action]`,its zero-epoch control,U-Rest,472,0.0682625313159498,2.0248469698376598e-25,5.8720562125292134e-24,training helps,
+"TSB-AD lists, seed 42, VUS-PR",C,`intact-4od-jepa`,"`lewm`, trained",M-Eva,180,0.0020373995647622774,0.6635271901557565,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",C,`intact-4od-jepa`,"`lewm`, trained",M-Tuning,20,-0.006246457520085113,0.1230926513671875,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",C,`intact-4od-jepa`,"`lewm`, trained",U-Eva,350,0.013000248752537701,6.069282943561305e-05,0.001335242247583487,ahead,
+"TSB-AD lists, seed 42, VUS-PR",C,`intact-4od-jepa`,"`lewm`, trained",U-Tuning,48,0.0075393464703288485,0.6581436102395282,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",C,`intact-4od-jepa`,"`lewm`, trained",U-Rest,472,0.023520599343935723,1.7884848178002277e-27,5.544302935180705e-26,ahead,
+"TSB-AD lists, seed 42, VUS-PR",C,`intact-4od-jepa [action]`,"`lewm`, trained",M-Eva,180,-0.08033978097238446,1.083508634353862e-05,0.0002492069859013883,behind,
+"TSB-AD lists, seed 42, VUS-PR",C,`intact-4od-jepa [action]`,"`lewm`, trained",M-Tuning,20,-0.0741531583249154,0.0758514404296875,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",C,`intact-4od-jepa [action]`,"`lewm`, trained",U-Eva,350,-0.02734591792960843,0.1891671143863385,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",C,`intact-4od-jepa [action]`,"`lewm`, trained",U-Tuning,48,-0.02007769234016166,0.3894747612479037,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",C,`intact-4od-jepa [action]`,"`lewm`, trained",U-Rest,472,0.19167487510485925,1.8571880573638308e-32,6.1287205893006414e-31,ahead,
+"TSB-AD lists, seed 42, VUS-PR",D,`intact-4od-jepa [action]`,"the default score of the version, trained",M-Eva,180,-0.08237718053714674,7.022172818836282e-05,0.0014746562919556192,behind,
+"TSB-AD lists, seed 42, VUS-PR",D,`intact-4od-jepa [action]`,"the default score of the version, trained",M-Tuning,20,-0.0679067008048303,0.15364646911621094,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",D,`intact-4od-jepa [action]`,"the default score of the version, trained",U-Eva,350,-0.040346166682146134,0.04907113226796959,0.7851381162875134,not separated,
+"TSB-AD lists, seed 42, VUS-PR",D,`intact-4od-jepa [action]`,"the default score of the version, trained",U-Tuning,48,-0.027617038810490508,0.6040914803234343,1.0,not separated,
+"TSB-AD lists, seed 42, VUS-PR",D,`intact-4od-jepa [action]`,"the default score of the version, trained",U-Rest,472,0.16815427576092348,1.7673483417923053e-28,5.655514693735377e-27,ahead,
+"TSB-AD pooled, seed 42, VUS-PR",A,`intact-4od-jepa`,"the default version `lejepa`, trained",M (200),200,0.04112283682249515,3.744188992486406e-12,2.995351193989125e-11,ahead,yes
+"TSB-AD pooled, seed 42, VUS-PR",A,`intact-4od-jepa`,"the default version `lejepa`, trained",U (870),870,0.047525698347132404,3.367255792250215e-18,3.367255792250215e-17,ahead,yes
+"TSB-AD pooled, seed 42, VUS-PR",A,`intact-4od-jepa [action]`,"the default version `lejepa`, trained",M (200),200,-0.039807295741419946,0.8385324861981599,1.0,not separated,no
+"TSB-AD pooled, seed 42, VUS-PR",A,`intact-4od-jepa [action]`,"the default version `lejepa`, trained",U (870),870,0.12099930979253608,7.706782050858034e-29,9.248138461029641e-28,ahead,no
+"TSB-AD pooled, seed 42, VUS-PR",B,`intact-4od-jepa`,its zero-epoch control (that of `lewm`),M (200),200,0.022351382455701993,3.758350733748902e-06,1.879175366874451e-05,training helps,no
+"TSB-AD pooled, seed 42, VUS-PR",B,`intact-4od-jepa`,its zero-epoch control (that of `lewm`),U (870),870,0.09558871491644708,2.1789439304796083e-62,3.0505215026714518e-61,training helps,yes
+"TSB-AD pooled, seed 42, VUS-PR",B,`intact-4od-jepa [action]`,its zero-epoch control,M (200),200,-0.02761176648569988,0.48885183551008626,1.0,not separated,no
+"TSB-AD pooled, seed 42, VUS-PR",B,`intact-4od-jepa [action]`,its zero-epoch control,U (870),870,0.04719214045240018,1.677810940691632e-29,2.1811542228991217e-28,training helps,no
+"TSB-AD pooled, seed 42, VUS-PR",C,`intact-4od-jepa`,"`lewm`, trained",M (200),200,0.0012090138562775381,0.37280819717267877,1.0,not separated,no
+"TSB-AD pooled, seed 42, VUS-PR",C,`intact-4od-jepa`,"`lewm`, trained",U (870),870,0.01840655009689844,3.7757640015964757e-25,4.153340401756123e-24,ahead,yes
+"TSB-AD pooled, seed 42, VUS-PR",C,`intact-4od-jepa [action]`,"`lewm`, trained",M (200),200,-0.07972111870763757,1.9600247694502622e-06,1.1760148616701572e-05,behind,yes
+"TSB-AD pooled, seed 42, VUS-PR",C,`intact-4od-jepa [action]`,"`lewm`, trained",U (870),870,0.09188016154230212,3.1816514393104593e-16,2.8634862953794135e-15,ahead,no
+"TSB-AD pooled, seed 42, VUS-PR",D,`intact-4od-jepa [action]`,"the default score of the version, trained",M (200),200,-0.08093013256391511,2.410058506042517e-05,9.640234024170067e-05,behind,yes
+"TSB-AD pooled, seed 42, VUS-PR",D,`intact-4od-jepa [action]`,"the default score of the version, trained",U (870),870,0.07347361144540364,4.604065764102092e-12,3.2228460348714645e-11,ahead,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",A2,`intact-4od-jepa`,"the default version `lejepa`, trained",M (200),200,0.03753020077173948,3.2369351322926536e-11,6.473870264585307e-11,ahead,yes
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",A2,`intact-4od-jepa`,"the default version `lejepa`, trained",U (870),870,0.0566766841629183,7.397133393149168e-37,2.958853357259667e-36,ahead,yes
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",A2,`intact-4od-jepa [action]`,"the default version `lejepa`, trained",M (200),200,-0.042239534882128,0.8347201456655541,0.8347201456655541,not separated,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",A2,`intact-4od-jepa [action]`,"the default version `lejepa`, trained",U (870),870,0.11769025618544289,6.514648283095984e-29,1.9543944849287952e-28,ahead,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",B2,`intact-4od-jepa`,its zero-epoch control (that of `lewm`),M (200),200,0.02872494912065446,1.947451011359359e-11,3.894902022718718e-11,training helps,yes
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",B2,`intact-4od-jepa`,its zero-epoch control (that of `lewm`),U (870),870,0.08534059629458399,7.613087922079214e-68,3.0452351688316855e-67,training helps,yes
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",B2,`intact-4od-jepa [action]`,its zero-epoch control,M (200),200,-0.028706037402651985,0.3116467321832602,0.3116467321832602,not separated,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",B2,`intact-4od-jepa [action]`,its zero-epoch control,U (870),870,0.05262461060845336,9.372610869780549e-33,2.811783260934165e-32,training helps,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",C2,`intact-4od-jepa`,"`lewm`, trained",M (200),200,0.00012174956621456734,0.49894267512941415,0.49894267512941415,not separated,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",C2,`intact-4od-jepa`,"`lewm`, trained",U (870),870,0.01558438675917628,5.988858439216418e-26,2.395543375686567e-25,ahead,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",C2,`intact-4od-jepa [action]`,"`lewm`, trained",M (200),200,-0.07964798608765292,3.819663185919936e-05,7.639326371839872e-05,behind,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",C2,`intact-4od-jepa [action]`,"`lewm`, trained",U (870),870,0.07659795878170088,2.3930306709966005e-14,7.179092012989802e-14,ahead,no
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",D2,`intact-4od-jepa [action]`,"the default score of the version, trained",M (200),200,-0.0797697356538675,6.083992560598568e-05,6.083992560598568e-05,behind,yes
+"TSB-AD pooled, seeds 0 and 1, VUS-PR",D2,`intact-4od-jepa [action]`,"the default score of the version, trained",U (870),870,0.06101357202252462,2.5710797080159256e-10,5.142159416031851e-10,ahead,no
+"small, ROC-AUC",A,`intact-4od-jepa`,"the default version `lejepa`, trained",synthetic,15,-0.010761305536038572,0.12054443359375,1.0,not separated,
+"small, ROC-AUC",A,`intact-4od-jepa`,"the default version `lejepa`, trained",SKAB,16,-0.15483306968481797,0.000762939453125,0.01220703125,behind,
+"small, ROC-AUC",A,`intact-4od-jepa`,"the default version `lejepa`, trained",NAB,7,-0.011020786594292056,0.8125,1.0,not separated,
+"small, ROC-AUC",A,`intact-4od-jepa [action]`,"the default version `lejepa`, trained",synthetic,15,-0.09806022523824236,0.00115966796875,0.01739501953125,behind,
+"small, ROC-AUC",A,`intact-4od-jepa [action]`,"the default version `lejepa`, trained",SKAB,16,-0.2971319084780851,3.0517578125e-05,0.000640869140625,behind,
+"small, ROC-AUC",A,`intact-4od-jepa [action]`,"the default version `lejepa`, trained",NAB,7,-0.025818384012508657,0.6875,1.0,not separated,
+"small, ROC-AUC",B,`intact-4od-jepa`,its zero-epoch control (that of `lewm`),synthetic,15,0.13161865020378302,6.103515625e-05,0.00115966796875,training helps,
+"small, ROC-AUC",B,`intact-4od-jepa`,its zero-epoch control (that of `lewm`),SKAB,16,-0.13983444589124996,0.010986328125,0.142822265625,not separated,
+"small, ROC-AUC",B,`intact-4od-jepa`,its zero-epoch control (that of `lewm`),NAB,7,-0.04344375479038104,0.46875,1.0,not separated,
+"small, ROC-AUC",B,`intact-4od-jepa [action]`,its zero-epoch control,synthetic,15,-0.017397172451709464,0.638671875,1.0,not separated,
+"small, ROC-AUC",B,`intact-4od-jepa [action]`,its zero-epoch control,SKAB,16,0.036666999016009214,0.021392822265625,0.2567138671875,not separated,
+"small, ROC-AUC",B,`intact-4od-jepa [action]`,its zero-epoch control,NAB,7,0.0778364161000428,0.15625,1.0,not separated,
+"small, ROC-AUC",C,`intact-4od-jepa`,"`lewm`, trained",synthetic,15,-0.0027104265182532838,0.15142822265625,1.0,not separated,
+"small, ROC-AUC",C,`intact-4od-jepa`,"`lewm`, trained",SKAB,16,-0.05607862605641599,3.0517578125e-05,0.000640869140625,behind,
+"small, ROC-AUC",C,`intact-4od-jepa`,"`lewm`, trained",NAB,7,-0.005071811580567497,0.8125,1.0,not separated,
+"small, ROC-AUC",C,`intact-4od-jepa [action]`,"`lewm`, trained",synthetic,15,-0.09000934622045706,0.0001220703125,0.002197265625,behind,
+"small, ROC-AUC",C,`intact-4od-jepa [action]`,"`lewm`, trained",SKAB,16,-0.1983774648496831,0.001312255859375,0.01837158203125,behind,
+"small, ROC-AUC",C,`intact-4od-jepa [action]`,"`lewm`, trained",NAB,7,-0.019869408998784095,0.578125,1.0,not separated,
+"small, ROC-AUC",D,`intact-4od-jepa [action]`,"the default score of the version, trained",synthetic,15,-0.0872989197022038,0.0001220703125,0.002197265625,behind,
+"small, ROC-AUC",D,`intact-4od-jepa [action]`,"the default score of the version, trained",SKAB,16,-0.1422988387932671,0.021392822265625,0.2567138671875,not separated,
+"small, ROC-AUC",D,`intact-4od-jepa [action]`,"the default score of the version, trained",NAB,7,-0.0147975974182166,0.8125,1.0,not separated,

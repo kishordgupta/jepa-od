@@ -93,8 +93,8 @@ The versions fall into four groups:
   time. Scoring takes much longer than for the other versions, one update per patch of the series: in a
   test on a laptop, 6 seconds for 12,000 timestamps against 0.2 seconds for `'straight'`.
   `variant_params={'adapt_steps': 0}` turns the updates off. In the paper an episode has at most 30 steps;
-  a series has many more, and nothing limits how far the weights go within one. The version is tested as
-  code, but it has not been run on a benchmark.
+  a series has many more, and nothing limits how far the weights go within one. [](choosing.md) says what
+  the benchmark found.
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
   ([](choosing.md)).
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.

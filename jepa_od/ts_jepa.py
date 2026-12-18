@@ -321,8 +321,7 @@ class TSJEPAOD(BaseDetector):
     =====================  ===============================================
 
     One version changes the scoring and not the training
-    (``jepa_od/_recipes7.py``). It has not been benchmarked yet and hides
-    no patches:
+    (``jepa_od/_recipes7.py``). It hides no patches:
 
     =================  ===================================================
     ``variant``        what it does

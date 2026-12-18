@@ -43,8 +43,7 @@ for name, detector in candidates.items():
 Sixteen of the 43 versions of `TSJEPAOD` are stable and twenty-seven are experimental; [](variants.md) says
 which, and [](stability.md) what the two words promise. The split says how firmly a version is kept, not
 how well it detects: some experimental versions have higher means on TSB-AD than the stable default, and
-several of them are behind it on other data. The newest version, `'adajepa'`, has not been benchmarked:
-nothing is known yet about how well it detects. The eight before it were benchmarked like the others.
+several of them are behind it on other data. The nine newest versions were benchmarked like the others.
 
 Of `'glimpse'`, `'decjepa'`, `'strokejepa'` and `'tdcare'` none is a reason to leave the default. On TSB-AD
 `'tdcare'` is ahead of it on the two multivariate lists, by as much as `'lewm'`, the version it extends, and
@@ -61,6 +60,17 @@ versions on the univariate series, through two source datasets (YAHOO and WSD), 
 when the source datasets are resampled; most of it is there without training. On the multivariate series that
 score is behind `'lewm'`, and on the synthetic series and SKAB it is behind the default. The version is not the
 model of its paper: [](variants.md) says what was put in the place of the paper's actions.
+
+`'adajepa'` is no reason to leave the default either. It has the fitted weights of `'straight'` and differs
+from it only by learning from a series while it scores it, so its benchmark compares the two, with three
+seeds. On the univariate series of TSB-AD the adaptation raises the `pred` score, and `'adajepa'` has the
+highest mean of the default `pred` score of all versions there; on the multivariate series the adaptation
+lowers it. Each of the two comes from one source dataset (YAHOO up, GHL down), and neither holds when the
+source datasets are resampled. In the benchmark the adaptation gained where anomalies are short and lost
+where an anomaly is a change that lasts. On SKAB, where every series has one long anomalous stretch, the
+anomalous part ends up with lower scores than the rest. On the synthetic series and on SKAB the version is
+behind the default, and scoring took 19 times as long as for `'straight'`. The version is not the model of
+its paper: [](variants.md) says what was carried over.
 
 `'midjepa'`, `'dpc'` and `'scorejepa'` are ahead of the default on one TSB-AD list of five; `'midjepa'` and
 `'scorejepa'` are not separated from it on the other four, and `'dpc'` is behind it on two. On SKAB all three

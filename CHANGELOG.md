@@ -13,13 +13,14 @@ repository, not here.
 
 ### Added
 
-- `'intact-4od-jepa'`, a version of `TSJEPAOD` (42 versions in all), experimental and not benchmarked yet:
+- `'intact-4od-jepa'`, a version of `TSJEPAOD` (42 versions in all), experimental:
   INTACT ([arXiv:2607.26056](https://arxiv.org/abs/2607.26056)), a world model for robot control, carried
   over to series without actions. To the objective of `'lewm'` it adds one operator that gives a Gaussian
   law of the action from the embedding of a patch and a move in latent space, to the next patch or to the
   last patch of the window. A series has no actions, so the change of the series from one patch to the next
   stands in for them. That is this library's choice, not the paper's, and the reason for the name. With
-  `variant_params={'pred_score': 'action'}` the `pred` score reads the operator.
+  `variant_params={'pred_score': 'action'}` the `pred` score reads the operator. The documentation says what its
+  benchmark found.
 
 No existing version, score or default changed: for a fixed `random_state` their scores are those of 0.10.0.
 

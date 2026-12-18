@@ -43,9 +43,7 @@ for name, detector in candidates.items():
 Sixteen of the 42 versions of `TSJEPAOD` are stable and twenty-six are experimental; [](variants.md) says
 which, and [](stability.md) what the two words promise. The split says how firmly a version is kept, not
 how well it detects: some experimental versions have higher means on TSB-AD than the stable default, and
-several of them are behind it on other data. The newest version, `'intact-4od-jepa'`, has not been
-benchmarked: nothing is known yet about how well it detects. The seven before it were benchmarked like the
-others.
+several of them are behind it on other data. The eight newest versions were benchmarked like the others.
 
 Of `'glimpse'`, `'decjepa'`, `'strokejepa'` and `'tdcare'` none is a reason to leave the default. On TSB-AD
 `'tdcare'` is ahead of it on the two multivariate lists, by as much as `'lewm'`, the version it extends, and
@@ -53,6 +51,15 @@ Of `'glimpse'`, `'decjepa'`, `'strokejepa'` and `'tdcare'` none is a reason to l
 behind on one. These tests have one seed. With two further seeds, on the pooled series, `'tdcare'` is ahead on
 both sets, `'strokejepa'` on the univariate one, and the univariate lead of `'glimpse'` is gone. On SKAB all
 four are behind the default.
+
+`'intact-4od-jepa'` is no reason to leave the default either. With its default score it is ahead of the default
+on both sets of TSB-AD, with three seeds. Most of that is the lead of `'lewm'`, which it extends: against
+`'lewm'` it is level on the multivariate series and slightly ahead on the univariate ones, and on SKAB it is
+behind both. With `variant_params={'pred_score': 'action'}` its `pred` score has the highest mean of all
+versions on the univariate series, through two source datasets (YAHOO and WSD), and that lead does not hold
+when the source datasets are resampled; most of it is there without training. On the multivariate series that
+score is behind `'lewm'`, and on the synthetic series and SKAB it is behind the default. The version is not the
+model of its paper: [](variants.md) says what was put in the place of the paper's actions.
 
 `'midjepa'`, `'dpc'` and `'scorejepa'` are ahead of the default on one TSB-AD list of five; `'midjepa'` and
 `'scorejepa'` are not separated from it on the other four, and `'dpc'` is behind it on two. On SKAB all three

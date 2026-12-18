@@ -82,8 +82,9 @@ The versions fall into four groups:
   would be `'lewm'`. So the change of the series from one patch to the next is taken as the action. The
   paper did not test this, which is why the version has a name of its own. With
   `variant_params={'pred_score': 'action'}` the `pred` score is how unlikely the operator finds the observed
-  change, given the move the predictor expects. The version is tested as code, but it has not been run on a
-  benchmark.
+  change, given the move the predictor expects; where a series is so far outside the range of its training
+  part that the operator overflows, that score is a large finite value. [](choosing.md) says what the
+  benchmark found.
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
   ([](choosing.md)).
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.

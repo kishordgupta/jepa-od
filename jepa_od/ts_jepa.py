@@ -304,8 +304,7 @@ class TSJEPAOD(BaseDetector):
     =================  ===================================================
 
     One further version is not a paper's model as it stands
-    (``jepa_od/_recipes6.py``). It has not been benchmarked yet and hides
-    no patches:
+    (``jepa_od/_recipes6.py``). It hides no patches:
 
     =====================  ===============================================
     ``variant``            what trains the network

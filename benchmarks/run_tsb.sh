@@ -30,6 +30,10 @@
 #   QUEUE=fourseeds ...   the same four with the seeds 0 and 1 (results/tsb_seeds_plan.md, addendum of 2026-12-15).
 #   QUEUE=seeds ROOT=<work folder> GPUS=0,2,5,6,7 JOBS=30 GPUOPTS="--idle-mb 600 --max-per-gpu 6" sh benchmarks/run_tsb.sh
 # runs all 37 versions with the seeds 0 and 1, trained and untrained, on all five lists (results/tsb_seeds_plan.md).
+#   QUEUE=intact ROOT=<work folder> GPUS=0,2,5,6 JOBS=20 GPUOPTS="--idle-mb 600 --max-per-gpu 7" sh benchmarks/run_tsb.sh
+# runs intact-4od-jepa on all five lists with the seeds 42, 0 and 1 (results/tsb_more_plan.md, addendum of
+# 2026-12-18): trained with its two `pred` scores, and with zero epochs for the score 'action'. With the score
+# 'latent' it starts from the network of lewm and has lewm's scores before training, so that control is lewm's.
 # GPUOPTS goes to bench_tsb.py: here a GPU counts as free when no other job holds more than 600 MiB on it, and a
 # GPU takes six runs; the other runs of the JOBS wait and start as GPUs become free.
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -38,7 +42,8 @@ MORE="ststjepa hepa subjepa straight motionjepa njepa gmmjepa variational phijep
 SEVEN="rejepa madjepa hitsjepa sadl lindjepa svreg logcosh"   # version 0.7.0
 THREE="scorejepa dpc midjepa"   # December 2026
 FOUR="glimpse decjepa strokejepa tdcare"   # the middle of December 2026
-PROTOTYPE="$MORE scjepa $SEVEN $THREE $FOUR"   # the versions that only jepa_od.TSJEPAOD has
+INTACT="intact-4od-jepa"   # INTACT carried over to series without actions, after version 0.10.0
+PROTOTYPE="$MORE scjepa $SEVEN $THREE $FOUR $INTACT"   # the versions that only jepa_od.TSJEPAOD has
 GPUS=${GPUS:-0}
 OUT=$ROOT/results/tsb
 mkdir -p "$OUT/logs"
@@ -55,6 +60,11 @@ if [ "$1" = --one ]; then   # one run: list (M or U: the evaluation list; or M-T
         unitconst0) opts="--epochs 0 --unit-const"; tag=${v}_e0_s42_semi_unitconst;;
         rawpatch)  opts="--rawpatch --device cpu"; tag=rawpatch_s42_semi; gpu="";;   # no network, on the CPU
         nonorm)    opts="--variant-params instance_norm=0"; tag=${v}_trained_s42_semi_instance_norm0;;   # scjepa
+        # intact-4od-jepa with the `pred` score read from its operator; action42 is the seed of the class
+        action[0-9]*)   s=${kind#action};   tag=${v}_trained_s${s}_semi_action
+                        opts="--seed $s --variant-params pred_score=action --tag $tag";;
+        actione0s*)     s=${kind#actione0s}; tag=${v}_e0_s${s}_semi_action
+                        opts="--epochs 0 --seed $s --variant-params pred_score=action --tag $tag";;
         # the scores of whole windows of 0.6.0 (REPORT.md section 7.16); p50: two tokens of 50 timestamps
         win)       tag=${v}_trained_s42_semi_win;     opts="--window-scores --tag $tag"; proto=1;;
         win0)      tag=${v}_e0_s42_semi_win;          opts="--window-scores --epochs 0 --tag $tag"; proto=1;;
@@ -114,6 +124,17 @@ elif [ "$QUEUE" = fourseeds ]; then   # the four with the seeds 0 and 1 (results
         for l in U-Rest U M U-Tuning M-Tuning; do for s in 0 1; do for v in $FOUR; do echo "$l $v seed$s"; done; done; done
         for l in U-Rest U M U-Tuning M-Tuning; do
             for s in 0 1; do for v in glimpse decjepa strokejepa; do echo "$l $v e0seed$s"; done; done
+        done
+    } > "$OUT/.queue"
+elif [ "$QUEUE" = intact ]; then   # addendum of 2026-12-18: the seed of the class first, the longest lists first
+    {
+        for l in U-Rest U M U-Tuning M-Tuning; do
+            echo "$l $INTACT trained"; echo "$l $INTACT action42"; echo "$l $INTACT actione0s42"
+        done
+        for s in 0 1; do
+            for l in U-Rest U M U-Tuning M-Tuning; do
+                echo "$l $INTACT seed$s"; echo "$l $INTACT action$s"; echo "$l $INTACT actione0s$s"
+            done
         done
     } > "$OUT/.queue"
 elif [ "$QUEUE" = four ]; then   # the middle of December 2026 (REPORT.md section 7.21), the longest lists first

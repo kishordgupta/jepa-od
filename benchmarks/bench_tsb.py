@@ -143,8 +143,12 @@ for item in filter(None, args.params.split(',')):
     key, value = item.split('=')
     KW[key] = float(value) if '.' in value or 'e' in value else int(value)
 if args.variant_params:
-    KW['variant_params'] = {k: float(v) if '.' in v else int(v)
-                            for k, v in (item.split('=') for item in args.variant_params.split(','))}
+    def _value(v):   # a number where it reads as one, else the text itself (pred_score=action)
+        try:
+            return float(v) if '.' in v else int(v)
+        except ValueError:
+            return v
+    KW['variant_params'] = {k: _value(v) for k, v in (item.split('=') for item in args.variant_params.split(','))}
 tag = args.tag or '_'.join(filter(None, [
     'rawpatch' if args.rawpatch else args.variant,
     None if args.rawpatch else 'trained' if args.epochs is None else f'e{args.epochs}',

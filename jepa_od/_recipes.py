@@ -434,3 +434,9 @@ RECIPES.update(DEC_RECIPES)
 from ._recipes5 import LATE_DEC_RECIPES  # noqa: E402
 
 RECIPES.update(LATE_DEC_RECIPES)
+
+# INTACT carried over to series without actions (commit 26a862f of the library, branch
+# feature/intact-4od-jepa): the two modules are copies of that commit
+from ._recipes6 import INTACT_RECIPES  # noqa: E402
+
+RECIPES.update(INTACT_RECIPES)

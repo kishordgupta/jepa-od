@@ -252,3 +252,82 @@ per source dataset; the comparison with the references of the earlier sections; 
 addendum, and anything varied after results are read is exploratory and labelled so. One seed on TSB-AD: the seeds
 0 and 1, which the other 37 versions have, are not run here. The default version and the default score stay as they
 are whatever the outcome.
+
+## Addendum, 2026-12-18: `intact-4od-jepa`, INTACT carried over to series without actions
+
+Written after the version was implemented, its unit tests passed and it was committed in the library (commit
+26a862f, on top of version 0.10.0), and before any benchmark run.
+
+**The version** (`jepa_od/_recipes6.py`, `jepa_od/_variant_nets6.py`; the docstring says what is the paper's and
+what is ours). INTACT (arXiv:2607.26056) is a world model for robot control. To the two terms of LeWorldModel it adds
+one operator that reads the embedding of a frame, an intent (the move in latent space to the next frame, or to the
+last frame of the clip) and the previous action, and gives a Gaussian law of the action that was taken. Everything
+it adds is trained on recorded actions, and a series has none: with the action parts taken out, as for the other
+versions that come from control, the model would be `lewm`. So this version is not the paper's model with parts left
+out. The change of the series from one patch to the next is put in the place of the action, which is our choice and
+which the paper did not test; the version has a name of its own for that reason. It is read in two ways:
+
+| key in the tables | `variant_params` | the `pred` score |
+|---|---|---|
+| `intact-4od-jepa` | none (the default of the version) | the next-embedding error, as for `lewm` |
+| `intact-4od-jepa [action]` | `pred_score='action'` | the negative log-likelihood of the observed change under the operator, called with the move that the predictor expects |
+
+The two are the same network after the same training; only the score differs. Nothing here tests INTACT.
+
+**What was seen before.** As a check that the code runs and trains, the version with both scores and `lewm` were
+fitted on one series from PyOD's `generate_ts_data` (three channels, `random_state=1`, 1500 training and 600 test
+timestamps, both anomaly types; windows of 40 with patches of 5; zero and three epochs), and the ROC-AUC of `pred`
+was printed: `lewm` 0.611 and 0.806, the version 0.611 and 0.871, with the score `action` 0.912 and 0.973 (zero and
+three epochs). The unit tests use the same series. That is the generator of the synthetic group of the small
+benchmarks, at other settings, so the synthetic group is not unseen for this version. Nothing was changed after
+these numbers were seen. TSB-AD, SKAB and NAB were not touched.
+
+**What is run.** The protocol above, all five TSB-AD lists (1070 series), with the seeds 42, 0 and 1 in one queue
+(`benchmarks/run_tsb.sh` with `QUEUE=intact`): for each seed and list the version trained, the version trained with
+the score `action`, and the version with zero epochs and the score `action`: 45 runs. With its default score the
+version starts from the network of `lewm` and returns the scores of `lewm` before training (a unit test checks
+it), so that zero-epoch control is the stored one of `lewm` with the same seed. The runs of `lejepa` and `lewm`
+with the three seeds are the stored ones. The small benchmarks with 5 seeds (`SET=intact` of
+`benchmarks/run_ts_versions.sh`): trained, trained with the score `action`, zero epochs with the score `action`. The
+code that runs is the library of this branch with the two modules of commit 26a862f added; for a fixed seed the
+version returns the same scores there as in the library (checked on one series, on the CPU, with both scores). The
+two benchmark scripts now take a `variant_params` value that is not a number; no other run is affected. Before the
+queue, the version is run on one series of each tuning list, with both scores, trained and with zero epochs, to see
+that it runs on a GPU; the scores are written and no measure is computed. A series that fails is run again; one
+that fails twice is left out and named.
+
+**Tests fixed in advance.** Default score `pred`, two-sided Wilcoxon signed-rank test, paired by series. The
+comparisons, for each of the two readings where it applies:
+
+  (A) trained, against the default version `lejepa`, trained;
+  (B) trained, against its zero-epoch control (`lewm` with zero epochs for the default score; its own for `action`);
+  (C) trained, against `lewm`, trained: does what INTACT adds to the training do anything in this detector;
+  (D) the score `action` against the default score of the version, both trained: is the operator a better read-out
+  than the error in latent space.
+
+* **TSB-AD, VUS-PR, seed 42, on each of the five lists**: (A), (B) and (C) for both readings and (D), 7 x 5 = 35
+  tests, one Holm correction.
+* **TSB-AD, VUS-PR, seed 42, on the two pooled sets**, all 200 multivariate and all 870 univariate series: the same
+  seven comparisons, 14 tests, one Holm correction. With each the 95 % interval that resamples the source datasets
+  and then the series within each (10 000 draws); a difference is "robust to sources" when the interval excludes
+  zero. These use the same runs as the 35, so they are a second reading of them and not a confirmation.
+* **TSB-AD, VUS-PR, the seeds 0 and 1, on the two pooled sets**, in the form of `results/tsb_seeds_plan.md`: the
+  value of a series is its mean over the two seeds, the opponent has the same seeds. (A2) 4 tests, (B2) 4 tests,
+  (C2) 4 tests, (D2) 2 tests; each a family of its own with its own Holm correction, and the same interval. These
+  are the tests that the comparison with the other versions rests on, as for them.
+* **Small benchmarks, ROC-AUC of `block[pred]`** in the three groups (synthetic, SKAB, NAB): the seven
+  comparisons, 21 tests, one Holm correction.
+
+**Reading.** As in the addendum of 2026-12-06: ahead (behind) when the test is significant after the correction
+and the mean difference is positive (negative); mixed when a significant test has a mean difference and signed
+ranks of opposite sign; otherwise not separated.
+
+**Reported without a test.** The `embed` and `combined` scores; the means with each seed and over the three; how
+many readings of seed 42 on the pooled sets are repeated with the seeds 0 and 1; the place of each reading among
+the 41 versions before it; a view per source dataset; fitting time and GPU memory.
+
+**Not done.** No tuning: every constant, also those marked "Ours" in the code, and the choice of what stands in for
+the action stay as committed with this addendum, and anything varied after results are read is exploratory and
+labelled so. The default version and the default score of the detector stay as they are whatever the outcome, and
+so does the default score of this version.
+

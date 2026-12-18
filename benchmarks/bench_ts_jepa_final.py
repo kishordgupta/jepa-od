@@ -60,8 +60,12 @@ KW = {} if args.epochs is None else {'epochs': args.epochs}
 if args.variant != 'lejepa':
     KW['variant'] = args.variant
 if args.variant_params:
-    KW['variant_params'] = {k: float(v) if '.' in v else int(v)
-                            for k, v in (item.split('=') for item in args.variant_params.split(','))}
+    def _value(v):   # a number where it reads as one, else the text itself (pred_score=action)
+        try:
+            return float(v) if '.' in v else int(v)
+        except ValueError:
+            return v
+    KW['variant_params'] = {k: _value(v) for k, v in (item.split('=') for item in args.variant_params.split(','))}
 MODES = tuple(args.modes.split(','))
 if args.mask:
     MODES, KW['mask_ratio'] = (args.mask.split(':')[0],), float(args.mask.split(':')[1])

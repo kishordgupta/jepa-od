@@ -13,7 +13,7 @@ from sklearn.base import clone
 from jepa_od import EXPERIMENTAL_VARIANTS, TSJEPAOD
 from jepa_od._recipes import RECIPES
 from jepa_od._recipes6 import Intact4OD
-from jepa_od._variant_nets6 import Intact4ODCore
+from jepa_od._variant_nets6 import OVERFLOW_SCORE, Intact4ODCore
 from jepa_od.ts_jepa import _VARIANTS
 
 NAME = 'intact-4od-jepa'
@@ -244,6 +244,32 @@ class TestIntact4OD(unittest.TestCase):
             )
         with self.assertRaises(ValueError):
             Intact4ODCore(n_tokens=6, in_dim=8, pred_score='energy', **SMALL)
+
+    def test_action_score_stays_finite(self):
+        """Values many orders of magnitude outside the training range overflow the operator; the score of such
+        a patch is a large finite value, not NaN, and the detector returns finite scores."""
+        torch.manual_seed(0)
+        net = Intact4ODCore(n_tokens=6, in_dim=8, pred_score='action', **SMALL).eval()
+        x = torch.randn(3, 6, 8)
+        x[1, 3:] = 1e30
+        idx = torch.arange(1, 6).unsqueeze(0)
+        with torch.no_grad():
+            pred, _, reg, _ = net(x)
+            raw = net.action_nll(reg[0][:, :-1], pred - reg[0][:, :-1], *net.changes(x)[::-1])
+            err = net.multi_mask_errors(x, None, idx)[0][:, 0]
+        self.assertFalse(torch.isfinite(raw[1]).all())  # without the guard the likelihood is not a number
+        self.assertTrue(torch.isfinite(err).all())
+        self.assertEqual(err[1].max().item(), float(np.float32(OVERFLOW_SCORE)))  # as a float32
+        torch.testing.assert_close(err[0], raw[0])  # ordinary windows are untouched
+        torch.testing.assert_close(err[2], raw[2])
+        # 1e25 is past the point where the squared error of the default score overflows in every version of
+        # the detector; 1e15 is not
+        for clf, value in ((self.fitted_action, 1e25), (self.fitted_action, 1e15), (self.fitted, 1e15)):
+            far = self.X_test.copy()
+            far[300:320] = value
+            s = clf.decision_function(far)
+            self.assertTrue(np.isfinite(s).all(), value)
+            self.assertGreater(s[300:320].min(), np.delete(s, np.s_[290:330]).max())
 
     def test_action_score_follows_the_series(self):
         """With the 'action' score, a jump of the series raises the score

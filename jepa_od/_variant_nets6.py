@@ -17,6 +17,9 @@ import torch.nn as nn
 from ._variant_nets import NextLatentCore
 
 _HALF_LOG_2PI = 0.5 * math.log(2.0 * math.pi)
+# the score of a patch at which the operator overflows: the largest number whose square is a finite float32, so that
+# the detector can still standardise it
+OVERFLOW_SCORE = float(torch.finfo(torch.float32).max) ** 0.5
 PRED_SCORES = ('latent', 'action')
 
 
@@ -35,7 +38,10 @@ class Intact4ODCore(NextLatentCore):
     ``pred_score`` says what the detector's ``pred`` score reads: with
     ``'latent'`` the next-embedding error, as for ``'lewm'``; with
     ``'action'`` the negative log-likelihood of the observed change under
-    the operator, called with the predicted move ``pred - z``.
+    the operator, called with the predicted move ``pred - z``. Where the
+    values of a series are so far outside the range of the training series
+    that the operator overflows, that score is set to ``OVERFLOW_SCORE``,
+    a large finite value: such a patch counts as most surprising.
     """
 
     def __init__(self, n_tokens, in_dim, head_width=None, pred_score='latent', **kwargs):
@@ -90,6 +96,9 @@ class Intact4ODCore(NextLatentCore):
         if self.pred_score == 'action':
             action, previous = self.changes(x)
             err = self.action_nll(z[:, :-1], pred - z[:, :-1], previous, action)  # (B, T-1)
+            # the product of an embedding and a move overflows for values many orders of magnitude outside
+            # the training range, and the likelihood is then infinite or not a number
+            err = torch.nan_to_num(err, nan=OVERFLOW_SCORE, posinf=OVERFLOW_SCORE).clamp(max=OVERFLOW_SCORE)
         else:
             err = (pred - tgt).pow(2).mean(-1)
         return err[:, tgt_idx.to(x.device) - 1], z

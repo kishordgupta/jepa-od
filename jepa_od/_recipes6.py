@@ -35,7 +35,9 @@ class Intact4OD(Recipe):
     out, as for the other versions that come from control, this model
     would be ``'lewm'``. Here the change of the series from one patch to
     the next, in the standardised units of the detector, is the action of
-    the first of the two, and the change before it is the previous action.
+    the first of the two, and the change before it is the previous action
+    (zero for the first patch of a window; the paper takes the true one
+    where a clip starts inside an episode).
     The paper did not test this, which is why the version has a name of
     its own and not the paper's. Also ours: the predictor is not told the
     action, which would show it the next patch; the width of the operator,
@@ -48,7 +50,10 @@ class Intact4OD(Recipe):
     the negative log-likelihood of the observed change under the operator,
     called with the move that the predictor expects (the predicted next
     embedding minus the present one), so the score is in the units of the
-    series; the operator is trained on observed moves only."""
+    series; the operator is trained on observed moves only. Where the
+    operator overflows, because a series has left the range of its
+    training part by many orders of magnitude, that score is a large
+    finite value."""
 
     masked = False
     params = dict(sigreg_weight=0.02, inv_weight=0.1, goal_weight=0.05, head_width=None, pred_score='latent')

@@ -7,9 +7,9 @@ the interface are the detector's own and the same for every version.
 ```python
 import jepa_od
 
-jepa_od.VARIANTS                 # all 41 names
+jepa_od.VARIANTS                 # all 43 names
 jepa_od.STABLE_VARIANTS          # the 16 that the stability policy covers
-jepa_od.EXPERIMENTAL_VARIANTS    # the 25 that may change or go in a minor release
+jepa_od.EXPERIMENTAL_VARIANTS    # the 27 that may change or go in a minor release
 ```
 
 The versions fall into four groups:
@@ -62,6 +62,8 @@ The versions fall into four groups:
 | `'scorejepa'` | experimental | N | the predictor is a conditional denoiser of the target representation of the next patches, trained by denoising score matching; EMA targets and a variance hinge; `pred` is the paper's energy of the observed next patch; the paper's action and language inputs are removed | the S-JEPA of [Planning as Likelihood Evaluation](https://arxiv.org/abs/2611.39990); not `'sjepa'` |
 | `'strokejepa'` | experimental | N | a causal encoder and a causal predictor, told the place of the next patch, predict its embedding in an EMA copy of the encoder that reads the whole window in both directions; smooth L1 and a floor on the spread of the embeddings; the paper's coarse level over parts of a sketch is left out | [Stroke-JEPA](https://arxiv.org/abs/2612.18513) (sketches) |
 | `'tdcare'` | experimental | N | `'lewm'` with two auxiliary classifiers: whether two patches of a window are neighbours or far apart (temporal discrimination), and whether the prediction of a patch is among the worst 30 % of the batch (CARE) | [temporal discrimination and difficulty prediction](https://arxiv.org/abs/2612.16728) |
+| `'intact-4od-jepa'` | experimental | N | `'lewm'` with SIGReg at weight 0.02 and the intent-to-action operator of a world model for robot control: from the embedding of a patch, a move in latent space (to the next patch, or to the last patch of the window) and the previous action, one shared network gives a Gaussian law of the action. A series has no actions: the change of the series from one patch to the next stands in for them, which is this library's choice and not the paper's | [INTACT](https://arxiv.org/abs/2607.26056), carried over to series without actions; not the paper's model |
+| `'adajepa'` | experimental | N | trained like `'straight'`. While a series is scored the network keeps learning from it: after every new patch, one step of Adam on the prediction loss of the newest window (its last 5 transitions, stop-gradient on the target) updates the last block of the predictor and the per-patch encoder. Every series starts from the fitted weights; the paper's action input and planner are removed | [AdaJEPA](https://arxiv.org/abs/2606.32026) (a world model for control that adapts at test time) |
 | `'scjepa'` | experimental | C | the first half of a window predicts the second half, one variable at a time, as distributions over the prototypes of a soft codebook; EMA copies of the encoder and the codebook give the targets; a decoder reconstructs the first half | [SC-JEPA](https://arxiv.org/abs/2602.04643), first published as MTS-JEPA |
 
 ## What the table does not say
@@ -76,8 +78,25 @@ The versions fall into four groups:
 - `'midjepa'`, `'dpc'` and `'scorejepa'` come from papers on videos with actions. Here a patch takes the
   place of a frame and there are no actions, as for `'lewm'`. `'midjepa'` gives no `pred` score to the
   first and the last patch of a window and needs windows of at least three patches.
+- `'intact-4od-jepa'` is the newest version. The other versions from papers on control leave the actions
+  out. That does not work for INTACT, which is trained on recorded actions throughout: without them it
+  would be `'lewm'`. So the change of the series from one patch to the next is taken as the action. The
+  paper did not test this, which is why the version has a name of its own. With
+  `variant_params={'pred_score': 'action'}` the `pred` score is how unlikely the operator finds the observed
+  change, given the move the predictor expects; where a series is so far outside the range of its training
+  part that the operator overflows, that score is a large finite value. [](choosing.md) says what the
+  benchmark found.
+- `'adajepa'` is the newest version and the only one that changes the scoring and not the training. After
+  `fit` it has the weights of `'straight'`. `decision_function` then reads a series in the order of time
+  and updates some weights as it goes, so a lasting change of the series raises the scores for a while and
+  then no longer; the fitted weights come back at the end, and the same series gets the same scores every
+  time. Scoring takes much longer than for the other versions, one update per patch of the series: in a
+  test on a laptop, 6 seconds for 12,000 timestamps against 0.2 seconds for `'straight'`.
+  `variant_params={'adapt_steps': 0}` turns the updates off. In the paper an episode has at most 30 steps;
+  a series has many more, and nothing limits how far the weights go within one. [](choosing.md) says what
+  the benchmark found.
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
   ([](choosing.md)).
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.
-- A variant of your own can be added as a recipe and run against these 41 on the same benchmark:
+- A variant of your own can be added as a recipe and run against the 41 versions that have stored results:
   [](benchmark.md) has the steps.

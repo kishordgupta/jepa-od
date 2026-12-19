@@ -17,7 +17,7 @@ second score is the Mahalanobis distance of every patch embedding to the
 training embeddings (``score='embed'``).
 
 The detector is a family: ``variant`` selects which JEPA trains the
-network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and thirty-seven further
+network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and thirty-nine further
 versions, see :class:`TSJEPAOD`). Scores, training budget and the PyOD interface are
 the same for all of them.
 """
@@ -303,6 +303,38 @@ class TSJEPAOD(BaseDetector):
                        among the worst of the batch (CARE)
     =================  ===================================================
 
+    One further version is not a paper's model as it stands
+    (``jepa_od/_recipes6.py``). It hides no patches:
+
+    =====================  ===============================================
+    ``variant``            what trains the network
+    =====================  ===============================================
+    ``'intact-4od-jepa'``  INTACT, a world model for robot control,
+                           carried over to series without actions:
+                           ``'lewm'`` plus one operator that gives a
+                           Gaussian law of the action from the embedding
+                           of a patch and a move in latent space, to the
+                           next patch or to the last patch of the window.
+                           The change of the series from one patch to the
+                           next stands in for the action; that is this
+                           library's choice, not the paper's
+    =====================  ===============================================
+
+    One version changes the scoring and not the training
+    (``jepa_od/_recipes7.py``). It hides no patches:
+
+    =================  ===================================================
+    ``variant``        what it does
+    =================  ===================================================
+    ``'adajepa'``      AdaJEPA, a world model that adapts while it is
+                       used: trained like ``'straight'``; while a series
+                       is scored, after every new patch one step of Adam
+                       on the prediction loss of the newest window updates
+                       the end of the predictor and the per-patch encoder.
+                       Every series starts from the fitted weights.
+                       Scoring takes much longer than for the others
+    =================  ===================================================
+
     Parameters
     ----------
     window_size : int, optional (default=100)
@@ -347,7 +379,7 @@ class TSJEPAOD(BaseDetector):
         Overrides of the constants of a version of the second or third
         table, e.g. ``{'var_weight': 1.0, 'cov_weight': 40.0}`` for
         ``'vicreg'``. The names and published values are in
-        ``jepa_od/_recipes.py`` and ``_recipes2.py`` to ``_recipes5.py``;
+        ``jepa_od/_recipes.py`` and ``_recipes2.py`` to ``_recipes7.py``;
         the resolved values are in ``variant_params_`` after ``fit``.
 
     sigreg_weight, sigreg_slices
@@ -355,8 +387,9 @@ class TSJEPAOD(BaseDetector):
         :class:`jepa_od.JEPAOD`. ``sigreg_slices`` is also the number of
         random projections of ``'lenepa'``, ``'lewm'``, ``'lpjepa'``,
         ``'hepa'``, ``'subjepa'``, ``'motionjepa'``, ``'logcosh'``,
-        ``'lindjepa'``, ``'svreg'``, ``'sadl'``, ``'midjepa'`` and
-        ``'tdcare'``; the other versions ignore both.
+        ``'lindjepa'``, ``'svreg'``, ``'sadl'``, ``'midjepa'``,
+        ``'tdcare'`` and ``'intact-4od-jepa'``; the other versions ignore
+        both.
 
     ema_momentum : float or None, optional (default=None)
         Start value of the target-encoder momentum of the EMA versions; it
@@ -851,7 +884,10 @@ class TSJEPAOD(BaseDetector):
         pos_in_patch = np.arange(L)
         offs_p = np.arange(self.n_tokens_) * L  # (P,)
         start = 0
-        for err, h_all in self._raw(patches, device, ctx, tgt):
+        batches = self._raw(patches, device, ctx, tgt)
+        if hasattr(self.model_, 'begin_pass'):  # a version that adapts while it scores
+            batches = self._adapting(batches)
+        for err, h_all in batches:
             B = err.shape[0]
             w0 = np.arange(start, start + B) * self.step  # (B,)
             start += B
@@ -898,6 +934,15 @@ class TSJEPAOD(BaseDetector):
         ze = (se - self.comp_mean_[1]) / self.comp_std_[1]
         out = np.where(okp & oke, 0.5 * (zp + ze), np.where(okp, zp, ze))
         return out, okp | oke
+
+    def _adapting(self, batches):
+        """The batches of a scoring pass for a version whose network keeps learning from the series it scores:
+        the pass starts from the fitted weights and ends with them."""
+        self.model_.begin_pass(-(-self.patch_len // self.step))  # the windows that bring one new patch
+        try:
+            yield from batches
+        finally:
+            self.model_.end_pass()
 
     @staticmethod
     def _accumulate(acc, cnt, idx, val, use_max):

@@ -10,7 +10,7 @@
 > and in Sections 4.14, 7.21 and 7.22 of `REPORT.md`, not on this page. A 42nd, `intact-4od-jepa`, followed
 > on 18 December 2026: Sections 4.15 and 7.23 of `REPORT.md` and `results/tsb_intact_report.md`. A 43rd,
 > `adajepa`, followed the same day: Sections 4.16 and 7.24 of `REPORT.md` and `results/tsb_ada_report.md`.
-> `LEADERBOARD.md` holds the 41 versions before these two.
+> `LEADERBOARD.md` holds all 43 versions since 19 December 2026.
 
 **Final report of the study and documentation of the library, version 0.7.0.**
 
@@ -36,7 +36,7 @@ pip install jepa-od
 Three files hold what does not fit on this page. [`REPORT.md`](https://github.com/kishordgupta/jepa-od/blob/main/REPORT.md) is the
 laboratory notebook: every run in the order it was made, with the literature study, the design rationale,
 the pilot runs and the readings that later runs revised. [`LEADERBOARD.md`](https://github.com/kishordgupta/jepa-od/blob/main/LEADERBOARD.md)
-has all 41 versions on TSB-AD with nine measures. [`results/`](https://github.com/kishordgupta/jepa-od/tree/main/results) has the per-series
+has all 43 versions on TSB-AD with nine measures. [`results/`](https://github.com/kishordgupta/jepa-od/tree/main/results) has the per-series
 numbers behind every table. The files and folders this text names are in the
 [repository](https://github.com/kishordgupta/jepa-od); the package on PyPI holds the detectors and `jepa_od.metrics` only.
 
@@ -1986,7 +1986,7 @@ results/            per-series results, run logs, tables and the plans of the te
 integration/        the PyOD port: patches, hand-off notes, drafted knowledge-base entries
 examples/           a runnable example
 REPORT.md           the laboratory notebook of the study
-LEADERBOARD.md      all 41 versions on TSB-AD, nine measures
+LEADERBOARD.md      all 43 versions on TSB-AD, nine measures
 JEPA_VERSIONS_SURVEY.md   the JEPA recipes that were surveyed
 PYPI_README.md      the text of the PyPI page: the library only
 RELEASING.md        how a version is built and uploaded to PyPI

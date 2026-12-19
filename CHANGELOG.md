@@ -11,6 +11,8 @@ repository, not here.
 
 ## [Unreleased]
 
+## [0.11.0](https://pypi.org/project/jepa-od/0.11.0/) - 2026-12-19
+
 ### Added
 
 - `'intact-4od-jepa'`, a version of `TSJEPAOD` (42 versions in all), experimental:
@@ -30,6 +32,9 @@ repository, not here.
   encoder. Every series starts from the fitted weights, and `decision_function` returns the same scores
   every time. Scoring takes much longer than for the other versions. The documentation says what its
   benchmark found.
+
+- Documentation: the study's stored results and its leaderboard hold all 43 versions, and the page on
+  benchmarking a variant of your own compares against them.
 
 No existing version, score or default changed: for a fixed `random_state` their scores are those of 0.10.0.
 

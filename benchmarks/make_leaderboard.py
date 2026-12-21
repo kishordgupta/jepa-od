@@ -6,6 +6,8 @@ series of TSB-AD, and TSB-AD's published per-series VUS-PR (data/tsb_published/)
 
 * results/leaderboard/tsb_nine_measures.csv: the mean of every measure for every run, score type and list, and for
   the two sets pooled ("M-all", "U-all");
+* results/leaderboard/tsb_three_seeds.csv: the mean VUS-PR of the default score of every version with the seeds 42,
+  0 and 1 and with zero epochs, for the two sets pooled;
 * LEADERBOARD.md: the tables below.
 """
 import os, re, sys, glob
@@ -126,7 +128,9 @@ out = ['# Leaderboard: every `TSJEPAOD` version on TSB-AD, nine measures', '',
        'Two rows need a note. `adajepa` keeps learning from a series while it scores it, so its scoring took 19 '
        'times as long as that of `straight`, which has the same fitted weights (Section 7.24). `intact-4od-jepa` '
        "has a second `pred` score, read from its operator (`variant_params={'pred_score': 'action'}`): it is not "
-       'in these tables, and Section 7.23 has its numbers.', '']
+       'in these tables, and Section 7.23 has its numbers.', '',
+       'These tables have one seed. The section "Three seeds" after them has the default score of every '
+       'version with the seeds 0 and 1 as well.', '']
 
 report = []
 for name, lists in SETS.items():
@@ -167,6 +171,60 @@ for name, lists in SETS.items():
             report.append(f'#### TSB-AD-{s}, all {n} series, {what}: mean of the nine measures, trained versions '
                           'unless a row says otherwise, sorted by VUS-PR; the highest value of a column is bold\n\n'
                           + md(shown))
+
+# three seeds: the default score of every version with the seeds 42, 0 and 1 (REPORT.md sections 7.20 and 7.22 to 7.24)
+SEEDS = (42, 0, 1)
+
+
+def seed_series(version, lists, seed, trained):
+    """VUS-PR of `pred` per series of a pooled set for one run; None when a list of the run is missing or incomplete."""
+    who = version if trained else CONTROL.get(version, version)
+    parts = []
+    for lst in lists:
+        path = os.path.join(R, 'metrics', lst, f'{who}_{"trained" if trained else "e0"}_s{seed}_semi.csv')
+        if not os.path.exists(path):
+            return None
+        d = pd.read_csv(path).drop_duplicates(['file', 'score'])
+        d = d[d.score == 'pred']
+        if len(d) != LISTS[lst]:
+            return None
+        parts.append(pd.to_numeric(d.set_index('file')['VUS-PR'], errors='coerce'))
+    return pd.concat(parts)
+
+
+out += ['## Three seeds: the default score `pred`, mean VUS-PR', '',
+        'The tables above have one seed (42). Every version was also run with the seeds 0 and 1, trained and with '
+        'zero epochs (`REPORT.md` Sections 7.20, 7.22, 7.23 and 7.24). The tables give the mean VUS-PR of the '
+        'trained version with each seed and over the three seeds, sorted by the mean of the three, then the '
+        'largest difference between two seeds and the mean of the three seeds for the same network with zero '
+        'training epochs. They hold no tests: the planned tests of every version against the default version '
+        'and against its zero-epoch run are in those sections, and so is what they found about source datasets. '
+        'The versions that start from the network of `lewm` share its zero-epoch runs; `adajepa` with zero '
+        'epochs still learns while it scores.', '']
+seed_rows = []
+for name, lists in SETS.items():
+    n = sum(LISTS[l] for l in lists)
+    rows = []
+    for v in VERSIONS:
+        tr = [seed_series(v, lists, s, True) for s in SEEDS]
+        un = [seed_series(v, lists, s, False) for s in SEEDS]
+        if any(x is None for x in tr + un):
+            sys.exit(f'three seeds: a run of {v} on {name} is missing or incomplete')
+        means = [float(x.mean()) for x in tr]
+        rows.append({'version': f'`{v}`' + (' (default)' if v == 'lejepa' else ''), 'seed 42': means[0],
+                     'seed 0': means[1], 'seed 1': means[2], 'mean of the three seeds': float(np.mean(means)),
+                     'largest difference between seeds': max(means) - min(means),
+                     'zero epochs, mean of the three seeds': float(np.mean([x.mean() for x in un]))})
+        seed_rows.append({'list': name, 'version': v, 'seed 42': means[0], 'seed 0': means[1], 'seed 1': means[2],
+                          'mean': float(np.mean(means)), 'zero epochs': float(np.mean([x.mean() for x in un]))})
+    d = pd.DataFrame(rows).set_index('version').sort_values('mean of the three seeds', ascending=False, kind='stable')
+    best = d.eq(d.max())
+    shown = pd.DataFrame({c: fmt(d[c].values, best[c].values if c != 'largest difference between seeds' else None)
+                          for c in d.columns}, index=d.index)
+    shown.insert(0, 'place', range(1, len(shown) + 1))
+    out += [f'### Three seeds, TSB-AD-{name[0]}, all {n} series', '', md(shown), '']
+pd.DataFrame(seed_rows).to_csv(os.path.join(ROOT, 'results', 'leaderboard', 'tsb_three_seeds.csv'), index=False,
+                               float_format='%.6f')
 
 # PyOD's own time-series detectors next to the JEPA detector
 out += ["## PyOD's own time-series detectors on the same series", '',

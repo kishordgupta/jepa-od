@@ -11,6 +11,11 @@ repository, not here.
 
 ## [Unreleased]
 
+### Added
+
+- Documentation: a leaderboard page with all 43 versions of `TSJEPAOD` on TSB-AD, the default score with
+  three seeds, next to the detectors without a JEPA that are above them.
+
 ## [0.11.0](https://pypi.org/project/jepa-od/0.11.0/) - 2026-12-19
 
 ### Added

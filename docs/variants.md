@@ -96,7 +96,7 @@ The versions fall into four groups:
   a series has many more, and nothing limits how far the weights go within one. [](choosing.md) says what
   the benchmark found.
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
-  ([](choosing.md)).
+  ([](choosing.md)); [](leaderboard.md) has every version on TSB-AD.
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.
 - A variant of your own can be added as a recipe and run against the stored results of all 43 versions:
   [](benchmark.md) has the steps.

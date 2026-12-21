@@ -224,6 +224,7 @@ The stored results are on the branch [`study`](https://github.com/kishordgupta/j
 
 The means of every run on every list are in `results/leaderboard/tsb_nine_measures.csv`, and
 [LEADERBOARD.md](https://github.com/kishordgupta/jepa-od/blob/study/LEADERBOARD.md) shows them as tables.
+[](leaderboard.md) has the default score of all 43 versions with three seeds.
 
 Save this as `tsb_compare.py`. It reads the stored files from GitHub, gives your variant its place among
 the 43 on the list, and tests it against four others with the test the study uses, a two-sided Wilcoxon

@@ -27,7 +27,8 @@ scores = detector.decision_function(X_test)     # one score per timestamp, highe
 ```
 
 The library is in alpha. No detector is best on every kind of data: [](choosing.md) says what the
-benchmark study found, and why a simple baseline belongs next to any of these detectors.
+benchmark study found, and why a simple baseline belongs next to any of these detectors, and
+[](leaderboard.md) has all 43 versions on TSB-AD.
 
 ```{toctree}
 :caption: Using the library
@@ -37,6 +38,7 @@ install
 quickstart
 choosing
 variants
+leaderboard
 benchmark
 api
 ```

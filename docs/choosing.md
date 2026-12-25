@@ -111,7 +111,13 @@ regime.
   standard deviation in the training data plus 1e-8, so when such a channel moves later, that move becomes
   the whole score. On the servers of ASD this found real anomalies; on HAI 22.04, where some of these
   channels have another value for a whole test recording because the plant is in another setting, it left
-  scores that say little. If a changed setting is not an anomaly in your data, drop or rescale such
-  channels before `fit`.
+  scores that say little. `constant_channels` chooses another rule: `'unit'` divides such a channel by 1,
+  and `'alarm'` does that and raises every window in which such a channel has left its training value by a
+  fixed amount, the spread of the scores of the training data. The default, `'amplify'`, is the rule
+  described first, so the scores of earlier versions do not change. The study tested the three rules with
+  four versions and three seeds on the 88 series of its benchmarks on which they can differ: `'alarm'` was
+  ahead of `'unit'` in every comparison and behind the default in none, and for the default version on
+  TSB-AD it was ahead of the default (0.382 against 0.334 on 71 series), a lead that comes from one source
+  dataset. Those are the series the alarm was designed on, so compare the rules on your own data.
 - Leave `encoder_norm` at its default. A final LayerNorm on the encoder of `JEPAOD`, or of the `'lejepa'`
   version of `TSJEPAOD`, can invert the scores of extreme inputs.

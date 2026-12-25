@@ -34,6 +34,16 @@ repository, not here.
     not print them. With `variant_params={'pred_score': 'paper'}` the `pred` score adds the second term of
     the paper's own anomaly score.
 
+- `TSJEPAOD(constant_channels=...)`: what happens to a channel that has one value in all of the training
+  data. `'amplify'`, the default, is the rule of all earlier versions: the channel is divided by its
+  standard deviation plus 1e-8, so a later change is multiplied by 1e8. `'unit'` divides such a channel
+  by 1. `'alarm'` also divides it by 1, and it raises the score of every window in which such a channel
+  has another value than in training by the spread of the scores of the training data. The new attributes
+  `const_channels_` and `alarm_size_` say which channels these are and how large the alarm is. Scores with
+  the default are the same as before. In the study's test on the series of its benchmarks on which the
+  rules can differ, `'alarm'` was ahead of `'unit'` in every comparison and behind the default in none;
+  the documentation says what that test does and does not show.
+
 - Documentation: a leaderboard page with all 47 versions of `TSJEPAOD` on TSB-AD, the default score with
   three seeds, next to the detectors without a JEPA that are above them.
 

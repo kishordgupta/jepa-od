@@ -4,13 +4,11 @@
 > report, `REPORT.md`, `LEADERBOARD.md`, the scripts in `benchmarks/`, the results in `results/`, and the
 > code of the library that produced them. The library itself continues on the branch
 > [`main`](https://github.com/kishordgupta/jepa-od). The two branches are not merged into each other.
-> Nine versions that the library got after version 0.7.0 were benchmarked here as they were added: `midjepa`,
+> Thirteen versions that the library got after version 0.7.0 were benchmarked here as they were added: `midjepa`,
 > `dpc` and `scorejepa` on 10 December 2026 (Section 4.3.8), `glimpse`, `decjepa`, `strokejepa` and `tdcare` on
-> 15 December, and `intact-4od-jepa` and `adajepa` on 18 December (Section 4.3.10). Since 20 December 2026
-> every table of this page that lists the versions holds all 43, as `LEADERBOARD.md` does; Section 4.3.11
-> has all 43 with three seeds. Four more, `rewm`, `migreg`, `apjepa` and `phasejepa`, were benchmarked on
-> 25 December 2026: Sections 4.17 and 7.25 of `REPORT.md` and `results/tsb_late_report.md`. This page and
-> `LEADERBOARD.md` hold the 43 versions before them.
+> 15 December, `intact-4od-jepa` and `adajepa` on 18 December (Section 4.3.10), and `rewm`, `migreg`, `apjepa`
+> and `phasejepa` on 25 December (Section 4.3.12). Since 25 December 2026 every table of this page that lists
+> the versions holds all 47, as `LEADERBOARD.md` does; Section 4.3.11 has all 47 with three seeds.
 
 **Final report of the study and documentation of the library, version 0.7.0.**
 
@@ -26,7 +24,7 @@ pip install jepa-od
 | | |
 |---|---|
 | detectors | `JEPAOD` (tabular rows), `TJEPAOD` (tabular rows, T-JEPA recipe), `TSJEPAOD` (uni- and multivariate time series) |
-| JEPA versions of `TSJEPAOD` | 43, selected with `variant=...` |
+| JEPA versions of `TSJEPAOD` | 47, selected with `variant=...` |
 | anomaly scores | `pred`, `embed`, `combined`, and for time series `window` and `multiscale` |
 | benchmarks | ADBench (47 tabular datasets); synthetic series, SKAB and NAB; TSB-AD (1070 series) |
 | compared with | 12 tabular and 14 time-series detectors of PyOD, the numbers TSB-AD publishes, the same networks without training, and no network at all |
@@ -36,7 +34,7 @@ pip install jepa-od
 Three files hold what does not fit on this page. [`REPORT.md`](https://github.com/kishordgupta/jepa-od/blob/study/REPORT.md) is the
 laboratory notebook: every run in the order it was made, with the literature study, the design rationale,
 the pilot runs and the readings that later runs revised. [`LEADERBOARD.md`](https://github.com/kishordgupta/jepa-od/blob/study/LEADERBOARD.md)
-has all 43 versions on TSB-AD with nine measures and with three seeds. [`results/`](https://github.com/kishordgupta/jepa-od/tree/study/results) has the per-series
+has all 47 versions on TSB-AD with nine measures and with three seeds. [`results/`](https://github.com/kishordgupta/jepa-od/tree/study/results) has the per-series
 numbers behind every table. The files and folders this text names are on
 [this branch](https://github.com/kishordgupta/jepa-od/tree/study) of the repository; the package on PyPI holds the
 detectors and `jepa_od.metrics` only.
@@ -47,7 +45,7 @@ detectors and `jepa_od.metrics` only.
 * [2. Method](#2-method)
   * [2.1 The idea](#21-the-idea)
   * [2.2 Three detectors](#22-three-detectors)
-  * [2.3 Forty-three JEPA versions of the time-series detector](#23-forty-three-jepa-versions-of-the-time-series-detector)
+  * [2.3 Forty-seven JEPA versions of the time-series detector](#23-forty-seven-jepa-versions-of-the-time-series-detector)
   * [2.4 Five scores](#24-five-scores)
 * [3. Experimental design](#3-experimental-design)
   * [3.1 Benchmarks](#31-benchmarks)
@@ -110,11 +108,15 @@ PyOD's detectors in general, and JEPA training explains its strength for one kin
    lead that is gone. Six more versions followed in the middle of December 2026 (Section 4.3.10), 43 in
    all. `tdcare` and `intact-4od-jepa` are ahead of the default on both sets with three seeds, and most of
    that is the lead of `lewm`, which both extend. `adajepa`, which keeps learning from a series while it
-   scores it, has the highest univariate mean of all 43 with the default score (0.357), through one source
+   scores it, has the highest univariate mean of these 43 with the default score (0.357), through one source
    dataset, and loses to `straight`, whose fitted weights it has, on the multivariate set through another.
    `strokejepa` is ahead on the univariate set only, `glimpse` is not separated from the default and
-   `decjepa` is behind it on the multivariate set.
-5. **A library, not only a result.** Three detectors with the PyOD interface, 43 JEPA versions behind
+   `decjepa` is behind it on the multivariate set. Four more followed in late December (Section 4.3.12),
+   47 in all. `migreg` cannot be told from `lewm`, and `rewm` is slightly behind it. `apjepa` has the
+   highest univariate mean of all 47 with seed 42 (0.373), through two source datasets and mostly without
+   training. `phasejepa`, the one recipe of the four made for time series, scores like its own untrained
+   network.
+5. **A library, not only a result.** Three detectors with the PyOD interface, 47 JEPA versions behind
    one option, five scores, and `jepa_od.metrics`, which computes the nine measures of TSB-AD to within
    3e-15 of TSB-AD's own code in a fraction of its time.
 
@@ -123,7 +125,7 @@ PyOD's detectors in general, and JEPA training explains its strength for one kin
 6. **The default score on TSB-AD** (Section 4.3.4). With `pred` the detector has 0.352 and 0.267, in the
    middle of fourteen time-series detectors of PyOD run with the same protocol: ahead of five, behind
    five, not separated from four, on each set. PyOD's sliding-window wrapper with `KNN`, `AutoEncoder` or
-   `LOF` is ahead on both. The default version is 20th of the 43 on the multivariate set and 23rd on the
+   `LOF` is ahead on both. The default version is 24th of the 47 on the multivariate set and 26th on the
    univariate set, and `scjepa`, the one
    recipe its authors built for anomalies in multivariate series, is the weakest.
 7. **A control without any network is hard to beat** (Sections 4.2 and 4.3.3). A Gaussian on raw windows
@@ -137,7 +139,9 @@ PyOD's detectors in general, and JEPA training explains its strength for one kin
    score (0.825 against 0.831, 0.628 against 0.671), PyOD's windowed `KNN` reaches 0.994 on SKAB, and the
    versions that normalise their prediction targets fail there. Six of the seven versions of November
    2026 are behind the default on SKAB as well (Section 4.3.7), and so are the three of Section 4.3.8
-   and the six of Section 4.3.10.
+   and the six of Section 4.3.10. Of the four of Section 4.3.12 none is behind it there: `phasejepa` read
+   with the score of its paper is ahead, and `apjepa` and `phasejepa` have the highest SKAB means of all
+   versions; the same three readings are behind the default on the synthetic series.
 10. **Tabular data** (Section 4.1). `JEPAOD` and `TJEPAOD` are mid-table on the 47 datasets of ADBench
     (mean ROC-AUC 0.736 and 0.732, 9th and 11th of 16 columns). `IForest` (0.763) is significantly ahead,
     and the same networks with zero training epochs score at least as well (0.751 and 0.768).
@@ -174,7 +178,7 @@ For time series two further scores look at a whole window instead of one token (
 |---|---|---|---|
 | data | tabular rows; a feature is a token | tabular rows; a feature is a token | uni- and multivariate series; a patch of `patch_len` timestamps is a token |
 | PyOD base class | `pyod.models.base_dl.BaseDeepLearningDetector` | `jepa_od.JEPAOD` | `pyod.models.base.BaseDetector` (PyOD time-series API) |
-| origin | this project, built on I-JEPA and LeJEPA | training recipe of T-JEPA (Thimonier et al., ICLR 2025, [arXiv 2410.05016](https://arxiv.org/abs/2410.05016)) | this project; forty-three selectable JEPA versions (Section 2.3) |
+| origin | this project, built on I-JEPA and LeJEPA | training recipe of T-JEPA (Thimonier et al., ICLR 2025, [arXiv 2410.05016](https://arxiv.org/abs/2410.05016)) | this project; forty-seven selectable JEPA versions (Section 2.3) |
 | collapse prevention | SIGReg, one shared encoder | EMA target encoder and a [REG] token | SIGReg by default; the mechanism of the chosen version otherwise |
 | context / targets | 70 % of the tokens visible, one mask per row | 20-40 % visible, four target subsets per row | block or causal patch masks |
 | encoder output | not normalised | LayerNorm'ed | not normalised by default; normalised in the versions whose recipe says so |
@@ -198,7 +202,7 @@ Two design lessons came out of building the detectors:
 * A pooled (mean) row embedding is a poor density score, because the token embeddings of an outlier are
   incoherent and average out towards the origin. The `embed` score is therefore computed per token.
 
-### 2.3 Forty-three JEPA versions of the time-series detector
+### 2.3 Forty-seven JEPA versions of the time-series detector
 
 `TSJEPAOD(variant=...)` selects which JEPA trains the time-series network. The scores, the model sizes,
 the training budget and the PyOD interface are the same for all versions, so the benchmarks compare
@@ -254,6 +258,10 @@ training recipes inside one detector. The versions fall into four groups:
 | `'tdcare'` | N | `'lewm'` with two auxiliary classifiers: whether two patches of a window are neighbours or far apart (temporal discrimination), and whether the prediction of a patch is among the worst 30 % of the batch (CARE) | [temporal discrimination and difficulty prediction](https://arxiv.org/abs/2612.16728) |
 | `'intact-4od-jepa'` | N | `'lewm'` with SIGReg at weight 0.02 and the intent-to-action operator of a world model for robot control: from the embedding of a patch, a move in latent space (to the next patch, or to the last patch of the window) and the previous action, one shared network gives a Gaussian law of the action. A series has no actions: the change of the series from one patch to the next stands in for them, which is this library's choice and not the paper's | [INTACT](https://arxiv.org/abs/2607.26056), carried over to series without actions; not the paper's model |
 | `'adajepa'` | N | trained like `'straight'`. While a series is scored the network keeps learning from it: after every new patch, one step of Adam on the prediction loss of the newest window (its last 5 transitions, stop-gradient on the target) updates the last block of the predictor and the per-patch encoder. Every series starts from the fitted weights; the paper's action input and planner are removed | [AdaJEPA](https://arxiv.org/abs/2606.32026) (a world model for control that adapts at test time) |
+| `'rewm'` | N | `'lewm'` whose predictor also learns the opposite task: it reads the window in reversed order and predicts the embedding of the previous patch from the patches after it; two learned direction embeddings tell the two tasks apart; SIGReg at weight 0.18; the paper's action input and planner are removed | [ReWorldModel](https://arxiv.org/abs/2612.34388) (planning with a world model learned from images) |
+| `'migreg'` | N | `'lewm'` with MIGReg in place of SIGReg: the embedding space is cut into subspaces of 8 dimensions that do not overlap, each is pushed towards an isotropic Gaussian, and in each the test runs along four orthonormal bases that are turned at random at every step; no action input | [MIGReg](https://arxiv.org/abs/2612.32733) (world models learned from images) |
+| `'apjepa'` | N | a per-patch encoder and no predictor network: every coordinate of the embedding of a patch is predicted from the same coordinate of the patch before it, with the regression coefficient of the batch in closed form; PairSIGReg holds the scale of the embeddings; the loss of the predictor is averaged over the coordinates | [AP-JEPA with PairSIGReg](https://arxiv.org/abs/2612.24874) (images) |
+| `'phasejepa'` | N | one encoder, shared by all channels, maps a patch of one channel to complex latents; the predictor has no network: the latent some timestamps later is the earlier one with every mode turned by its learned frequency; SIGReg; `pred` is the prediction error over the gaps up to 32 timestamps; the paper's second loss is left out and the layers of the encoder are ours | [PhaseJEPA](https://arxiv.org/abs/2612.26644) (multivariate time series) |
 | `'scjepa'` | C | the first half of a window predicts the second half, one variable at a time, as distributions over the prototypes of a soft codebook; EMA copies of the encoder and the codebook give the targets; a decoder reconstructs the first half | [SC-JEPA](https://arxiv.org/abs/2602.04643), first published as MTS-JEPA |
 
 * Every version is written from its paper. For TS-JEPA and T-JEPA the defaults of the released code were
@@ -261,12 +269,15 @@ training recipes inside one detector. The versions fall into four groups:
   None is the authors' code.
 * A version contributes its network, target mechanism and loss. The masking is the detector's own
   (`mask_mode`, `mask_ratio`); TS-JEPA's paper masks 70 % of the patches at random, which is
-  `mask_mode='random', mask_ratio=0.7`. The eighteen versions of group N do not hide patches, so the two
+  `mask_mode='random', mask_ratio=0.7`. The twenty-two versions of group N do not hide patches, so the two
   options do not apply to them.
-* With one exception, none of the papers defines an unsupervised anomaly score; the scores are this
-  project's. The exception is MADJEPA, built for anomalies in medical images: `'madjepa'` uses its
+* With two exceptions, none of the papers defines an unsupervised anomaly score; the scores are this
+  project's. One exception is MADJEPA, built for anomalies in medical images: `'madjepa'` uses its
   weighted sum of three parts, with pseudo-abnormal windows of our own making in place of the paper's
-  generated images. `'scorejepa'` takes the energy that its paper defines for planning as its `pred`
+  generated images. The other is PhaseJEPA, whose score is the prediction error plus the squared norm of the
+  latent: `pred` of `'phasejepa'` is the first term, and `variant_params={'pred_score': 'paper'}` adds the
+  second, both standardised on the training windows (how the paper puts them together is not said).
+  `'scorejepa'` takes the energy that its paper defines for planning as its `pred`
   score; the `pred` score of `'dpc'`, the error of its estimate from pure noise, is ours. SC-JEPA, the
   one JEPA here that its authors built for anomalies in multivariate series, trains a classifier on labels
   instead. Its objective and all its constants are those of the paper's Appendix B.1; ours are the
@@ -280,8 +291,15 @@ training recipes inside one detector. The versions fall into four groups:
 * `'adajepa'` is the one version that changes the scoring and not the training. After `fit` it has the
   weights of `'straight'`; while it scores a series it updates some of them after every patch, and the
   fitted weights come back when the series is done. `variant_params={'adapt_steps': 0}` is `'straight'`.
+* The four newest, `'rewm'`, `'migreg'`, `'apjepa'` and `'phasejepa'`, are in the code of this branch and
+  not yet in a release of the library. `'rewm'` and `'migreg'` start from the network of `'lewm'`, so
+  before training they return its scores. Two losses differ from what their papers print, and both were
+  changed before the benchmark, after diagnostics on synthetic series: the loss of `'apjepa'` is averaged
+  over the coordinates (with the sum, the embeddings shrank towards zero), and the SIGReg term of
+  `'phasejepa'` is not multiplied by the size of the sample (with the factor, the network did not learn to
+  predict a series of pure tones).
 * Where a paper leaves a constant or a step open, it was fixed before the benchmark was run. `REPORT.md`
-  Sections 4.8 to 4.16 name each such choice, paper by paper; `'variational'` has the most (its paper is
+  Sections 4.8 to 4.17 name each such choice, paper by paper; `'variational'` has the most (its paper is
   a framework without fixed networks or constants), and `'hitsjepa'` and `'madjepa'` have many. `variant_params` overrides any constant, e.g.
   `TSJEPAOD(variant='vicreg', variant_params={'cov_weight': 40.0})`.
 * [`JEPA_VERSIONS_SURVEY.md`](https://github.com/kishordgupta/jepa-od/blob/study/JEPA_VERSIONS_SURVEY.md) lists the further JEPA recipes that
@@ -396,8 +414,9 @@ same scores as `TSJEPAOD`; the eleven other versions and the window scores ran a
 releases since the last of these runs changed the packaging only. The seven versions of November 2026
 were added and run on 6 December 2026 (version 0.7.0); they add modules and leave the existing versions
 as they were. The three versions of Section 4.3.8 were added and run on 10 December 2026 in the same way
-(two modules; the library has them from version 0.9.0), and the six versions of Section 4.3.10 between 15
-and 18 December 2026 (versions 0.10.0 and 0.11.0).
+(two modules; the library has them from version 0.9.0), the six versions of Section 4.3.10 between 15
+and 18 December 2026 (versions 0.10.0 and 0.11.0), and the four versions of Section 4.3.12 on 24 and 25
+December 2026 (not in a release yet).
 
 Compute: the tabular and the small benchmarks ran on CPU cores of one machine (2.5 hours on 13 cores for
 ADBench); TSB-AD ran on four shared H100 GPUs (38, 19 and 26 hours of fitting and scoring for the three
@@ -516,14 +535,15 @@ All sixteen columns per dataset, the average precision and the 17 tests are in
 
 ### 4.2 Time series: synthetic series, SKAB and NAB
 
-#### All 43 versions
+#### All 47 versions
 
-The tests of the sixteen versions that were added in December 2026 are in Sections 4.3.7, 4.3.8 and 4.3.10.
+The tests of the twenty versions that were added in December 2026 are in Sections 4.3.7, 4.3.8, 4.3.10 and
+4.3.12.
 
 Mean point-wise ROC-AUC, trained / zero-epoch control, 5 seeds, block masking for the versions that hide
-patches. `pred` is the default score. `straight`, `subjepa`, `motionjepa`, `logcosh`, `tdcare` and
-`intact-4od-jepa` have the network of `lewm` and share its control. `adajepa` has the fitted weights of
-`straight`; its control is the untrained network of `lewm` that learns while it scores.
+patches. `pred` is the default score. `straight`, `subjepa`, `motionjepa`, `logcosh`, `tdcare`,
+`intact-4od-jepa`, `rewm` and `migreg` have the network of `lewm` and share its control. `adajepa` has the
+fitted weights of `straight`; its control is the untrained network of `lewm` that learns while it scores.
 
 | version | group | synthetic `pred` | synthetic `embed` | synthetic `combined` | SKAB `pred` | SKAB `embed` | SKAB `combined` | NAB `pred` | NAB `embed` | NAB `combined` |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -569,6 +589,10 @@ patches. `pred` is the default score. `straight`, `subjepa`, `motionjepa`, `logc
 | `tdcare` | N | 0.927 / 0.799 | 0.940 / 0.943 | 0.946 / 0.888 | 0.659 / 0.810 | 0.769 / 0.873 | 0.735 / 0.868 | 0.620 / 0.661 | 0.642 / 0.642 | 0.649 / 0.662 |
 | `intact-4od-jepa` | N | 0.931 / 0.799 | 0.941 / 0.943 | 0.948 / 0.888 | 0.670 / 0.810 | 0.890 / 0.873 | 0.855 / 0.868 | 0.617 / 0.661 | 0.640 / 0.642 | 0.653 / 0.662 |
 | `adajepa` | N | 0.864 / 0.830 | 0.938 / 0.939 | 0.926 / 0.905 | 0.368 / 0.318 | 0.793 / 0.887 | 0.624 / 0.753 | 0.676 / 0.586 | 0.659 / 0.670 | 0.691 / 0.664 |
+| `rewm` | N | 0.928 / 0.799 | 0.940 / 0.943 | 0.946 / 0.888 | 0.762 / 0.810 | 0.877 / 0.873 | 0.856 / 0.868 | 0.605 / 0.661 | 0.642 / 0.642 | 0.651 / 0.662 |
+| `migreg` | N | 0.937 / 0.799 | 0.941 / 0.943 | 0.950 / 0.888 | 0.743 / 0.810 | 0.854 / 0.873 | 0.838 / 0.868 | 0.625 / 0.661 | 0.643 / 0.642 | 0.656 / 0.662 |
+| `apjepa` | N | 0.922 / 0.890 | 0.943 / 0.943 | 0.936 / 0.923 | 0.867 / 0.789 | 0.865 / 0.873 | 0.869 / 0.864 | 0.589 / 0.607 | 0.643 / 0.642 | 0.629 / 0.639 |
+| `phasejepa` | N | 0.845 / 0.804 | 0.947 / 0.945 | 0.918 / 0.887 | 0.845 / 0.841 | 0.819 / 0.828 | 0.814 / 0.826 | 0.621 / 0.686 | 0.649 / 0.648 | 0.669 / 0.678 |
 | `scjepa` | C | 0.916 / 0.556 | 0.942 / 0.945 | 0.945 / 0.899 | 0.482 / 0.472 | 0.475 / 0.501 | 0.482 / 0.497 | 0.576 / 0.489 | 0.530 / 0.527 | 0.545 / 0.523 |
 
 * **Training is what makes the default score work on the synthetic series** (0.941 against 0.798, better
@@ -577,7 +601,10 @@ patches. `pred` is the default score. `straight`, `subjepa`, `motionjepa`, `logc
 * **No version is clearly better than the default.** `kerjepa` is level with it on all three benchmarks
   and fits in about half the time. `kerjepa`, `ststjepa` and `madjepa` are significantly ahead on SKAB, by
   0.015 at most; no version is ahead with significance on the synthetic series or on NAB, where several are
-  numerically ahead on seven series (`ststjepa` 0.700, `harjepa` 0.695, `cfjepa` 0.689).
+  numerically ahead on seven series (`ststjepa` 0.700, `harjepa` 0.695, `cfjepa` 0.689). `apjepa` and
+  `phasejepa` have the highest SKAB means of the table (0.867 and 0.845); after the correction of their
+  planned tests they are not separated from the default there, and both are behind it on the synthetic
+  series (Section 4.3.12).
 * **On SKAB the split follows the normalisation of the prediction target, not the regulariser and not
   the EMA teacher.** The test recordings are in a different operating regime than the training recording.
   Of the 24 versions that hide patches, the seven whose targets are not normalised have 0.825 to 0.833
@@ -586,9 +613,11 @@ patches. `pred` is the default score. `straight`, `subjepa`, `motionjepa`, `logc
   on SKAB only).
 * **The versions that predict the next patch** (`lewm`, `subjepa`, `motionjepa`, `straight`, `hepa`) are
   below the default on SKAB with `pred` (0.632 to 0.795 against 0.825), and their `embed` score is not
-  (0.756 to 0.881). The eleven versions of group N that were added later are below it too (0.280 to
-  0.764); the lowest of the six newest is `adajepa` (0.368), whose anomalous stretches end up with lower
-  scores than the rest (Section 4.3.10).
+  (0.756 to 0.881). The eleven versions of group N that were added up to the middle of December are below
+  it too (0.280 to 0.764); the lowest is `adajepa` (0.368), whose anomalous stretches end up with lower
+  scores than the rest (Section 4.3.10). Of the four newest, `rewm` and `migreg`, which are `lewm` with one
+  change, are below it as well (0.762 and 0.743), and `apjepa` and `phasejepa`, which have no Transformer
+  over the patches, are not (0.867 and 0.845).
 * **The prediction-error score of `lenepa` and `cfjepa` does not work in this detector; their `embed`
   score does** (0.939 / 0.849 / 0.657 and 0.853 / 0.853 / 0.797). The `embed` score of the `cfjepa`
   network has the highest NAB score of any version, 0.797 trained and 0.792 untrained.
@@ -663,9 +692,10 @@ benchmark of the study: 200 multivariate and 870 univariate series, the longest 
 Everything below is at the class defaults, untuned, with one seed (42); the default version also ran with
 two more seeds on the evaluation lists and `straight` with two more on all lists. Section 4.3.9 repeats
 the comparison of the first 37 versions with two more seeds for all of them, Section 4.3.10 has the six
-versions that followed, and Section 4.3.11 lists all 43 with three seeds.
+versions that followed, Section 4.3.11 lists all 47 with three seeds, and Section 4.3.12 has the four
+newest.
 
-#### 4.3.1 All 43 versions with the default score
+#### 4.3.1 All 47 versions with the default score
 
 Mean over all 200 multivariate series, trained versions unless a row says otherwise, sorted by VUS-PR;
 the highest value of a column is bold.
@@ -679,96 +709,104 @@ the highest value of a column is bold.
 | `intact-4od-jepa` | 5 | 0.393 | 0.755 | 0.360 | 0.725 | 0.409 | 0.634 | 0.557 | 0.354 | 0.837 |
 | `sadl` | 6 | 0.393 | 0.760 | 0.361 | 0.728 | 0.412 | 0.614 | 0.551 | 0.340 | 0.831 |
 | `lewm` | 7 | 0.392 | 0.761 | 0.362 | 0.734 | 0.414 | 0.632 | 0.554 | 0.359 | 0.838 |
-| `midjepa` | 8 | 0.391 | 0.772 | 0.348 | 0.745 | 0.399 | 0.678 | 0.544 | 0.309 | 0.829 |
-| `tdcare` | 9 | 0.390 | 0.773 | 0.359 | 0.744 | 0.411 | 0.677 | 0.559 | 0.355 | 0.835 |
-| `motionjepa` | 10 | 0.389 | 0.762 | 0.358 | 0.733 | 0.411 | 0.637 | 0.554 | 0.356 | 0.837 |
-| `logcosh` | 11 | 0.388 | 0.762 | 0.356 | 0.733 | 0.411 | 0.634 | 0.546 | 0.351 | 0.837 |
-| `svreg` | 12 | 0.385 | 0.756 | 0.339 | 0.717 | 0.393 | 0.642 | 0.544 | 0.293 | 0.832 |
-| `subjepa` | 13 | 0.385 | 0.758 | 0.357 | 0.729 | 0.411 | 0.634 | 0.552 | 0.356 | 0.836 |
-| `madjepa` | 14 | 0.365 | 0.756 | 0.339 | 0.731 | 0.389 | 0.615 | 0.530 | 0.351 | 0.830 |
-| `vicreg` | 15 | 0.363 | 0.748 | 0.338 | 0.721 | 0.388 | 0.619 | 0.534 | 0.350 | 0.831 |
-| `scorejepa` | 16 | 0.363 | 0.744 | 0.335 | 0.713 | 0.387 | 0.617 | 0.539 | 0.344 | 0.827 |
-| `ststjepa` | 17 | 0.358 | 0.747 | 0.332 | 0.720 | 0.383 | 0.620 | 0.527 | 0.346 | 0.831 |
-| `lambdajepa` | 18 | 0.357 | 0.745 | 0.331 | 0.718 | 0.382 | 0.620 | 0.533 | 0.353 | 0.832 |
-| `lpjepa` | 19 | 0.356 | 0.725 | 0.332 | 0.695 | 0.383 | 0.615 | 0.537 | 0.366 | 0.835 |
-| `lejepa` (default) | 20 | 0.352 | 0.740 | 0.326 | 0.713 | 0.378 | 0.616 | 0.520 | 0.341 | 0.828 |
-| `kerjepa` | 21 | 0.351 | 0.741 | 0.325 | 0.713 | 0.377 | 0.615 | 0.518 | 0.342 | 0.827 |
-| `glimpse` | 22 | 0.350 | 0.774 | 0.311 | 0.741 | 0.368 | 0.715 | 0.574 | 0.372 | 0.850 |
-| `lenepa` | 23 | 0.348 | 0.713 | 0.300 | 0.669 | 0.359 | 0.654 | 0.507 | 0.270 | 0.824 |
-| `lejepa`, untrained | 24 | 0.347 | 0.728 | 0.322 | 0.700 | 0.371 | 0.603 | 0.507 | 0.337 | 0.821 |
-| `harjepa` | 25 | 0.347 | 0.727 | 0.321 | 0.699 | 0.370 | 0.600 | 0.506 | 0.338 | 0.819 |
-| `tsjepa` | 26 | 0.334 | 0.754 | 0.299 | 0.724 | 0.352 | 0.691 | 0.570 | 0.368 | **0.855** |
-| `tjepa` | 27 | 0.311 | 0.762 | 0.265 | 0.735 | 0.335 | 0.690 | 0.500 | 0.318 | 0.840 |
-| `salt` | 28 | 0.310 | 0.751 | 0.264 | 0.719 | 0.333 | 0.669 | 0.490 | 0.307 | 0.830 |
-| TSB-AD's PCA (window 1), re-run | 29 | 0.309 | 0.731 | 0.308 | 0.694 | 0.369 | **0.791** | 0.614 | 0.300 | 0.854 |
-| `phijepa` | 30 | 0.308 | 0.759 | 0.264 | 0.734 | 0.329 | 0.676 | 0.512 | 0.319 | 0.844 |
-| `variational` | 31 | 0.305 | 0.759 | 0.262 | 0.725 | 0.332 | 0.671 | 0.515 | 0.329 | 0.844 |
-| `sjepa` | 32 | 0.302 | 0.754 | 0.258 | 0.722 | 0.320 | 0.665 | 0.503 | 0.314 | 0.837 |
-| `cjepa` | 33 | 0.301 | 0.752 | 0.259 | 0.720 | 0.322 | 0.670 | 0.500 | 0.310 | 0.838 |
-| `vjepa21` | 34 | 0.297 | 0.756 | 0.249 | 0.719 | 0.318 | 0.657 | 0.481 | 0.286 | 0.830 |
-| `ijepa` | 35 | 0.295 | 0.749 | 0.252 | 0.717 | 0.316 | 0.673 | 0.499 | 0.302 | 0.835 |
-| `hitsjepa` | 36 | 0.289 | 0.737 | 0.249 | 0.702 | 0.313 | 0.690 | 0.518 | 0.306 | 0.831 |
-| `rejepa` | 37 | 0.286 | 0.738 | 0.238 | 0.701 | 0.311 | 0.658 | 0.460 | 0.295 | 0.823 |
-| `vjepa` | 38 | 0.286 | 0.747 | 0.243 | 0.714 | 0.310 | 0.674 | 0.482 | 0.298 | 0.826 |
-| `gmmjepa` | 39 | 0.279 | 0.739 | 0.231 | 0.701 | 0.301 | 0.647 | 0.446 | 0.284 | 0.815 |
-| `njepa` | 40 | 0.274 | 0.729 | 0.231 | 0.692 | 0.297 | 0.660 | 0.452 | 0.300 | 0.820 |
-| `decjepa` | 41 | 0.267 | 0.733 | 0.220 | 0.697 | 0.295 | 0.657 | 0.437 | 0.287 | 0.819 |
-| `strokejepa` | 42 | 0.265 | 0.755 | 0.212 | 0.709 | 0.305 | 0.716 | 0.488 | 0.275 | 0.824 |
-| `cfjepa` | 43 | 0.265 | 0.708 | 0.210 | 0.672 | 0.285 | 0.622 | 0.462 | 0.290 | 0.827 |
-| `dpc` | 44 | 0.218 | 0.708 | 0.169 | 0.664 | 0.253 | 0.668 | 0.433 | 0.247 | 0.810 |
-| `scjepa` | 45 | 0.128 | 0.602 | 0.079 | 0.543 | 0.138 | 0.711 | 0.273 | 0.204 | 0.752 |
+| `migreg` | 8 | 0.392 | 0.761 | 0.362 | 0.734 | 0.415 | 0.630 | 0.555 | 0.359 | 0.837 |
+| `midjepa` | 9 | 0.391 | 0.772 | 0.348 | 0.745 | 0.399 | 0.678 | 0.544 | 0.309 | 0.829 |
+| `tdcare` | 10 | 0.390 | 0.773 | 0.359 | 0.744 | 0.411 | 0.677 | 0.559 | 0.355 | 0.835 |
+| `motionjepa` | 11 | 0.389 | 0.762 | 0.358 | 0.733 | 0.411 | 0.637 | 0.554 | 0.356 | 0.837 |
+| `logcosh` | 12 | 0.388 | 0.762 | 0.356 | 0.733 | 0.411 | 0.634 | 0.546 | 0.351 | 0.837 |
+| `rewm` | 13 | 0.385 | 0.755 | 0.355 | 0.727 | 0.409 | 0.627 | 0.552 | 0.356 | 0.836 |
+| `svreg` | 14 | 0.385 | 0.756 | 0.339 | 0.717 | 0.393 | 0.642 | 0.544 | 0.293 | 0.832 |
+| `subjepa` | 15 | 0.385 | 0.758 | 0.357 | 0.729 | 0.411 | 0.634 | 0.552 | 0.356 | 0.836 |
+| `phasejepa` | 16 | 0.382 | 0.727 | 0.346 | 0.695 | 0.398 | 0.638 | 0.518 | 0.328 | 0.819 |
+| `apjepa` | 17 | 0.371 | 0.741 | 0.339 | 0.710 | 0.393 | 0.671 | 0.546 | 0.332 | 0.827 |
+| `madjepa` | 18 | 0.365 | 0.756 | 0.339 | 0.731 | 0.389 | 0.615 | 0.530 | 0.351 | 0.830 |
+| `vicreg` | 19 | 0.363 | 0.748 | 0.338 | 0.721 | 0.388 | 0.619 | 0.534 | 0.350 | 0.831 |
+| `scorejepa` | 20 | 0.363 | 0.744 | 0.335 | 0.713 | 0.387 | 0.617 | 0.539 | 0.344 | 0.827 |
+| `ststjepa` | 21 | 0.358 | 0.747 | 0.332 | 0.720 | 0.383 | 0.620 | 0.527 | 0.346 | 0.831 |
+| `lambdajepa` | 22 | 0.357 | 0.745 | 0.331 | 0.718 | 0.382 | 0.620 | 0.533 | 0.353 | 0.832 |
+| `lpjepa` | 23 | 0.356 | 0.725 | 0.332 | 0.695 | 0.383 | 0.615 | 0.537 | 0.366 | 0.835 |
+| `lejepa` (default) | 24 | 0.352 | 0.740 | 0.326 | 0.713 | 0.378 | 0.616 | 0.520 | 0.341 | 0.828 |
+| `kerjepa` | 25 | 0.351 | 0.741 | 0.325 | 0.713 | 0.377 | 0.615 | 0.518 | 0.342 | 0.827 |
+| `glimpse` | 26 | 0.350 | 0.774 | 0.311 | 0.741 | 0.368 | 0.715 | 0.574 | 0.372 | 0.850 |
+| `lenepa` | 27 | 0.348 | 0.713 | 0.300 | 0.669 | 0.359 | 0.654 | 0.507 | 0.270 | 0.824 |
+| `lejepa`, untrained | 28 | 0.347 | 0.728 | 0.322 | 0.700 | 0.371 | 0.603 | 0.507 | 0.337 | 0.821 |
+| `harjepa` | 29 | 0.347 | 0.727 | 0.321 | 0.699 | 0.370 | 0.600 | 0.506 | 0.338 | 0.819 |
+| `tsjepa` | 30 | 0.334 | 0.754 | 0.299 | 0.724 | 0.352 | 0.691 | 0.570 | 0.368 | **0.855** |
+| `tjepa` | 31 | 0.311 | 0.762 | 0.265 | 0.735 | 0.335 | 0.690 | 0.500 | 0.318 | 0.840 |
+| `salt` | 32 | 0.310 | 0.751 | 0.264 | 0.719 | 0.333 | 0.669 | 0.490 | 0.307 | 0.830 |
+| TSB-AD's PCA (window 1), re-run | 33 | 0.309 | 0.731 | 0.308 | 0.694 | 0.369 | **0.791** | 0.614 | 0.300 | 0.854 |
+| `phijepa` | 34 | 0.308 | 0.759 | 0.264 | 0.734 | 0.329 | 0.676 | 0.512 | 0.319 | 0.844 |
+| `variational` | 35 | 0.305 | 0.759 | 0.262 | 0.725 | 0.332 | 0.671 | 0.515 | 0.329 | 0.844 |
+| `sjepa` | 36 | 0.302 | 0.754 | 0.258 | 0.722 | 0.320 | 0.665 | 0.503 | 0.314 | 0.837 |
+| `cjepa` | 37 | 0.301 | 0.752 | 0.259 | 0.720 | 0.322 | 0.670 | 0.500 | 0.310 | 0.838 |
+| `vjepa21` | 38 | 0.297 | 0.756 | 0.249 | 0.719 | 0.318 | 0.657 | 0.481 | 0.286 | 0.830 |
+| `ijepa` | 39 | 0.295 | 0.749 | 0.252 | 0.717 | 0.316 | 0.673 | 0.499 | 0.302 | 0.835 |
+| `hitsjepa` | 40 | 0.289 | 0.737 | 0.249 | 0.702 | 0.313 | 0.690 | 0.518 | 0.306 | 0.831 |
+| `rejepa` | 41 | 0.286 | 0.738 | 0.238 | 0.701 | 0.311 | 0.658 | 0.460 | 0.295 | 0.823 |
+| `vjepa` | 42 | 0.286 | 0.747 | 0.243 | 0.714 | 0.310 | 0.674 | 0.482 | 0.298 | 0.826 |
+| `gmmjepa` | 43 | 0.279 | 0.739 | 0.231 | 0.701 | 0.301 | 0.647 | 0.446 | 0.284 | 0.815 |
+| `njepa` | 44 | 0.274 | 0.729 | 0.231 | 0.692 | 0.297 | 0.660 | 0.452 | 0.300 | 0.820 |
+| `decjepa` | 45 | 0.267 | 0.733 | 0.220 | 0.697 | 0.295 | 0.657 | 0.437 | 0.287 | 0.819 |
+| `strokejepa` | 46 | 0.265 | 0.755 | 0.212 | 0.709 | 0.305 | 0.716 | 0.488 | 0.275 | 0.824 |
+| `cfjepa` | 47 | 0.265 | 0.708 | 0.210 | 0.672 | 0.285 | 0.622 | 0.462 | 0.290 | 0.827 |
+| `dpc` | 48 | 0.218 | 0.708 | 0.169 | 0.664 | 0.253 | 0.668 | 0.433 | 0.247 | 0.810 |
+| `scjepa` | 49 | 0.128 | 0.602 | 0.079 | 0.543 | 0.138 | 0.711 | 0.273 | 0.204 | 0.752 |
 
 The same for all 870 univariate series:
 
 | version | place | VUS-PR | VUS-ROC | AUC-PR | AUC-ROC | Standard-F1 | PA-F1 | Event-based-F1 | R-based-F1 | Affiliation-F |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `adajepa` | 1 | **0.357** | **0.838** | **0.315** | **0.799** | **0.353** | 0.602 | 0.477 | 0.381 | 0.858 |
-| `lenepa` | 2 | 0.348 | 0.808 | 0.248 | 0.739 | 0.309 | 0.577 | 0.458 | 0.322 | **0.864** |
-| `lindjepa` | 3 | 0.338 | 0.829 | 0.241 | 0.772 | 0.311 | 0.567 | 0.461 | 0.319 | 0.863 |
-| `midjepa` | 4 | 0.335 | 0.800 | 0.309 | 0.748 | 0.341 | 0.560 | 0.449 | 0.358 | 0.837 |
-| `svreg` | 5 | 0.330 | 0.827 | 0.235 | 0.767 | 0.299 | 0.563 | 0.441 | 0.295 | 0.860 |
-| `vicreg` | 6 | 0.322 | 0.817 | 0.311 | 0.777 | 0.349 | 0.551 | 0.461 | **0.387** | 0.846 |
-| `intact-4od-jepa` | 7 | 0.314 | 0.825 | 0.287 | 0.782 | 0.333 | 0.569 | 0.477 | 0.362 | 0.851 |
-| `scorejepa` | 8 | 0.309 | 0.792 | 0.302 | 0.741 | 0.339 | 0.551 | 0.459 | 0.367 | 0.836 |
-| `straight` | 9 | 0.308 | 0.821 | 0.281 | 0.779 | 0.328 | 0.552 | 0.456 | 0.352 | 0.844 |
-| `dpc` | 10 | 0.304 | 0.818 | 0.273 | 0.772 | 0.330 | **0.606** | 0.471 | 0.353 | 0.843 |
-| `sadl` | 11 | 0.303 | 0.814 | 0.289 | 0.753 | 0.339 | 0.582 | **0.491** | 0.360 | 0.846 |
-| `lewm` | 12 | 0.296 | 0.818 | 0.272 | 0.772 | 0.320 | 0.557 | 0.464 | 0.347 | 0.844 |
-| `madjepa` | 13 | 0.296 | 0.805 | 0.290 | 0.761 | 0.328 | 0.532 | 0.436 | 0.362 | 0.834 |
-| `lambdajepa` | 14 | 0.295 | 0.792 | 0.286 | 0.745 | 0.323 | 0.520 | 0.429 | 0.366 | 0.833 |
-| `subjepa` | 15 | 0.292 | 0.812 | 0.271 | 0.765 | 0.316 | 0.554 | 0.458 | 0.345 | 0.843 |
-| `logcosh` | 16 | 0.288 | 0.815 | 0.264 | 0.768 | 0.311 | 0.549 | 0.454 | 0.338 | 0.841 |
-| `glimpse` | 17 | 0.287 | 0.803 | 0.271 | 0.754 | 0.317 | 0.540 | 0.435 | 0.350 | 0.834 |
-| `strokejepa` | 18 | 0.287 | 0.831 | 0.239 | 0.792 | 0.310 | 0.597 | 0.451 | 0.338 | 0.842 |
-| `motionjepa` | 19 | 0.287 | 0.815 | 0.265 | 0.768 | 0.313 | 0.550 | 0.454 | 0.340 | 0.841 |
-| `tdcare` | 20 | 0.274 | 0.809 | 0.257 | 0.759 | 0.303 | 0.539 | 0.444 | 0.332 | 0.837 |
-| `ststjepa` | 21 | 0.268 | 0.795 | 0.256 | 0.744 | 0.299 | 0.510 | 0.409 | 0.345 | 0.826 |
-| `kerjepa` | 22 | 0.267 | 0.791 | 0.259 | 0.745 | 0.299 | 0.495 | 0.396 | 0.341 | 0.822 |
-| `lejepa` (default) | 23 | 0.267 | 0.791 | 0.255 | 0.746 | 0.295 | 0.493 | 0.395 | 0.341 | 0.821 |
-| TSB-AD's Sub-PCA, re-run | 24 | 0.265 | 0.684 | 0.225 | 0.642 | 0.265 | 0.377 | 0.322 | 0.297 | 0.807 |
-| `lpjepa` | 25 | 0.262 | 0.771 | 0.251 | 0.724 | 0.293 | 0.497 | 0.405 | 0.346 | 0.825 |
-| `hepa` | 26 | 0.260 | 0.767 | 0.241 | 0.726 | 0.279 | 0.446 | 0.360 | 0.345 | 0.819 |
-| `tjepa` | 27 | 0.254 | 0.795 | 0.245 | 0.744 | 0.300 | 0.525 | 0.419 | 0.338 | 0.824 |
-| `tsjepa` | 28 | 0.254 | 0.785 | 0.239 | 0.731 | 0.284 | 0.500 | 0.398 | 0.316 | 0.813 |
-| `variational` | 29 | 0.249 | 0.826 | 0.224 | 0.791 | 0.292 | 0.539 | 0.418 | 0.340 | 0.837 |
-| `cfjepa` | 30 | 0.241 | 0.755 | 0.208 | 0.700 | 0.251 | 0.435 | 0.342 | 0.287 | 0.808 |
-| `hitsjepa` | 31 | 0.240 | 0.795 | 0.222 | 0.741 | 0.271 | 0.500 | 0.389 | 0.291 | 0.822 |
-| `harjepa` | 32 | 0.238 | 0.749 | 0.220 | 0.695 | 0.257 | 0.434 | 0.341 | 0.297 | 0.804 |
-| `lejepa`, untrained | 33 | 0.235 | 0.740 | 0.217 | 0.683 | 0.255 | 0.429 | 0.339 | 0.294 | 0.803 |
-| `salt` | 34 | 0.233 | 0.797 | 0.218 | 0.741 | 0.274 | 0.507 | 0.380 | 0.293 | 0.815 |
-| `phijepa` | 35 | 0.228 | 0.817 | 0.203 | 0.777 | 0.261 | 0.497 | 0.373 | 0.299 | 0.822 |
-| `cjepa` | 36 | 0.224 | 0.800 | 0.201 | 0.760 | 0.257 | 0.500 | 0.377 | 0.295 | 0.824 |
-| `ijepa` | 37 | 0.222 | 0.797 | 0.199 | 0.756 | 0.254 | 0.496 | 0.373 | 0.291 | 0.823 |
-| `gmmjepa` | 38 | 0.220 | 0.797 | 0.203 | 0.749 | 0.259 | 0.498 | 0.370 | 0.278 | 0.812 |
-| `sjepa` | 39 | 0.219 | 0.794 | 0.198 | 0.752 | 0.253 | 0.493 | 0.369 | 0.290 | 0.821 |
-| `vjepa` | 40 | 0.212 | 0.797 | 0.189 | 0.754 | 0.244 | 0.481 | 0.357 | 0.283 | 0.818 |
-| `decjepa` | 41 | 0.212 | 0.799 | 0.191 | 0.753 | 0.245 | 0.486 | 0.365 | 0.278 | 0.817 |
-| `vjepa21` | 42 | 0.208 | 0.806 | 0.183 | 0.762 | 0.243 | 0.488 | 0.360 | 0.273 | 0.815 |
-| `njepa` | 43 | 0.206 | 0.732 | 0.196 | 0.672 | 0.241 | 0.452 | 0.347 | 0.278 | 0.790 |
-| `rejepa` | 44 | 0.168 | 0.756 | 0.145 | 0.690 | 0.202 | 0.428 | 0.289 | 0.228 | 0.767 |
-| `scjepa` | 45 | 0.140 | 0.748 | 0.114 | 0.664 | 0.169 | 0.494 | 0.284 | 0.222 | 0.778 |
+| `apjepa` | 1 | **0.373** | 0.801 | **0.320** | 0.756 | **0.361** | 0.580 | 0.483 | 0.371 | 0.856 |
+| `adajepa` | 2 | 0.357 | **0.838** | 0.315 | **0.799** | 0.353 | 0.602 | 0.477 | 0.381 | 0.858 |
+| `lenepa` | 3 | 0.348 | 0.808 | 0.248 | 0.739 | 0.309 | 0.577 | 0.458 | 0.322 | **0.864** |
+| `lindjepa` | 4 | 0.338 | 0.829 | 0.241 | 0.772 | 0.311 | 0.567 | 0.461 | 0.319 | 0.863 |
+| `midjepa` | 5 | 0.335 | 0.800 | 0.309 | 0.748 | 0.341 | 0.560 | 0.449 | 0.358 | 0.837 |
+| `svreg` | 6 | 0.330 | 0.827 | 0.235 | 0.767 | 0.299 | 0.563 | 0.441 | 0.295 | 0.860 |
+| `vicreg` | 7 | 0.322 | 0.817 | 0.311 | 0.777 | 0.349 | 0.551 | 0.461 | **0.387** | 0.846 |
+| `intact-4od-jepa` | 8 | 0.314 | 0.825 | 0.287 | 0.782 | 0.333 | 0.569 | 0.477 | 0.362 | 0.851 |
+| `scorejepa` | 9 | 0.309 | 0.792 | 0.302 | 0.741 | 0.339 | 0.551 | 0.459 | 0.367 | 0.836 |
+| `straight` | 10 | 0.308 | 0.821 | 0.281 | 0.779 | 0.328 | 0.552 | 0.456 | 0.352 | 0.844 |
+| `dpc` | 11 | 0.304 | 0.818 | 0.273 | 0.772 | 0.330 | **0.606** | 0.471 | 0.353 | 0.843 |
+| `sadl` | 12 | 0.303 | 0.814 | 0.289 | 0.753 | 0.339 | 0.582 | **0.491** | 0.360 | 0.846 |
+| `lewm` | 13 | 0.296 | 0.818 | 0.272 | 0.772 | 0.320 | 0.557 | 0.464 | 0.347 | 0.844 |
+| `madjepa` | 14 | 0.296 | 0.805 | 0.290 | 0.761 | 0.328 | 0.532 | 0.436 | 0.362 | 0.834 |
+| `lambdajepa` | 15 | 0.295 | 0.792 | 0.286 | 0.745 | 0.323 | 0.520 | 0.429 | 0.366 | 0.833 |
+| `migreg` | 16 | 0.295 | 0.817 | 0.272 | 0.770 | 0.321 | 0.560 | 0.467 | 0.347 | 0.845 |
+| `subjepa` | 17 | 0.292 | 0.812 | 0.271 | 0.765 | 0.316 | 0.554 | 0.458 | 0.345 | 0.843 |
+| `logcosh` | 18 | 0.288 | 0.815 | 0.264 | 0.768 | 0.311 | 0.549 | 0.454 | 0.338 | 0.841 |
+| `rewm` | 19 | 0.287 | 0.807 | 0.263 | 0.759 | 0.310 | 0.546 | 0.451 | 0.340 | 0.839 |
+| `glimpse` | 20 | 0.287 | 0.803 | 0.271 | 0.754 | 0.317 | 0.540 | 0.435 | 0.350 | 0.834 |
+| `strokejepa` | 21 | 0.287 | 0.831 | 0.239 | 0.792 | 0.310 | 0.597 | 0.451 | 0.338 | 0.842 |
+| `motionjepa` | 22 | 0.287 | 0.815 | 0.265 | 0.768 | 0.313 | 0.550 | 0.454 | 0.340 | 0.841 |
+| `tdcare` | 23 | 0.274 | 0.809 | 0.257 | 0.759 | 0.303 | 0.539 | 0.444 | 0.332 | 0.837 |
+| `ststjepa` | 24 | 0.268 | 0.795 | 0.256 | 0.744 | 0.299 | 0.510 | 0.409 | 0.345 | 0.826 |
+| `kerjepa` | 25 | 0.267 | 0.791 | 0.259 | 0.745 | 0.299 | 0.495 | 0.396 | 0.341 | 0.822 |
+| `lejepa` (default) | 26 | 0.267 | 0.791 | 0.255 | 0.746 | 0.295 | 0.493 | 0.395 | 0.341 | 0.821 |
+| TSB-AD's Sub-PCA, re-run | 27 | 0.265 | 0.684 | 0.225 | 0.642 | 0.265 | 0.377 | 0.322 | 0.297 | 0.807 |
+| `lpjepa` | 28 | 0.262 | 0.771 | 0.251 | 0.724 | 0.293 | 0.497 | 0.405 | 0.346 | 0.825 |
+| `hepa` | 29 | 0.260 | 0.767 | 0.241 | 0.726 | 0.279 | 0.446 | 0.360 | 0.345 | 0.819 |
+| `tjepa` | 30 | 0.254 | 0.795 | 0.245 | 0.744 | 0.300 | 0.525 | 0.419 | 0.338 | 0.824 |
+| `tsjepa` | 31 | 0.254 | 0.785 | 0.239 | 0.731 | 0.284 | 0.500 | 0.398 | 0.316 | 0.813 |
+| `variational` | 32 | 0.249 | 0.826 | 0.224 | 0.791 | 0.292 | 0.539 | 0.418 | 0.340 | 0.837 |
+| `cfjepa` | 33 | 0.241 | 0.755 | 0.208 | 0.700 | 0.251 | 0.435 | 0.342 | 0.287 | 0.808 |
+| `hitsjepa` | 34 | 0.240 | 0.795 | 0.222 | 0.741 | 0.271 | 0.500 | 0.389 | 0.291 | 0.822 |
+| `harjepa` | 35 | 0.238 | 0.749 | 0.220 | 0.695 | 0.257 | 0.434 | 0.341 | 0.297 | 0.804 |
+| `lejepa`, untrained | 36 | 0.235 | 0.740 | 0.217 | 0.683 | 0.255 | 0.429 | 0.339 | 0.294 | 0.803 |
+| `salt` | 37 | 0.233 | 0.797 | 0.218 | 0.741 | 0.274 | 0.507 | 0.380 | 0.293 | 0.815 |
+| `phasejepa` | 38 | 0.231 | 0.736 | 0.217 | 0.675 | 0.253 | 0.454 | 0.353 | 0.302 | 0.810 |
+| `phijepa` | 39 | 0.228 | 0.817 | 0.203 | 0.777 | 0.261 | 0.497 | 0.373 | 0.299 | 0.822 |
+| `cjepa` | 40 | 0.224 | 0.800 | 0.201 | 0.760 | 0.257 | 0.500 | 0.377 | 0.295 | 0.824 |
+| `ijepa` | 41 | 0.222 | 0.797 | 0.199 | 0.756 | 0.254 | 0.496 | 0.373 | 0.291 | 0.823 |
+| `gmmjepa` | 42 | 0.220 | 0.797 | 0.203 | 0.749 | 0.259 | 0.498 | 0.370 | 0.278 | 0.812 |
+| `sjepa` | 43 | 0.219 | 0.794 | 0.198 | 0.752 | 0.253 | 0.493 | 0.369 | 0.290 | 0.821 |
+| `vjepa` | 44 | 0.212 | 0.797 | 0.189 | 0.754 | 0.244 | 0.481 | 0.357 | 0.283 | 0.818 |
+| `decjepa` | 45 | 0.212 | 0.799 | 0.191 | 0.753 | 0.245 | 0.486 | 0.365 | 0.278 | 0.817 |
+| `vjepa21` | 46 | 0.208 | 0.806 | 0.183 | 0.762 | 0.243 | 0.488 | 0.360 | 0.273 | 0.815 |
+| `njepa` | 47 | 0.206 | 0.732 | 0.196 | 0.672 | 0.241 | 0.452 | 0.347 | 0.278 | 0.790 |
+| `rejepa` | 48 | 0.168 | 0.756 | 0.145 | 0.690 | 0.202 | 0.428 | 0.289 | 0.228 | 0.767 |
+| `scjepa` | 49 | 0.140 | 0.748 | 0.114 | 0.664 | 0.169 | 0.494 | 0.284 | 0.222 | 0.778 |
 
-* **The default version is 20th of 43 by VUS-PR on the multivariate set and 23rd on the univariate set.**
+* **The default version is 24th of 47 by VUS-PR on the multivariate set and 26th on the univariate set.**
   The differences between neighbouring rows are mostly not significant.
 * **`vicreg`, `lambdajepa` and `lewm` are significantly ahead of the default on both evaluation lists**,
   and again on the held-out lists (Section 4.3.2); `kerjepa` is level with it.
@@ -776,23 +814,25 @@ The same for all 870 univariate series:
   `variational`, `phijepa` and `harjepa`** were each tested against the default on each of the five lists:
   11 of the 50 tests ahead, 9 behind, 30 not separated. Training helps in 36 of their 50 tests against
   the untrained control and hurts in none.
-* **The sixteen versions that were added in December 2026** have their tests in Sections 4.3.7, 4.3.8 and
-  4.3.10. Six of them are among the first ten on the multivariate set (`lindjepa`, `adajepa`,
-  `intact-4od-jepa`, `sadl`, `midjepa`, `tdcare`) and seven on the univariate set (`adajepa`, `lindjepa`,
-  `midjepa`, `svreg`, `intact-4od-jepa`, `scorejepa`, `dpc`). `adajepa` has the highest mean of the
-  univariate set (0.357); none of the sixteen is first on any of the five lists.
+* **The twenty versions that were added in December 2026** have their tests in Sections 4.3.7, 4.3.8,
+  4.3.10 and 4.3.12. Seven of them are among the first ten on the multivariate set (`lindjepa`, `adajepa`,
+  `intact-4od-jepa`, `sadl`, `migreg`, `midjepa`, `tdcare`) and seven on the univariate set (`apjepa`,
+  `adajepa`, `lindjepa`, `midjepa`, `svreg`, `intact-4od-jepa`, `scorejepa`). `apjepa` has the highest mean
+  of the univariate set (0.373) and is first on the univariate tuning list, with its 48 series (0.413;
+  `vicreg` 0.410); none of the twenty is first on any of the four other lists.
 * **`straight` is ahead of the default on all five lists, with each of three seeds, through one source
   dataset.** On the 25 GHL series it has 0.348, `strokejepa` 0.216 and every other version 0.045 or less;
   without them it has 0.441 and `lewm`, whose network it has, 0.446 (Section 4.4).
 * **`hepa` is ahead on both evaluation lists and behind on U-Rest.** It gains on the ECG sets and SMAP and
   loses on YAHOO, WSD, IOPS, Stock and TAO.
-* **`adajepa` and `lenepa` lead the univariate table through U-Rest** (0.337 and 0.342 there against 0.177
-  for the default; 0.382 and 0.356 against 0.378 on the evaluation list). The lead of `adajepa` is one
-  source dataset, YAHOO (Section 4.3.10).
+* **`apjepa`, `adajepa` and `lenepa` lead the univariate table through U-Rest** (0.340, 0.337 and 0.342
+  there against 0.177 for the default; 0.413, 0.382 and 0.356 against 0.378 on the evaluation list). The
+  lead of `apjepa` is two source datasets, YAHOO and WSD, and most of it is there without training
+  (Section 4.3.12); that of `adajepa` is YAHOO (Section 4.3.10).
 * **Versions with an EMA or frozen-teacher target and normalised targets need training and still end
   below the default.** The untrained `pred` score of the first eight of them is 0.09 to 0.23 on the
   evaluation lists, and trained they mostly end below the untrained default.
-* **`scjepa` is the weakest of the 43 with the default score** (0.128 and 0.140) and behind the default
+* **`scjepa` is the weakest of the 47 with the default score** (0.128 and 0.140) and behind the default
   on all five lists. Training helps it a little (0.015 to 0.075 on four lists). Its `embed` score has the
   highest value of any version on U-Rest (0.529) and is low on the other lists.
 * **Training the default helps a little**: +0.004 on the multivariate and +0.032 on the univariate
@@ -845,6 +885,10 @@ The same for all 870 univariate series:
 | `tdcare` | N | 0.385 / 0.369 | 0.431 / 0.391 | 0.373 / 0.309 | 0.382 / 0.304 | 0.190 / 0.143 | 0.390 / 0.371 | 0.274 / 0.219 |
 | `intact-4od-jepa` | N | 0.388 / 0.369 | 0.435 / 0.391 | 0.407 / 0.309 | 0.406 / 0.304 | 0.236 / 0.143 | 0.393 / 0.371 | 0.314 / 0.219 |
 | `adajepa` | N | 0.395 / 0.371 | 0.390 / 0.377 | 0.382 / 0.291 | 0.378 / 0.283 | 0.337 / 0.182 | 0.394 / 0.372 | 0.357 / 0.232 |
+| `rewm` | N | 0.380 / 0.369 | 0.430 / 0.391 | 0.383 / 0.309 | 0.392 / 0.304 | 0.205 / 0.143 | 0.385 / 0.371 | 0.287 / 0.219 |
+| `migreg` | N | 0.386 / 0.369 | 0.442 / 0.391 | 0.394 / 0.309 | 0.398 / 0.304 | 0.211 / 0.143 | 0.392 / 0.371 | 0.295 / 0.219 |
+| `apjepa` | N | 0.370 / 0.367 | 0.382 / 0.368 | 0.413 / 0.383 | 0.413 / 0.377 | 0.340 / 0.320 | 0.371 / 0.367 | 0.373 / 0.348 |
+| `phasejepa` | N | 0.376 / 0.377 | 0.444 / 0.410 | 0.360 / 0.361 | 0.314 / 0.310 | 0.127 / 0.118 | 0.382 / 0.381 | 0.231 / 0.226 |
 | `scjepa` | C | 0.122 / 0.107 | 0.184 / 0.164 | 0.150 / 0.116 | 0.150 / 0.118 | 0.132 / 0.056 | 0.128 / 0.112 | 0.140 / 0.084 |
 
 </details>
@@ -860,47 +904,51 @@ All 200 multivariate series:
 | `glimpse` | 2 | 0.398 | 0.780 | 0.370 | 0.755 | 0.417 | 0.614 | 0.538 | 0.373 | 0.831 |
 | `lenepa` | 3 | 0.382 | 0.762 | 0.354 | 0.728 | 0.408 | 0.664 | 0.559 | 0.357 | 0.832 |
 | `hepa` | 4 | 0.382 | 0.762 | 0.351 | 0.731 | 0.405 | 0.630 | 0.540 | 0.356 | 0.827 |
-| `lewm` | 5 | 0.369 | 0.744 | 0.343 | 0.713 | 0.397 | 0.620 | 0.541 | 0.360 | 0.833 |
-| `lindjepa` | 6 | 0.369 | 0.743 | 0.342 | 0.713 | 0.397 | 0.618 | 0.536 | 0.361 | 0.832 |
-| `midjepa` | 7 | 0.369 | 0.743 | 0.342 | 0.712 | 0.397 | 0.621 | 0.541 | 0.356 | 0.833 |
-| `sadl` | 8 | 0.369 | 0.746 | 0.345 | 0.718 | 0.399 | 0.619 | 0.540 | 0.363 | 0.834 |
-| `intact-4od-jepa` | 9 | 0.368 | 0.738 | 0.342 | 0.708 | 0.395 | 0.623 | 0.540 | 0.352 | 0.829 |
-| `logcosh` | 10 | 0.368 | 0.742 | 0.342 | 0.711 | 0.396 | 0.620 | 0.538 | 0.356 | 0.832 |
-| `tdcare` | 11 | 0.368 | 0.748 | 0.342 | 0.717 | 0.397 | 0.631 | 0.541 | 0.354 | 0.832 |
-| `motionjepa` | 12 | 0.368 | 0.741 | 0.341 | 0.711 | 0.396 | 0.622 | 0.538 | 0.355 | 0.831 |
-| `subjepa` | 13 | 0.367 | 0.741 | 0.342 | 0.711 | 0.396 | 0.619 | 0.537 | 0.356 | 0.832 |
-| `straight` | 14 | 0.366 | 0.744 | 0.341 | 0.714 | 0.393 | 0.621 | 0.541 | 0.357 | 0.830 |
-| `svreg` | 15 | 0.365 | 0.739 | 0.339 | 0.710 | 0.392 | 0.617 | 0.533 | 0.362 | 0.830 |
-| `scorejepa` | 16 | 0.364 | 0.742 | 0.337 | 0.712 | 0.392 | 0.618 | 0.538 | 0.357 | 0.833 |
-| `vicreg` | 17 | 0.362 | 0.738 | 0.337 | 0.710 | 0.388 | 0.620 | 0.534 | 0.353 | 0.832 |
-| `lpjepa` | 18 | 0.360 | 0.733 | 0.334 | 0.703 | 0.386 | 0.616 | 0.538 | 0.369 | 0.836 |
-| `adajepa` | 19 | 0.359 | 0.746 | 0.333 | 0.718 | 0.386 | 0.608 | 0.526 | 0.348 | 0.829 |
-| `lejepa` (default) | 20 | 0.355 | 0.733 | 0.329 | 0.704 | 0.381 | 0.619 | 0.526 | 0.348 | 0.829 |
-| `salt` | 21 | 0.355 | 0.738 | 0.329 | 0.711 | 0.380 | 0.618 | 0.526 | 0.347 | 0.827 |
-| `ststjepa` | 22 | 0.355 | 0.737 | 0.329 | 0.710 | 0.380 | 0.617 | 0.527 | 0.348 | 0.826 |
-| `harjepa` | 23 | 0.355 | 0.736 | 0.329 | 0.708 | 0.380 | 0.618 | 0.527 | 0.345 | 0.826 |
-| `lejepa`, untrained | 24 | 0.355 | 0.737 | 0.329 | 0.710 | 0.380 | 0.618 | 0.527 | 0.347 | 0.826 |
-| `kerjepa` | 25 | 0.354 | 0.735 | 0.329 | 0.706 | 0.380 | 0.618 | 0.525 | 0.350 | 0.829 |
-| `lambdajepa` | 26 | 0.354 | 0.728 | 0.328 | 0.699 | 0.380 | 0.616 | 0.528 | 0.355 | 0.829 |
-| no network (raw patches) | 27 | 0.348 | 0.732 | 0.312 | 0.697 | 0.368 | 0.626 | 0.507 | 0.304 | 0.818 |
-| `tsjepa` | 28 | 0.347 | 0.772 | 0.310 | 0.744 | 0.369 | 0.676 | **0.561** | 0.374 | **0.847** |
-| `njepa` | 29 | 0.298 | 0.738 | 0.261 | 0.705 | 0.324 | 0.687 | 0.505 | 0.326 | 0.831 |
-| `variational` | 30 | 0.294 | 0.739 | 0.252 | 0.707 | 0.318 | 0.663 | 0.478 | 0.311 | 0.824 |
-| `ijepa` | 31 | 0.292 | 0.732 | 0.252 | 0.700 | 0.319 | 0.674 | 0.478 | 0.304 | 0.823 |
-| `rejepa` | 32 | 0.291 | 0.734 | 0.251 | 0.701 | 0.316 | 0.665 | 0.477 | 0.312 | 0.824 |
-| `sjepa` | 33 | 0.290 | 0.735 | 0.251 | 0.704 | 0.317 | 0.675 | 0.476 | 0.301 | 0.822 |
-| `cjepa` | 34 | 0.290 | 0.738 | 0.251 | 0.706 | 0.318 | 0.666 | 0.479 | 0.301 | 0.824 |
-| `madjepa` | 35 | 0.290 | 0.730 | 0.250 | 0.698 | 0.316 | 0.671 | 0.472 | 0.300 | 0.824 |
-| `hitsjepa` | 36 | 0.290 | 0.735 | 0.245 | 0.701 | 0.312 | 0.638 | 0.434 | 0.280 | 0.818 |
-| `phijepa` | 37 | 0.288 | 0.734 | 0.248 | 0.703 | 0.320 | 0.671 | 0.479 | 0.298 | 0.825 |
-| `tjepa` | 38 | 0.285 | 0.750 | 0.235 | 0.720 | 0.317 | 0.650 | 0.440 | 0.278 | 0.821 |
-| `vjepa` | 39 | 0.284 | 0.734 | 0.244 | 0.702 | 0.313 | 0.669 | 0.473 | 0.300 | 0.821 |
-| `gmmjepa` | 40 | 0.283 | 0.729 | 0.241 | 0.696 | 0.312 | 0.661 | 0.466 | 0.297 | 0.823 |
-| `vjepa21` | 41 | 0.280 | 0.726 | 0.239 | 0.694 | 0.312 | 0.666 | 0.452 | 0.300 | 0.819 |
-| `strokejepa` | 42 | 0.275 | 0.749 | 0.233 | 0.714 | 0.306 | 0.639 | 0.440 | 0.301 | 0.823 |
-| `decjepa` | 43 | 0.267 | 0.727 | 0.227 | 0.694 | 0.306 | 0.656 | 0.463 | 0.282 | 0.818 |
-| `dpc` | 44 | 0.220 | 0.694 | 0.174 | 0.654 | 0.262 | 0.613 | 0.410 | 0.269 | 0.804 |
-| `scjepa` | 45 | 0.195 | 0.636 | 0.146 | 0.579 | 0.199 | **0.741** | 0.345 | 0.205 | 0.786 |
+| `rewm` | 5 | 0.369 | 0.744 | 0.343 | 0.714 | 0.398 | 0.620 | 0.541 | 0.364 | 0.833 |
+| `lewm` | 6 | 0.369 | 0.744 | 0.343 | 0.713 | 0.397 | 0.620 | 0.541 | 0.360 | 0.833 |
+| `lindjepa` | 7 | 0.369 | 0.743 | 0.342 | 0.713 | 0.397 | 0.618 | 0.536 | 0.361 | 0.832 |
+| `midjepa` | 8 | 0.369 | 0.743 | 0.342 | 0.712 | 0.397 | 0.621 | 0.541 | 0.356 | 0.833 |
+| `sadl` | 9 | 0.369 | 0.746 | 0.345 | 0.718 | 0.399 | 0.619 | 0.540 | 0.363 | 0.834 |
+| `intact-4od-jepa` | 10 | 0.368 | 0.738 | 0.342 | 0.708 | 0.395 | 0.623 | 0.540 | 0.352 | 0.829 |
+| `logcosh` | 11 | 0.368 | 0.742 | 0.342 | 0.711 | 0.396 | 0.620 | 0.538 | 0.356 | 0.832 |
+| `tdcare` | 12 | 0.368 | 0.748 | 0.342 | 0.717 | 0.397 | 0.631 | 0.541 | 0.354 | 0.832 |
+| `motionjepa` | 13 | 0.368 | 0.741 | 0.341 | 0.711 | 0.396 | 0.622 | 0.538 | 0.355 | 0.831 |
+| `migreg` | 14 | 0.367 | 0.741 | 0.341 | 0.711 | 0.395 | 0.620 | 0.539 | 0.358 | 0.834 |
+| `subjepa` | 15 | 0.367 | 0.741 | 0.342 | 0.711 | 0.396 | 0.619 | 0.537 | 0.356 | 0.832 |
+| `straight` | 16 | 0.366 | 0.744 | 0.341 | 0.714 | 0.393 | 0.621 | 0.541 | 0.357 | 0.830 |
+| `svreg` | 17 | 0.365 | 0.739 | 0.339 | 0.710 | 0.392 | 0.617 | 0.533 | 0.362 | 0.830 |
+| `apjepa` | 18 | 0.365 | 0.741 | 0.339 | 0.712 | 0.394 | 0.617 | 0.539 | 0.361 | 0.833 |
+| `phasejepa` | 19 | 0.364 | 0.736 | 0.339 | 0.705 | 0.394 | 0.645 | 0.527 | 0.338 | 0.825 |
+| `scorejepa` | 20 | 0.364 | 0.742 | 0.337 | 0.712 | 0.392 | 0.618 | 0.538 | 0.357 | 0.833 |
+| `vicreg` | 21 | 0.362 | 0.738 | 0.337 | 0.710 | 0.388 | 0.620 | 0.534 | 0.353 | 0.832 |
+| `lpjepa` | 22 | 0.360 | 0.733 | 0.334 | 0.703 | 0.386 | 0.616 | 0.538 | 0.369 | 0.836 |
+| `adajepa` | 23 | 0.359 | 0.746 | 0.333 | 0.718 | 0.386 | 0.608 | 0.526 | 0.348 | 0.829 |
+| `lejepa` (default) | 24 | 0.355 | 0.733 | 0.329 | 0.704 | 0.381 | 0.619 | 0.526 | 0.348 | 0.829 |
+| `salt` | 25 | 0.355 | 0.738 | 0.329 | 0.711 | 0.380 | 0.618 | 0.526 | 0.347 | 0.827 |
+| `ststjepa` | 26 | 0.355 | 0.737 | 0.329 | 0.710 | 0.380 | 0.617 | 0.527 | 0.348 | 0.826 |
+| `harjepa` | 27 | 0.355 | 0.736 | 0.329 | 0.708 | 0.380 | 0.618 | 0.527 | 0.345 | 0.826 |
+| `lejepa`, untrained | 28 | 0.355 | 0.737 | 0.329 | 0.710 | 0.380 | 0.618 | 0.527 | 0.347 | 0.826 |
+| `kerjepa` | 29 | 0.354 | 0.735 | 0.329 | 0.706 | 0.380 | 0.618 | 0.525 | 0.350 | 0.829 |
+| `lambdajepa` | 30 | 0.354 | 0.728 | 0.328 | 0.699 | 0.380 | 0.616 | 0.528 | 0.355 | 0.829 |
+| no network (raw patches) | 31 | 0.348 | 0.732 | 0.312 | 0.697 | 0.368 | 0.626 | 0.507 | 0.304 | 0.818 |
+| `tsjepa` | 32 | 0.347 | 0.772 | 0.310 | 0.744 | 0.369 | 0.676 | **0.561** | 0.374 | **0.847** |
+| `njepa` | 33 | 0.298 | 0.738 | 0.261 | 0.705 | 0.324 | 0.687 | 0.505 | 0.326 | 0.831 |
+| `variational` | 34 | 0.294 | 0.739 | 0.252 | 0.707 | 0.318 | 0.663 | 0.478 | 0.311 | 0.824 |
+| `ijepa` | 35 | 0.292 | 0.732 | 0.252 | 0.700 | 0.319 | 0.674 | 0.478 | 0.304 | 0.823 |
+| `rejepa` | 36 | 0.291 | 0.734 | 0.251 | 0.701 | 0.316 | 0.665 | 0.477 | 0.312 | 0.824 |
+| `sjepa` | 37 | 0.290 | 0.735 | 0.251 | 0.704 | 0.317 | 0.675 | 0.476 | 0.301 | 0.822 |
+| `cjepa` | 38 | 0.290 | 0.738 | 0.251 | 0.706 | 0.318 | 0.666 | 0.479 | 0.301 | 0.824 |
+| `madjepa` | 39 | 0.290 | 0.730 | 0.250 | 0.698 | 0.316 | 0.671 | 0.472 | 0.300 | 0.824 |
+| `hitsjepa` | 40 | 0.290 | 0.735 | 0.245 | 0.701 | 0.312 | 0.638 | 0.434 | 0.280 | 0.818 |
+| `phijepa` | 41 | 0.288 | 0.734 | 0.248 | 0.703 | 0.320 | 0.671 | 0.479 | 0.298 | 0.825 |
+| `tjepa` | 42 | 0.285 | 0.750 | 0.235 | 0.720 | 0.317 | 0.650 | 0.440 | 0.278 | 0.821 |
+| `vjepa` | 43 | 0.284 | 0.734 | 0.244 | 0.702 | 0.313 | 0.669 | 0.473 | 0.300 | 0.821 |
+| `gmmjepa` | 44 | 0.283 | 0.729 | 0.241 | 0.696 | 0.312 | 0.661 | 0.466 | 0.297 | 0.823 |
+| `vjepa21` | 45 | 0.280 | 0.726 | 0.239 | 0.694 | 0.312 | 0.666 | 0.452 | 0.300 | 0.819 |
+| `strokejepa` | 46 | 0.275 | 0.749 | 0.233 | 0.714 | 0.306 | 0.639 | 0.440 | 0.301 | 0.823 |
+| `decjepa` | 47 | 0.267 | 0.727 | 0.227 | 0.694 | 0.306 | 0.656 | 0.463 | 0.282 | 0.818 |
+| `dpc` | 48 | 0.220 | 0.694 | 0.174 | 0.654 | 0.262 | 0.613 | 0.410 | 0.269 | 0.804 |
+| `scjepa` | 49 | 0.195 | 0.636 | 0.146 | 0.579 | 0.199 | **0.741** | 0.345 | 0.205 | 0.786 |
 
 All 870 univariate series:
 
@@ -913,44 +961,48 @@ All 870 univariate series:
 | `dpc` | 5 | 0.471 | 0.845 | 0.414 | 0.810 | 0.462 | 0.701 | 0.608 | 0.485 | **0.909** |
 | `lenepa` | 6 | 0.467 | 0.861 | 0.435 | 0.833 | 0.473 | 0.700 | **0.622** | 0.504 | 0.905 |
 | `strokejepa` | 7 | 0.466 | **0.874** | 0.412 | 0.850 | 0.457 | 0.692 | 0.604 | 0.492 | 0.905 |
-| `straight` | 8 | 0.452 | 0.833 | 0.423 | 0.799 | 0.461 | 0.683 | 0.604 | 0.490 | 0.901 |
-| `intact-4od-jepa` | 9 | 0.451 | 0.832 | 0.422 | 0.798 | 0.460 | 0.679 | 0.603 | 0.489 | 0.900 |
-| `salt` | 10 | 0.449 | 0.844 | 0.421 | 0.816 | 0.454 | 0.661 | 0.574 | 0.484 | 0.888 |
-| `lejepa`, untrained | 11 | 0.449 | 0.839 | 0.421 | 0.809 | 0.454 | 0.662 | 0.575 | 0.487 | 0.888 |
-| `subjepa` | 12 | 0.449 | 0.831 | 0.420 | 0.797 | 0.457 | 0.677 | 0.600 | 0.488 | 0.900 |
-| `lindjepa` | 13 | 0.449 | 0.832 | 0.421 | 0.798 | 0.458 | 0.677 | 0.601 | 0.488 | 0.901 |
-| `ststjepa` | 14 | 0.449 | 0.843 | 0.421 | 0.814 | 0.454 | 0.661 | 0.576 | 0.485 | 0.888 |
-| `harjepa` | 15 | 0.448 | 0.839 | 0.420 | 0.809 | 0.453 | 0.661 | 0.575 | 0.487 | 0.888 |
-| `tdcare` | 16 | 0.448 | 0.832 | 0.420 | 0.797 | 0.457 | 0.676 | 0.600 | 0.488 | 0.899 |
-| `lewm` | 17 | 0.447 | 0.832 | 0.419 | 0.797 | 0.456 | 0.675 | 0.599 | 0.488 | 0.900 |
-| `motionjepa` | 18 | 0.447 | 0.831 | 0.419 | 0.797 | 0.455 | 0.675 | 0.600 | 0.487 | 0.900 |
-| `midjepa` | 19 | 0.447 | 0.832 | 0.419 | 0.797 | 0.455 | 0.675 | 0.600 | 0.488 | 0.900 |
-| `logcosh` | 20 | 0.447 | 0.831 | 0.419 | 0.797 | 0.455 | 0.675 | 0.600 | 0.487 | 0.900 |
-| `scorejepa` | 21 | 0.446 | 0.831 | 0.418 | 0.797 | 0.455 | 0.674 | 0.600 | 0.487 | 0.900 |
-| `svreg` | 22 | 0.446 | 0.831 | 0.416 | 0.797 | 0.452 | 0.673 | 0.594 | 0.484 | 0.898 |
-| `lejepa` (default) | 23 | 0.445 | 0.838 | 0.417 | 0.808 | 0.449 | 0.653 | 0.566 | 0.481 | 0.886 |
-| `adajepa` | 24 | 0.443 | 0.838 | 0.414 | 0.805 | 0.450 | 0.662 | 0.576 | 0.478 | 0.898 |
-| `vicreg` | 25 | 0.443 | 0.848 | 0.417 | 0.820 | 0.449 | 0.651 | 0.567 | 0.478 | 0.886 |
-| `kerjepa` | 26 | 0.442 | 0.837 | 0.414 | 0.808 | 0.446 | 0.648 | 0.560 | 0.477 | 0.884 |
-| `tjepa` | 27 | 0.439 | 0.835 | 0.350 | 0.794 | 0.398 | 0.639 | 0.520 | 0.437 | 0.891 |
-| `scjepa` | 28 | 0.435 | 0.831 | 0.353 | 0.790 | 0.399 | **0.713** | 0.558 | 0.460 | 0.892 |
-| `sadl` | 29 | 0.423 | 0.833 | 0.398 | 0.800 | 0.437 | 0.663 | 0.579 | 0.473 | 0.891 |
-| `cfjepa` | 30 | 0.422 | 0.840 | 0.371 | 0.820 | 0.410 | 0.548 | 0.479 | 0.444 | 0.871 |
-| `lambdajepa` | 31 | 0.407 | 0.802 | 0.383 | 0.768 | 0.414 | 0.604 | 0.522 | 0.451 | 0.868 |
-| `lpjepa` | 32 | 0.401 | 0.815 | 0.382 | 0.784 | 0.415 | 0.622 | 0.544 | 0.451 | 0.872 |
-| `hitsjepa` | 33 | 0.382 | 0.831 | 0.323 | 0.796 | 0.377 | 0.615 | 0.494 | 0.408 | 0.863 |
-| `njepa` | 34 | 0.377 | 0.831 | 0.318 | 0.795 | 0.372 | 0.620 | 0.499 | 0.408 | 0.870 |
-| `gmmjepa` | 35 | 0.360 | 0.824 | 0.299 | 0.787 | 0.354 | 0.610 | 0.477 | 0.393 | 0.862 |
-| `decjepa` | 36 | 0.359 | 0.822 | 0.300 | 0.785 | 0.354 | 0.607 | 0.482 | 0.394 | 0.865 |
-| `variational` | 37 | 0.357 | 0.826 | 0.298 | 0.789 | 0.353 | 0.618 | 0.485 | 0.396 | 0.866 |
-| `ijepa` | 38 | 0.355 | 0.826 | 0.295 | 0.789 | 0.350 | 0.612 | 0.480 | 0.391 | 0.864 |
-| `sjepa` | 39 | 0.355 | 0.826 | 0.296 | 0.790 | 0.351 | 0.613 | 0.479 | 0.392 | 0.865 |
-| `cjepa` | 40 | 0.355 | 0.827 | 0.295 | 0.790 | 0.350 | 0.612 | 0.480 | 0.391 | 0.864 |
-| `rejepa` | 41 | 0.355 | 0.819 | 0.294 | 0.782 | 0.349 | 0.602 | 0.470 | 0.389 | 0.861 |
-| `phijepa` | 42 | 0.355 | 0.828 | 0.295 | 0.791 | 0.351 | 0.613 | 0.476 | 0.391 | 0.863 |
-| `vjepa` | 43 | 0.354 | 0.822 | 0.295 | 0.785 | 0.350 | 0.609 | 0.477 | 0.390 | 0.863 |
-| `madjepa` | 44 | 0.351 | 0.819 | 0.293 | 0.782 | 0.347 | 0.603 | 0.470 | 0.388 | 0.861 |
-| `vjepa21` | 45 | 0.350 | 0.819 | 0.291 | 0.782 | 0.346 | 0.601 | 0.467 | 0.387 | 0.860 |
+| `apjepa` | 8 | 0.455 | 0.834 | 0.427 | 0.800 | 0.465 | 0.690 | 0.611 | 0.493 | 0.902 |
+| `straight` | 9 | 0.452 | 0.833 | 0.423 | 0.799 | 0.461 | 0.683 | 0.604 | 0.490 | 0.901 |
+| `intact-4od-jepa` | 10 | 0.451 | 0.832 | 0.422 | 0.798 | 0.460 | 0.679 | 0.603 | 0.489 | 0.900 |
+| `salt` | 11 | 0.449 | 0.844 | 0.421 | 0.816 | 0.454 | 0.661 | 0.574 | 0.484 | 0.888 |
+| `lejepa`, untrained | 12 | 0.449 | 0.839 | 0.421 | 0.809 | 0.454 | 0.662 | 0.575 | 0.487 | 0.888 |
+| `subjepa` | 13 | 0.449 | 0.831 | 0.420 | 0.797 | 0.457 | 0.677 | 0.600 | 0.488 | 0.900 |
+| `lindjepa` | 14 | 0.449 | 0.832 | 0.421 | 0.798 | 0.458 | 0.677 | 0.601 | 0.488 | 0.901 |
+| `ststjepa` | 15 | 0.449 | 0.843 | 0.421 | 0.814 | 0.454 | 0.661 | 0.576 | 0.485 | 0.888 |
+| `harjepa` | 16 | 0.448 | 0.839 | 0.420 | 0.809 | 0.453 | 0.661 | 0.575 | 0.487 | 0.888 |
+| `migreg` | 17 | 0.448 | 0.831 | 0.421 | 0.797 | 0.457 | 0.677 | 0.601 | 0.488 | 0.900 |
+| `rewm` | 18 | 0.448 | 0.832 | 0.420 | 0.798 | 0.457 | 0.676 | 0.599 | 0.488 | 0.900 |
+| `tdcare` | 19 | 0.448 | 0.832 | 0.420 | 0.797 | 0.457 | 0.676 | 0.600 | 0.488 | 0.899 |
+| `lewm` | 20 | 0.447 | 0.832 | 0.419 | 0.797 | 0.456 | 0.675 | 0.599 | 0.488 | 0.900 |
+| `motionjepa` | 21 | 0.447 | 0.831 | 0.419 | 0.797 | 0.455 | 0.675 | 0.600 | 0.487 | 0.900 |
+| `midjepa` | 22 | 0.447 | 0.832 | 0.419 | 0.797 | 0.455 | 0.675 | 0.600 | 0.488 | 0.900 |
+| `logcosh` | 23 | 0.447 | 0.831 | 0.419 | 0.797 | 0.455 | 0.675 | 0.600 | 0.487 | 0.900 |
+| `scorejepa` | 24 | 0.446 | 0.831 | 0.418 | 0.797 | 0.455 | 0.674 | 0.600 | 0.487 | 0.900 |
+| `svreg` | 25 | 0.446 | 0.831 | 0.416 | 0.797 | 0.452 | 0.673 | 0.594 | 0.484 | 0.898 |
+| `lejepa` (default) | 26 | 0.445 | 0.838 | 0.417 | 0.808 | 0.449 | 0.653 | 0.566 | 0.481 | 0.886 |
+| `adajepa` | 27 | 0.443 | 0.838 | 0.414 | 0.805 | 0.450 | 0.662 | 0.576 | 0.478 | 0.898 |
+| `vicreg` | 28 | 0.443 | 0.848 | 0.417 | 0.820 | 0.449 | 0.651 | 0.567 | 0.478 | 0.886 |
+| `kerjepa` | 29 | 0.442 | 0.837 | 0.414 | 0.808 | 0.446 | 0.648 | 0.560 | 0.477 | 0.884 |
+| `tjepa` | 30 | 0.439 | 0.835 | 0.350 | 0.794 | 0.398 | 0.639 | 0.520 | 0.437 | 0.891 |
+| `scjepa` | 31 | 0.435 | 0.831 | 0.353 | 0.790 | 0.399 | **0.713** | 0.558 | 0.460 | 0.892 |
+| `sadl` | 32 | 0.423 | 0.833 | 0.398 | 0.800 | 0.437 | 0.663 | 0.579 | 0.473 | 0.891 |
+| `cfjepa` | 33 | 0.422 | 0.840 | 0.371 | 0.820 | 0.410 | 0.548 | 0.479 | 0.444 | 0.871 |
+| `lambdajepa` | 34 | 0.407 | 0.802 | 0.383 | 0.768 | 0.414 | 0.604 | 0.522 | 0.451 | 0.868 |
+| `lpjepa` | 35 | 0.401 | 0.815 | 0.382 | 0.784 | 0.415 | 0.622 | 0.544 | 0.451 | 0.872 |
+| `phasejepa` | 36 | 0.388 | 0.823 | 0.364 | 0.789 | 0.402 | 0.637 | 0.548 | 0.437 | 0.878 |
+| `hitsjepa` | 37 | 0.382 | 0.831 | 0.323 | 0.796 | 0.377 | 0.615 | 0.494 | 0.408 | 0.863 |
+| `njepa` | 38 | 0.377 | 0.831 | 0.318 | 0.795 | 0.372 | 0.620 | 0.499 | 0.408 | 0.870 |
+| `gmmjepa` | 39 | 0.360 | 0.824 | 0.299 | 0.787 | 0.354 | 0.610 | 0.477 | 0.393 | 0.862 |
+| `decjepa` | 40 | 0.359 | 0.822 | 0.300 | 0.785 | 0.354 | 0.607 | 0.482 | 0.394 | 0.865 |
+| `variational` | 41 | 0.357 | 0.826 | 0.298 | 0.789 | 0.353 | 0.618 | 0.485 | 0.396 | 0.866 |
+| `ijepa` | 42 | 0.355 | 0.826 | 0.295 | 0.789 | 0.350 | 0.612 | 0.480 | 0.391 | 0.864 |
+| `sjepa` | 43 | 0.355 | 0.826 | 0.296 | 0.790 | 0.351 | 0.613 | 0.479 | 0.392 | 0.865 |
+| `cjepa` | 44 | 0.355 | 0.827 | 0.295 | 0.790 | 0.350 | 0.612 | 0.480 | 0.391 | 0.864 |
+| `rejepa` | 45 | 0.355 | 0.819 | 0.294 | 0.782 | 0.349 | 0.602 | 0.470 | 0.389 | 0.861 |
+| `phijepa` | 46 | 0.355 | 0.828 | 0.295 | 0.791 | 0.351 | 0.613 | 0.476 | 0.391 | 0.863 |
+| `vjepa` | 47 | 0.354 | 0.822 | 0.295 | 0.785 | 0.350 | 0.609 | 0.477 | 0.390 | 0.863 |
+| `madjepa` | 48 | 0.351 | 0.819 | 0.293 | 0.782 | 0.347 | 0.603 | 0.470 | 0.388 | 0.861 |
+| `vjepa21` | 49 | 0.350 | 0.819 | 0.291 | 0.782 | 0.346 | 0.601 | 0.467 | 0.387 | 0.860 |
 
 </details>
 
@@ -967,43 +1019,47 @@ All 200 multivariate series:
 | `midjepa` | 4 | 0.397 | 0.768 | 0.363 | 0.745 | 0.415 | 0.626 | 0.546 | 0.361 | 0.833 |
 | `lindjepa` | 5 | 0.394 | 0.763 | 0.364 | 0.732 | 0.419 | 0.630 | 0.554 | 0.367 | 0.841 |
 | `sadl` | 6 | 0.391 | 0.764 | 0.366 | 0.736 | 0.417 | 0.623 | 0.552 | 0.368 | 0.836 |
-| `lenepa` | 7 | 0.389 | 0.761 | 0.358 | 0.727 | 0.411 | 0.657 | 0.556 | 0.356 | 0.833 |
-| `svreg` | 8 | 0.388 | 0.754 | 0.357 | 0.723 | 0.411 | 0.633 | 0.553 | 0.350 | 0.841 |
-| `lewm` | 9 | 0.388 | 0.760 | 0.358 | 0.730 | 0.413 | 0.630 | 0.552 | 0.367 | 0.839 |
-| `motionjepa` | 10 | 0.387 | 0.758 | 0.357 | 0.727 | 0.410 | 0.634 | 0.553 | 0.361 | 0.839 |
-| `intact-4od-jepa` | 11 | 0.387 | 0.755 | 0.357 | 0.724 | 0.408 | 0.631 | 0.554 | 0.360 | 0.837 |
-| `tdcare` | 12 | 0.385 | 0.766 | 0.355 | 0.734 | 0.408 | 0.648 | 0.553 | 0.360 | 0.837 |
-| `logcosh` | 13 | 0.385 | 0.758 | 0.355 | 0.727 | 0.409 | 0.633 | 0.549 | 0.360 | 0.840 |
-| `straight` | 14 | 0.383 | 0.775 | 0.354 | 0.745 | 0.406 | 0.640 | 0.552 | 0.363 | 0.837 |
-| `subjepa` | 15 | 0.383 | 0.756 | 0.356 | 0.725 | 0.409 | 0.629 | 0.548 | 0.362 | 0.840 |
-| `adajepa` | 16 | 0.375 | 0.762 | 0.346 | 0.736 | 0.395 | 0.619 | 0.532 | 0.347 | 0.832 |
-| `scorejepa` | 17 | 0.368 | 0.747 | 0.341 | 0.718 | 0.395 | 0.624 | 0.546 | 0.357 | 0.835 |
-| `vicreg` | 18 | 0.363 | 0.745 | 0.338 | 0.717 | 0.388 | 0.619 | 0.534 | 0.354 | 0.831 |
-| `salt` | 19 | 0.362 | 0.753 | 0.335 | 0.728 | 0.386 | 0.623 | 0.532 | 0.347 | 0.831 |
-| `madjepa` | 20 | 0.360 | 0.751 | 0.334 | 0.726 | 0.385 | 0.622 | 0.536 | 0.352 | 0.831 |
-| `lpjepa` | 21 | 0.358 | 0.730 | 0.333 | 0.699 | 0.385 | 0.617 | 0.537 | 0.368 | 0.835 |
-| `ststjepa` | 22 | 0.357 | 0.744 | 0.331 | 0.718 | 0.383 | 0.623 | 0.535 | 0.348 | 0.831 |
-| `lambdajepa` | 23 | 0.356 | 0.738 | 0.330 | 0.710 | 0.381 | 0.618 | 0.531 | 0.353 | 0.830 |
-| `lejepa` (default) | 24 | 0.354 | 0.738 | 0.328 | 0.710 | 0.380 | 0.620 | 0.528 | 0.346 | 0.829 |
-| `kerjepa` | 25 | 0.354 | 0.739 | 0.328 | 0.711 | 0.379 | 0.619 | 0.527 | 0.349 | 0.829 |
-| `harjepa` | 26 | 0.352 | 0.733 | 0.327 | 0.705 | 0.378 | 0.614 | 0.526 | 0.344 | 0.826 |
-| `tsjepa` | 27 | 0.350 | 0.771 | 0.313 | 0.743 | 0.370 | 0.683 | **0.566** | 0.377 | **0.851** |
-| `variational` | 28 | 0.317 | 0.758 | 0.276 | 0.726 | 0.342 | 0.687 | 0.527 | 0.328 | 0.843 |
-| `tjepa` | 29 | 0.310 | 0.763 | 0.263 | 0.736 | 0.341 | 0.683 | 0.488 | 0.316 | 0.838 |
-| `phijepa` | 30 | 0.308 | 0.753 | 0.270 | 0.727 | 0.337 | 0.686 | 0.510 | 0.316 | 0.840 |
-| `cjepa` | 31 | 0.308 | 0.753 | 0.267 | 0.722 | 0.331 | 0.689 | 0.516 | 0.316 | 0.836 |
-| `ijepa` | 32 | 0.306 | 0.747 | 0.268 | 0.718 | 0.330 | 0.683 | 0.518 | 0.315 | 0.834 |
-| `sjepa` | 33 | 0.305 | 0.751 | 0.263 | 0.722 | 0.328 | 0.678 | 0.515 | 0.326 | 0.836 |
-| `hitsjepa` | 34 | 0.304 | 0.748 | 0.261 | 0.716 | 0.324 | 0.666 | 0.480 | 0.301 | 0.828 |
-| `vjepa` | 35 | 0.298 | 0.748 | 0.258 | 0.718 | 0.324 | 0.690 | 0.504 | 0.306 | 0.831 |
-| `rejepa` | 36 | 0.297 | 0.738 | 0.254 | 0.706 | 0.320 | 0.667 | 0.483 | 0.316 | 0.828 |
-| `njepa` | 37 | 0.295 | 0.735 | 0.254 | 0.701 | 0.317 | 0.687 | 0.518 | 0.326 | 0.831 |
-| `vjepa21` | 38 | 0.294 | 0.742 | 0.252 | 0.711 | 0.319 | 0.668 | 0.485 | 0.300 | 0.826 |
-| `gmmjepa` | 39 | 0.289 | 0.740 | 0.246 | 0.707 | 0.316 | 0.676 | 0.494 | 0.305 | 0.829 |
-| `decjepa` | 40 | 0.277 | 0.738 | 0.235 | 0.705 | 0.311 | 0.675 | 0.490 | 0.291 | 0.826 |
-| `strokejepa` | 41 | 0.272 | 0.756 | 0.228 | 0.719 | 0.302 | 0.656 | 0.448 | 0.305 | 0.826 |
-| `dpc` | 42 | 0.232 | 0.706 | 0.185 | 0.662 | 0.272 | 0.648 | 0.428 | 0.277 | 0.806 |
-| `scjepa` | 43 | 0.171 | 0.645 | 0.122 | 0.589 | 0.180 | **0.763** | 0.349 | 0.204 | 0.780 |
+| `phasejepa` | 7 | 0.391 | 0.752 | 0.361 | 0.724 | 0.414 | 0.644 | 0.522 | 0.347 | 0.823 |
+| `lenepa` | 8 | 0.389 | 0.761 | 0.358 | 0.727 | 0.411 | 0.657 | 0.556 | 0.356 | 0.833 |
+| `svreg` | 9 | 0.388 | 0.754 | 0.357 | 0.723 | 0.411 | 0.633 | 0.553 | 0.350 | 0.841 |
+| `lewm` | 10 | 0.388 | 0.760 | 0.358 | 0.730 | 0.413 | 0.630 | 0.552 | 0.367 | 0.839 |
+| `migreg` | 11 | 0.388 | 0.759 | 0.358 | 0.729 | 0.411 | 0.627 | 0.552 | 0.365 | 0.840 |
+| `motionjepa` | 12 | 0.387 | 0.758 | 0.357 | 0.727 | 0.410 | 0.634 | 0.553 | 0.361 | 0.839 |
+| `intact-4od-jepa` | 13 | 0.387 | 0.755 | 0.357 | 0.724 | 0.408 | 0.631 | 0.554 | 0.360 | 0.837 |
+| `rewm` | 14 | 0.385 | 0.756 | 0.356 | 0.726 | 0.411 | 0.626 | 0.549 | 0.368 | 0.839 |
+| `tdcare` | 15 | 0.385 | 0.766 | 0.355 | 0.734 | 0.408 | 0.648 | 0.553 | 0.360 | 0.837 |
+| `logcosh` | 16 | 0.385 | 0.758 | 0.355 | 0.727 | 0.409 | 0.633 | 0.549 | 0.360 | 0.840 |
+| `straight` | 17 | 0.383 | 0.775 | 0.354 | 0.745 | 0.406 | 0.640 | 0.552 | 0.363 | 0.837 |
+| `subjepa` | 18 | 0.383 | 0.756 | 0.356 | 0.725 | 0.409 | 0.629 | 0.548 | 0.362 | 0.840 |
+| `adajepa` | 19 | 0.375 | 0.762 | 0.346 | 0.736 | 0.395 | 0.619 | 0.532 | 0.347 | 0.832 |
+| `apjepa` | 20 | 0.373 | 0.745 | 0.346 | 0.716 | 0.400 | 0.619 | 0.540 | 0.355 | 0.832 |
+| `scorejepa` | 21 | 0.368 | 0.747 | 0.341 | 0.718 | 0.395 | 0.624 | 0.546 | 0.357 | 0.835 |
+| `vicreg` | 22 | 0.363 | 0.745 | 0.338 | 0.717 | 0.388 | 0.619 | 0.534 | 0.354 | 0.831 |
+| `salt` | 23 | 0.362 | 0.753 | 0.335 | 0.728 | 0.386 | 0.623 | 0.532 | 0.347 | 0.831 |
+| `madjepa` | 24 | 0.360 | 0.751 | 0.334 | 0.726 | 0.385 | 0.622 | 0.536 | 0.352 | 0.831 |
+| `lpjepa` | 25 | 0.358 | 0.730 | 0.333 | 0.699 | 0.385 | 0.617 | 0.537 | 0.368 | 0.835 |
+| `ststjepa` | 26 | 0.357 | 0.744 | 0.331 | 0.718 | 0.383 | 0.623 | 0.535 | 0.348 | 0.831 |
+| `lambdajepa` | 27 | 0.356 | 0.738 | 0.330 | 0.710 | 0.381 | 0.618 | 0.531 | 0.353 | 0.830 |
+| `lejepa` (default) | 28 | 0.354 | 0.738 | 0.328 | 0.710 | 0.380 | 0.620 | 0.528 | 0.346 | 0.829 |
+| `kerjepa` | 29 | 0.354 | 0.739 | 0.328 | 0.711 | 0.379 | 0.619 | 0.527 | 0.349 | 0.829 |
+| `harjepa` | 30 | 0.352 | 0.733 | 0.327 | 0.705 | 0.378 | 0.614 | 0.526 | 0.344 | 0.826 |
+| `tsjepa` | 31 | 0.350 | 0.771 | 0.313 | 0.743 | 0.370 | 0.683 | **0.566** | 0.377 | **0.851** |
+| `variational` | 32 | 0.317 | 0.758 | 0.276 | 0.726 | 0.342 | 0.687 | 0.527 | 0.328 | 0.843 |
+| `tjepa` | 33 | 0.310 | 0.763 | 0.263 | 0.736 | 0.341 | 0.683 | 0.488 | 0.316 | 0.838 |
+| `phijepa` | 34 | 0.308 | 0.753 | 0.270 | 0.727 | 0.337 | 0.686 | 0.510 | 0.316 | 0.840 |
+| `cjepa` | 35 | 0.308 | 0.753 | 0.267 | 0.722 | 0.331 | 0.689 | 0.516 | 0.316 | 0.836 |
+| `ijepa` | 36 | 0.306 | 0.747 | 0.268 | 0.718 | 0.330 | 0.683 | 0.518 | 0.315 | 0.834 |
+| `sjepa` | 37 | 0.305 | 0.751 | 0.263 | 0.722 | 0.328 | 0.678 | 0.515 | 0.326 | 0.836 |
+| `hitsjepa` | 38 | 0.304 | 0.748 | 0.261 | 0.716 | 0.324 | 0.666 | 0.480 | 0.301 | 0.828 |
+| `vjepa` | 39 | 0.298 | 0.748 | 0.258 | 0.718 | 0.324 | 0.690 | 0.504 | 0.306 | 0.831 |
+| `rejepa` | 40 | 0.297 | 0.738 | 0.254 | 0.706 | 0.320 | 0.667 | 0.483 | 0.316 | 0.828 |
+| `njepa` | 41 | 0.295 | 0.735 | 0.254 | 0.701 | 0.317 | 0.687 | 0.518 | 0.326 | 0.831 |
+| `vjepa21` | 42 | 0.294 | 0.742 | 0.252 | 0.711 | 0.319 | 0.668 | 0.485 | 0.300 | 0.826 |
+| `gmmjepa` | 43 | 0.289 | 0.740 | 0.246 | 0.707 | 0.316 | 0.676 | 0.494 | 0.305 | 0.829 |
+| `decjepa` | 44 | 0.277 | 0.738 | 0.235 | 0.705 | 0.311 | 0.675 | 0.490 | 0.291 | 0.826 |
+| `strokejepa` | 45 | 0.272 | 0.756 | 0.228 | 0.719 | 0.302 | 0.656 | 0.448 | 0.305 | 0.826 |
+| `dpc` | 46 | 0.232 | 0.706 | 0.185 | 0.662 | 0.272 | 0.648 | 0.428 | 0.277 | 0.806 |
+| `scjepa` | 47 | 0.171 | 0.645 | 0.122 | 0.589 | 0.180 | **0.763** | 0.349 | 0.204 | 0.780 |
 
 All 870 univariate series:
 
@@ -1018,40 +1074,44 @@ All 870 univariate series:
 | `intact-4od-jepa` | 7 | 0.462 | 0.862 | 0.435 | 0.830 | 0.475 | 0.706 | **0.628** | 0.504 | 0.905 |
 | `strokejepa` | 8 | 0.462 | **0.877** | 0.409 | **0.853** | 0.457 | 0.701 | 0.610 | 0.496 | 0.908 |
 | `lindjepa` | 9 | 0.462 | 0.860 | 0.431 | 0.827 | 0.472 | 0.705 | 0.622 | 0.502 | 0.906 |
-| `straight` | 10 | 0.460 | 0.856 | 0.432 | 0.824 | 0.471 | 0.699 | 0.619 | 0.499 | 0.904 |
-| `lewm` | 11 | 0.459 | 0.862 | 0.430 | 0.831 | 0.469 | 0.705 | 0.620 | 0.499 | 0.904 |
-| `subjepa` | 12 | 0.457 | 0.859 | 0.430 | 0.826 | 0.469 | 0.701 | 0.617 | 0.497 | 0.904 |
-| `motionjepa` | 13 | 0.457 | 0.861 | 0.428 | 0.829 | 0.467 | 0.702 | 0.617 | 0.497 | 0.904 |
-| `svreg` | 14 | 0.457 | 0.859 | 0.424 | 0.826 | 0.465 | 0.699 | 0.611 | 0.495 | 0.902 |
-| `logcosh` | 15 | 0.456 | 0.859 | 0.427 | 0.827 | 0.466 | 0.699 | 0.615 | 0.495 | 0.903 |
-| `tdcare` | 16 | 0.455 | 0.858 | 0.429 | 0.825 | 0.466 | 0.695 | 0.611 | 0.496 | 0.901 |
-| `midjepa` | 17 | 0.454 | 0.848 | 0.423 | 0.818 | 0.455 | 0.667 | 0.587 | 0.484 | 0.895 |
-| `salt` | 18 | 0.454 | 0.856 | 0.428 | 0.827 | 0.461 | 0.673 | 0.584 | 0.489 | 0.891 |
-| `adajepa` | 19 | 0.450 | 0.849 | 0.419 | 0.819 | 0.455 | 0.668 | 0.582 | 0.484 | 0.900 |
-| `sadl` | 20 | 0.445 | 0.865 | 0.422 | 0.834 | 0.465 | 0.694 | 0.616 | 0.497 | 0.901 |
-| `scorejepa` | 21 | 0.444 | 0.837 | 0.416 | 0.802 | 0.451 | 0.674 | 0.588 | 0.481 | 0.895 |
-| `ststjepa` | 22 | 0.432 | 0.844 | 0.408 | 0.815 | 0.441 | 0.649 | 0.562 | 0.470 | 0.881 |
-| `harjepa` | 23 | 0.427 | 0.828 | 0.402 | 0.797 | 0.434 | 0.631 | 0.544 | 0.462 | 0.875 |
-| `vicreg` | 24 | 0.426 | 0.848 | 0.403 | 0.820 | 0.435 | 0.635 | 0.550 | 0.460 | 0.877 |
-| `lejepa` (default) | 25 | 0.425 | 0.838 | 0.400 | 0.809 | 0.431 | 0.630 | 0.541 | 0.459 | 0.876 |
-| `hitsjepa` | 26 | 0.424 | 0.855 | 0.360 | 0.824 | 0.412 | 0.652 | 0.539 | 0.438 | 0.881 |
-| `kerjepa` | 27 | 0.423 | 0.838 | 0.397 | 0.809 | 0.427 | 0.625 | 0.536 | 0.454 | 0.874 |
-| `scjepa` | 28 | 0.420 | 0.844 | 0.336 | 0.804 | 0.387 | **0.719** | 0.557 | 0.457 | 0.891 |
-| `cfjepa` | 29 | 0.415 | 0.838 | 0.365 | 0.814 | 0.402 | 0.544 | 0.474 | 0.435 | 0.867 |
-| `njepa` | 30 | 0.410 | 0.845 | 0.353 | 0.811 | 0.406 | 0.634 | 0.527 | 0.427 | 0.876 |
-| `decjepa` | 31 | 0.403 | 0.857 | 0.342 | 0.827 | 0.396 | 0.653 | 0.538 | 0.429 | 0.880 |
-| `gmmjepa` | 32 | 0.400 | 0.860 | 0.341 | 0.830 | 0.397 | 0.647 | 0.535 | 0.429 | 0.878 |
-| `cjepa` | 33 | 0.396 | 0.862 | 0.339 | 0.832 | 0.395 | 0.654 | 0.545 | 0.431 | 0.884 |
-| `sjepa` | 34 | 0.394 | 0.860 | 0.337 | 0.829 | 0.393 | 0.652 | 0.540 | 0.430 | 0.883 |
-| `phijepa` | 35 | 0.394 | 0.861 | 0.335 | 0.832 | 0.391 | 0.648 | 0.528 | 0.426 | 0.879 |
-| `lambdajepa` | 36 | 0.394 | 0.812 | 0.372 | 0.778 | 0.404 | 0.599 | 0.511 | 0.438 | 0.861 |
-| `ijepa` | 37 | 0.394 | 0.860 | 0.337 | 0.830 | 0.393 | 0.652 | 0.540 | 0.430 | 0.882 |
-| `vjepa` | 38 | 0.389 | 0.855 | 0.332 | 0.824 | 0.387 | 0.646 | 0.527 | 0.425 | 0.879 |
-| `variational` | 39 | 0.387 | 0.855 | 0.337 | 0.824 | 0.394 | 0.657 | 0.539 | 0.429 | 0.881 |
-| `madjepa` | 40 | 0.386 | 0.840 | 0.361 | 0.810 | 0.400 | 0.627 | 0.532 | 0.456 | 0.881 |
-| `vjepa21` | 41 | 0.381 | 0.850 | 0.321 | 0.818 | 0.378 | 0.640 | 0.513 | 0.415 | 0.873 |
-| `lpjepa` | 42 | 0.375 | 0.809 | 0.356 | 0.775 | 0.392 | 0.596 | 0.511 | 0.429 | 0.860 |
-| `rejepa` | 43 | 0.373 | 0.838 | 0.314 | 0.802 | 0.371 | 0.624 | 0.499 | 0.407 | 0.868 |
+| `migreg` | 10 | 0.461 | 0.863 | 0.433 | 0.831 | 0.472 | 0.706 | 0.623 | 0.500 | 0.905 |
+| `straight` | 11 | 0.460 | 0.856 | 0.432 | 0.824 | 0.471 | 0.699 | 0.619 | 0.499 | 0.904 |
+| `lewm` | 12 | 0.459 | 0.862 | 0.430 | 0.831 | 0.469 | 0.705 | 0.620 | 0.499 | 0.904 |
+| `subjepa` | 13 | 0.457 | 0.859 | 0.430 | 0.826 | 0.469 | 0.701 | 0.617 | 0.497 | 0.904 |
+| `motionjepa` | 14 | 0.457 | 0.861 | 0.428 | 0.829 | 0.467 | 0.702 | 0.617 | 0.497 | 0.904 |
+| `svreg` | 15 | 0.457 | 0.859 | 0.424 | 0.826 | 0.465 | 0.699 | 0.611 | 0.495 | 0.902 |
+| `logcosh` | 16 | 0.456 | 0.859 | 0.427 | 0.827 | 0.466 | 0.699 | 0.615 | 0.495 | 0.903 |
+| `rewm` | 17 | 0.456 | 0.856 | 0.428 | 0.823 | 0.466 | 0.697 | 0.610 | 0.495 | 0.903 |
+| `tdcare` | 18 | 0.455 | 0.858 | 0.429 | 0.825 | 0.466 | 0.695 | 0.611 | 0.496 | 0.901 |
+| `apjepa` | 19 | 0.455 | 0.833 | 0.424 | 0.799 | 0.462 | 0.680 | 0.602 | 0.490 | 0.900 |
+| `midjepa` | 20 | 0.454 | 0.848 | 0.423 | 0.818 | 0.455 | 0.667 | 0.587 | 0.484 | 0.895 |
+| `salt` | 21 | 0.454 | 0.856 | 0.428 | 0.827 | 0.461 | 0.673 | 0.584 | 0.489 | 0.891 |
+| `adajepa` | 22 | 0.450 | 0.849 | 0.419 | 0.819 | 0.455 | 0.668 | 0.582 | 0.484 | 0.900 |
+| `sadl` | 23 | 0.445 | 0.865 | 0.422 | 0.834 | 0.465 | 0.694 | 0.616 | 0.497 | 0.901 |
+| `scorejepa` | 24 | 0.444 | 0.837 | 0.416 | 0.802 | 0.451 | 0.674 | 0.588 | 0.481 | 0.895 |
+| `ststjepa` | 25 | 0.432 | 0.844 | 0.408 | 0.815 | 0.441 | 0.649 | 0.562 | 0.470 | 0.881 |
+| `harjepa` | 26 | 0.427 | 0.828 | 0.402 | 0.797 | 0.434 | 0.631 | 0.544 | 0.462 | 0.875 |
+| `vicreg` | 27 | 0.426 | 0.848 | 0.403 | 0.820 | 0.435 | 0.635 | 0.550 | 0.460 | 0.877 |
+| `lejepa` (default) | 28 | 0.425 | 0.838 | 0.400 | 0.809 | 0.431 | 0.630 | 0.541 | 0.459 | 0.876 |
+| `hitsjepa` | 29 | 0.424 | 0.855 | 0.360 | 0.824 | 0.412 | 0.652 | 0.539 | 0.438 | 0.881 |
+| `kerjepa` | 30 | 0.423 | 0.838 | 0.397 | 0.809 | 0.427 | 0.625 | 0.536 | 0.454 | 0.874 |
+| `scjepa` | 31 | 0.420 | 0.844 | 0.336 | 0.804 | 0.387 | **0.719** | 0.557 | 0.457 | 0.891 |
+| `cfjepa` | 32 | 0.415 | 0.838 | 0.365 | 0.814 | 0.402 | 0.544 | 0.474 | 0.435 | 0.867 |
+| `njepa` | 33 | 0.410 | 0.845 | 0.353 | 0.811 | 0.406 | 0.634 | 0.527 | 0.427 | 0.876 |
+| `decjepa` | 34 | 0.403 | 0.857 | 0.342 | 0.827 | 0.396 | 0.653 | 0.538 | 0.429 | 0.880 |
+| `gmmjepa` | 35 | 0.400 | 0.860 | 0.341 | 0.830 | 0.397 | 0.647 | 0.535 | 0.429 | 0.878 |
+| `cjepa` | 36 | 0.396 | 0.862 | 0.339 | 0.832 | 0.395 | 0.654 | 0.545 | 0.431 | 0.884 |
+| `phasejepa` | 37 | 0.396 | 0.827 | 0.371 | 0.793 | 0.409 | 0.631 | 0.548 | 0.448 | 0.876 |
+| `sjepa` | 38 | 0.394 | 0.860 | 0.337 | 0.829 | 0.393 | 0.652 | 0.540 | 0.430 | 0.883 |
+| `phijepa` | 39 | 0.394 | 0.861 | 0.335 | 0.832 | 0.391 | 0.648 | 0.528 | 0.426 | 0.879 |
+| `lambdajepa` | 40 | 0.394 | 0.812 | 0.372 | 0.778 | 0.404 | 0.599 | 0.511 | 0.438 | 0.861 |
+| `ijepa` | 41 | 0.394 | 0.860 | 0.337 | 0.830 | 0.393 | 0.652 | 0.540 | 0.430 | 0.882 |
+| `vjepa` | 42 | 0.389 | 0.855 | 0.332 | 0.824 | 0.387 | 0.646 | 0.527 | 0.425 | 0.879 |
+| `variational` | 43 | 0.387 | 0.855 | 0.337 | 0.824 | 0.394 | 0.657 | 0.539 | 0.429 | 0.881 |
+| `madjepa` | 44 | 0.386 | 0.840 | 0.361 | 0.810 | 0.400 | 0.627 | 0.532 | 0.456 | 0.881 |
+| `vjepa21` | 45 | 0.381 | 0.850 | 0.321 | 0.818 | 0.378 | 0.640 | 0.513 | 0.415 | 0.873 |
+| `lpjepa` | 46 | 0.375 | 0.809 | 0.356 | 0.775 | 0.392 | 0.596 | 0.511 | 0.429 | 0.860 |
+| `rejepa` | 47 | 0.373 | 0.838 | 0.314 | 0.802 | 0.371 | 0.624 | 0.499 | 0.407 | 0.868 |
 
 </details>
 
@@ -1361,6 +1421,10 @@ of 33 on the univariate one.
 | `tdcare` | 0.385 (1 of 24) | 0.366 (1 of 24) | 0.373 (7 of 33) | 0.462 (1 of 33) |
 | `intact-4od-jepa` | 0.388 (1 of 24) | 0.366 (1 of 24) | 0.407 (2 of 33) | 0.467 (1 of 33) |
 | `adajepa` | 0.395 (1 of 24) | 0.357 (1 of 24) | 0.382 (6 of 33) | 0.456 (1 of 33) |
+| `rewm` | 0.380 (1 of 24) | 0.367 (1 of 24) | 0.383 (6 of 33) | 0.462 (1 of 33) |
+| `migreg` | 0.386 (1 of 24) | 0.365 (1 of 24) | 0.394 (3 of 33) | 0.465 (1 of 33) |
+| `apjepa` | 0.370 (1 of 24) | 0.363 (1 of 24) | 0.413 (2 of 33) | 0.473 (1 of 33) |
+| `phasejepa` | 0.376 (1 of 24) | 0.361 (1 of 24) | 0.360 (9 of 33) | 0.426 (1 of 33) |
 
 Highest published means: multivariate CNN 0.313, OmniAnomaly 0.312, PCA 0.310; univariate Sub-PCA 0.423, KShapeAD 0.401, POLY 0.390.
 
@@ -1372,16 +1436,18 @@ Every run has the nine measures of TSB-AD, computed with `jepa_od.metrics` (184,
 tables of Section 4.3.1 show them; the full set per list, score and training is
 `results/leaderboard/tsb_nine_measures.csv`.
 
-* AUC-PR and Standard-F1 rank the 43 versions like VUS-PR (rank correlation 0.87 to 0.99), the
-  event-based and range-based F1 nearly so (0.71 to 0.90). VUS-ROC and AUC-ROC do so less (0.45 to 0.74).
+* AUC-PR and Standard-F1 rank the 47 versions like VUS-PR (rank correlation 0.89 to 0.99), the
+  event-based and range-based F1 nearly so (0.69 to 0.90). VUS-ROC and AUC-ROC do so less (0.47 to 0.71).
 * PA-F1 turns the multivariate table around (rank correlation −0.25): TSB-AD's own PCA has the highest
-  PA-F1 of all rows (0.791) and is 29th of 45 by VUS-PR, and `scjepa`, last by VUS-PR, has the
+  PA-F1 of all rows (0.791) and is 33rd of 49 by VUS-PR, and `scjepa`, last by VUS-PR, has the
   fifth-highest PA-F1 of the versions. The highest is that of `adajepa` (0.738), ahead of `straight`
   (0.728).
 * The comparisons this report rests on do not depend on the measure: `vicreg`, `lewm`, `subjepa`,
   `straight` and `intact-4od-jepa` are above the default on all nine measures on both sets, and training
   the default helps on all nine. `adajepa` is above the default on all nine on the univariate set and on
-  eight on the multivariate set. "The EMA versions are worse" holds for the precision-recall measures only.
+  eight on the multivariate set. Of the four newest, `migreg` is above it on all nine on both sets and
+  `phasejepa` on none on the univariate set. "The EMA versions are worse" holds for the precision-recall
+  measures only.
 * On the 870 univariate series the control without a network (raw patches, `embed`) is first on two of
   nine measures, VUS-PR included (0.508; the best version has 0.495). `glimpse` is first on three.
 
@@ -1393,8 +1459,8 @@ measure (score `pred`):
 
 | set | VUS-ROC | AUC-PR | AUC-ROC | Standard-F1 | PA-F1 | Event-based-F1 | R-based-F1 | Affiliation-F |
 |---|---|---|---|---|---|---|---|---|
-| TSB-AD-M (43 versions) | +0.69 | +0.99 | +0.74 | +0.99 | -0.25 | +0.87 | +0.71 | +0.52 |
-| TSB-AD-U (43 versions) | +0.60 | +0.87 | +0.45 | +0.92 | +0.86 | +0.90 | +0.80 | +0.89 |
+| TSB-AD-M (47 versions) | +0.66 | +0.99 | +0.71 | +0.98 | -0.25 | +0.86 | +0.69 | +0.49 |
+| TSB-AD-U (47 versions) | +0.60 | +0.89 | +0.47 | +0.93 | +0.86 | +0.90 | +0.82 | +0.89 |
 
 Mean difference A − B over the series of a set, for each measure; in brackets the share of series on
 which A is better among those where the two differ. No tests.
@@ -1757,14 +1823,15 @@ All tests, the other two scores, the means per source dataset and the costs are 
 `results/tsb_four_report.md`, `results/tsb_intact_report.md` and `results/tsb_ada_report.md` and in Sections
 7.21 to 7.24 of `REPORT.md`.
 
-#### 4.3.11 All 43 versions with three seeds
+#### 4.3.11 All 47 versions with three seeds
 
-Every version has the seeds 42, 0 and 1 with the default score: the first 37 from Section 4.3.9, the six
-others from Section 4.3.10. The two tables give the mean VUS-PR of the trained version with each seed and
-over the three, sorted by the mean of the three; then the largest difference between two seeds, and the
+Every version has the seeds 42, 0 and 1 with the default score: the first 37 from Section 4.3.9, six
+from Section 4.3.10 and the four newest from Section 4.3.12. The two tables give the mean VUS-PR of the
+trained version with each seed and over the three, sorted by the mean of the three; then the largest
+difference between two seeds, and the
 mean of the three seeds for the same network with zero training epochs. The highest value of a column is
 bold. The tables hold no tests: the planned tests against the default and against the zero-epoch control
-are in the two sections named. The versions on the network of `lewm` share its zero-epoch runs, and
+are in the three sections named. The versions on the network of `lewm` share its zero-epoch runs, and
 `adajepa` with zero epochs still learns while it scores.
 
 All 200 multivariate series:
@@ -1777,100 +1844,217 @@ All 200 multivariate series:
 | `adajepa` | 4 | 0.394 | 0.394 | 0.393 | 0.393 | 0.002 | 0.370 |
 | `sadl` | 5 | 0.393 | 0.395 | 0.388 | 0.392 | 0.006 | 0.345 |
 | `intact-4od-jepa` | 6 | 0.393 | 0.388 | 0.392 | 0.391 | 0.005 | 0.364 |
-| `lewm` | 7 | 0.392 | 0.389 | 0.391 | 0.391 | 0.003 | 0.364 |
-| `tdcare` | 8 | 0.390 | 0.388 | 0.392 | 0.390 | 0.004 | 0.364 |
-| `midjepa` | 9 | 0.391 | 0.387 | 0.390 | 0.389 | 0.004 | 0.389 |
-| `motionjepa` | 10 | 0.389 | 0.386 | 0.388 | 0.388 | 0.002 | 0.364 |
-| `logcosh` | 11 | 0.388 | 0.383 | 0.383 | 0.385 | 0.005 | 0.364 |
-| `svreg` | 12 | 0.385 | 0.380 | 0.384 | 0.383 | 0.005 | 0.353 |
-| `subjepa` | 13 | 0.385 | 0.381 | 0.382 | 0.383 | 0.004 | 0.364 |
-| `madjepa` | 14 | 0.365 | 0.364 | 0.364 | 0.365 | 0.001 | 0.349 |
-| `vicreg` | 15 | 0.363 | 0.364 | 0.363 | 0.363 | 0.001 | 0.348 |
-| `scorejepa` | 16 | 0.363 | 0.360 | 0.362 | 0.362 | 0.002 | 0.346 |
-| `ststjepa` | 17 | 0.358 | 0.359 | 0.358 | 0.358 | 0.001 | 0.348 |
-| `lambdajepa` | 18 | 0.357 | 0.358 | 0.356 | 0.357 | 0.001 | 0.348 |
-| `lpjepa` | 19 | 0.356 | 0.357 | 0.356 | 0.356 | 0.001 | 0.348 |
-| `lejepa` (default) | 20 | 0.352 | 0.353 | 0.352 | 0.352 | 0.001 | 0.348 |
-| `glimpse` | 21 | 0.350 | 0.357 | 0.349 | 0.352 | 0.008 | 0.172 |
-| `kerjepa` | 22 | 0.351 | 0.353 | 0.351 | 0.352 | 0.001 | 0.348 |
-| `lenepa` | 23 | 0.348 | 0.353 | 0.355 | 0.352 | 0.007 | 0.351 |
-| `harjepa` | 24 | 0.347 | 0.349 | 0.348 | 0.348 | 0.002 | 0.348 |
-| `tsjepa` | 25 | 0.334 | 0.344 | 0.332 | 0.336 | 0.012 | 0.177 |
-| `tjepa` | 26 | 0.311 | 0.354 | 0.341 | 0.335 | 0.043 | 0.160 |
-| `cjepa` | 27 | 0.301 | 0.307 | 0.303 | 0.304 | 0.006 | 0.139 |
-| `variational` | 28 | 0.305 | 0.295 | 0.311 | 0.304 | 0.016 | 0.145 |
-| `sjepa` | 29 | 0.302 | 0.301 | 0.306 | 0.303 | 0.004 | 0.139 |
-| `salt` | 30 | 0.310 | 0.302 | 0.289 | 0.300 | 0.021 | 0.130 |
-| `phijepa` | 31 | 0.308 | 0.294 | 0.291 | 0.298 | 0.016 | 0.115 |
-| `hitsjepa` | 32 | 0.289 | 0.304 | 0.296 | 0.297 | 0.015 | 0.136 |
-| `ijepa` | 33 | 0.295 | 0.297 | 0.295 | 0.296 | 0.002 | 0.139 |
-| `gmmjepa` | 34 | 0.279 | 0.293 | 0.312 | 0.294 | 0.033 | 0.139 |
-| `vjepa` | 35 | 0.286 | 0.280 | 0.300 | 0.288 | 0.020 | 0.139 |
-| `rejepa` | 36 | 0.286 | 0.274 | 0.286 | 0.282 | 0.012 | 0.147 |
-| `vjepa21` | 37 | 0.297 | 0.261 | 0.281 | 0.280 | 0.036 | 0.147 |
-| `strokejepa` | 38 | 0.265 | 0.296 | 0.271 | 0.277 | 0.030 | 0.146 |
-| `njepa` | 39 | 0.274 | 0.276 | 0.274 | 0.275 | 0.002 | 0.139 |
-| `decjepa` | 40 | 0.267 | 0.271 | 0.285 | 0.274 | 0.018 | 0.136 |
-| `cfjepa` | 41 | 0.265 | 0.248 | 0.245 | 0.253 | 0.019 | 0.225 |
-| `dpc` | 42 | 0.218 | 0.218 | 0.222 | 0.219 | 0.005 | 0.147 |
-| `scjepa` | 43 | 0.128 | 0.130 | 0.133 | 0.130 | 0.005 | 0.118 |
+| `migreg` | 7 | 0.392 | 0.390 | 0.391 | 0.391 | 0.001 | 0.364 |
+| `lewm` | 8 | 0.392 | 0.389 | 0.391 | 0.391 | 0.003 | 0.364 |
+| `tdcare` | 9 | 0.390 | 0.388 | 0.392 | 0.390 | 0.004 | 0.364 |
+| `midjepa` | 10 | 0.391 | 0.387 | 0.390 | 0.389 | 0.004 | 0.389 |
+| `motionjepa` | 11 | 0.389 | 0.386 | 0.388 | 0.388 | 0.002 | 0.364 |
+| `logcosh` | 12 | 0.388 | 0.383 | 0.383 | 0.385 | 0.005 | 0.364 |
+| `rewm` | 13 | 0.385 | 0.383 | 0.385 | 0.384 | 0.003 | 0.364 |
+| `svreg` | 14 | 0.385 | 0.380 | 0.384 | 0.383 | 0.005 | 0.353 |
+| `phasejepa` | 15 | 0.382 | 0.383 | 0.383 | 0.383 | 0.001 | 0.380 |
+| `subjepa` | 16 | 0.385 | 0.381 | 0.382 | 0.383 | 0.004 | 0.364 |
+| `apjepa` | 17 | 0.371 | 0.371 | 0.371 | 0.371 | 0.000 | 0.365 |
+| `madjepa` | 18 | 0.365 | 0.364 | 0.364 | 0.365 | 0.001 | 0.349 |
+| `vicreg` | 19 | 0.363 | 0.364 | 0.363 | 0.363 | 0.001 | 0.348 |
+| `scorejepa` | 20 | 0.363 | 0.360 | 0.362 | 0.362 | 0.002 | 0.346 |
+| `ststjepa` | 21 | 0.358 | 0.359 | 0.358 | 0.358 | 0.001 | 0.348 |
+| `lambdajepa` | 22 | 0.357 | 0.358 | 0.356 | 0.357 | 0.001 | 0.348 |
+| `lpjepa` | 23 | 0.356 | 0.357 | 0.356 | 0.356 | 0.001 | 0.348 |
+| `lejepa` (default) | 24 | 0.352 | 0.353 | 0.352 | 0.352 | 0.001 | 0.348 |
+| `glimpse` | 25 | 0.350 | 0.357 | 0.349 | 0.352 | 0.008 | 0.172 |
+| `kerjepa` | 26 | 0.351 | 0.353 | 0.351 | 0.352 | 0.001 | 0.348 |
+| `lenepa` | 27 | 0.348 | 0.353 | 0.355 | 0.352 | 0.007 | 0.351 |
+| `harjepa` | 28 | 0.347 | 0.349 | 0.348 | 0.348 | 0.002 | 0.348 |
+| `tsjepa` | 29 | 0.334 | 0.344 | 0.332 | 0.336 | 0.012 | 0.177 |
+| `tjepa` | 30 | 0.311 | 0.354 | 0.341 | 0.335 | 0.043 | 0.160 |
+| `cjepa` | 31 | 0.301 | 0.307 | 0.303 | 0.304 | 0.006 | 0.139 |
+| `variational` | 32 | 0.305 | 0.295 | 0.311 | 0.304 | 0.016 | 0.145 |
+| `sjepa` | 33 | 0.302 | 0.301 | 0.306 | 0.303 | 0.004 | 0.139 |
+| `salt` | 34 | 0.310 | 0.302 | 0.289 | 0.300 | 0.021 | 0.130 |
+| `phijepa` | 35 | 0.308 | 0.294 | 0.291 | 0.298 | 0.016 | 0.115 |
+| `hitsjepa` | 36 | 0.289 | 0.304 | 0.296 | 0.297 | 0.015 | 0.136 |
+| `ijepa` | 37 | 0.295 | 0.297 | 0.295 | 0.296 | 0.002 | 0.139 |
+| `gmmjepa` | 38 | 0.279 | 0.293 | 0.312 | 0.294 | 0.033 | 0.139 |
+| `vjepa` | 39 | 0.286 | 0.280 | 0.300 | 0.288 | 0.020 | 0.139 |
+| `rejepa` | 40 | 0.286 | 0.274 | 0.286 | 0.282 | 0.012 | 0.147 |
+| `vjepa21` | 41 | 0.297 | 0.261 | 0.281 | 0.280 | 0.036 | 0.147 |
+| `strokejepa` | 42 | 0.265 | 0.296 | 0.271 | 0.277 | 0.030 | 0.146 |
+| `njepa` | 43 | 0.274 | 0.276 | 0.274 | 0.275 | 0.002 | 0.139 |
+| `decjepa` | 44 | 0.267 | 0.271 | 0.285 | 0.274 | 0.018 | 0.136 |
+| `cfjepa` | 45 | 0.265 | 0.248 | 0.245 | 0.253 | 0.019 | 0.225 |
+| `dpc` | 46 | 0.218 | 0.218 | 0.222 | 0.219 | 0.005 | 0.147 |
+| `scjepa` | 47 | 0.128 | 0.130 | 0.133 | 0.130 | 0.005 | 0.118 |
 
 All 870 univariate series:
 
 | version | place | seed 42 | seed 0 | seed 1 | mean of the three seeds | largest difference between seeds | zero epochs, mean of the three seeds |
 |---|---|---|---|---|---|---|---|
-| `adajepa` | 1 | **0.357** | **0.387** | **0.379** | **0.375** | 0.030 | 0.259 |
-| `lindjepa` | 2 | 0.338 | 0.355 | 0.351 | 0.348 | 0.017 | 0.306 |
-| `midjepa` | 3 | 0.335 | 0.359 | 0.346 | 0.347 | 0.024 | 0.296 |
-| `svreg` | 4 | 0.330 | 0.349 | 0.350 | 0.343 | 0.020 | **0.338** |
-| `lenepa` | 5 | 0.348 | 0.341 | 0.336 | 0.341 | 0.012 | 0.283 |
-| `sadl` | 6 | 0.303 | 0.351 | 0.316 | 0.323 | 0.048 | 0.180 |
-| `vicreg` | 7 | 0.322 | 0.321 | 0.324 | 0.322 | 0.003 | 0.237 |
-| `intact-4od-jepa` | 8 | 0.314 | 0.331 | 0.314 | 0.320 | 0.017 | 0.231 |
-| `straight` | 9 | 0.308 | 0.329 | 0.303 | 0.313 | 0.026 | 0.231 |
-| `scorejepa` | 10 | 0.309 | 0.313 | 0.302 | 0.308 | 0.011 | 0.243 |
-| `lewm` | 11 | 0.296 | 0.319 | 0.295 | 0.304 | 0.024 | 0.231 |
-| `subjepa` | 12 | 0.292 | 0.320 | 0.289 | 0.300 | 0.031 | 0.231 |
-| `madjepa` | 13 | 0.296 | 0.303 | 0.296 | 0.298 | 0.008 | 0.241 |
-| `motionjepa` | 14 | 0.287 | 0.314 | 0.292 | 0.297 | 0.027 | 0.231 |
-| `lambdajepa` | 15 | 0.295 | 0.298 | 0.297 | 0.297 | 0.003 | 0.237 |
-| `logcosh` | 16 | 0.288 | 0.313 | 0.290 | 0.297 | 0.025 | 0.231 |
-| `strokejepa` | 17 | 0.287 | 0.301 | 0.270 | 0.286 | 0.031 | 0.109 |
-| `tdcare` | 18 | 0.274 | 0.303 | 0.279 | 0.285 | 0.029 | 0.231 |
-| `glimpse` | 19 | 0.287 | 0.268 | 0.281 | 0.279 | 0.019 | 0.077 |
-| `dpc` | 20 | 0.304 | 0.250 | 0.264 | 0.273 | 0.054 | 0.102 |
-| `kerjepa` | 21 | 0.267 | 0.268 | 0.269 | 0.268 | 0.001 | 0.237 |
-| `lpjepa` | 22 | 0.262 | 0.271 | 0.268 | 0.267 | 0.009 | 0.237 |
-| `ststjepa` | 23 | 0.268 | 0.268 | 0.263 | 0.266 | 0.005 | 0.237 |
-| `lejepa` (default) | 24 | 0.267 | 0.266 | 0.266 | 0.266 | 0.001 | 0.237 |
-| `hepa` | 25 | 0.260 | 0.266 | 0.255 | 0.260 | 0.012 | 0.218 |
-| `cfjepa` | 26 | 0.241 | 0.252 | 0.274 | 0.256 | 0.033 | 0.152 |
-| `tjepa` | 27 | 0.254 | 0.261 | 0.236 | 0.250 | 0.025 | 0.092 |
-| `tsjepa` | 28 | 0.254 | 0.250 | 0.236 | 0.246 | 0.018 | 0.080 |
-| `hitsjepa` | 29 | 0.240 | 0.249 | 0.236 | 0.242 | 0.013 | 0.104 |
-| `variational` | 30 | 0.249 | 0.243 | 0.231 | 0.241 | 0.018 | 0.078 |
-| `harjepa` | 31 | 0.238 | 0.238 | 0.240 | 0.239 | 0.002 | 0.237 |
-| `phijepa` | 32 | 0.228 | 0.234 | 0.251 | 0.238 | 0.023 | 0.079 |
-| `salt` | 33 | 0.233 | 0.224 | 0.225 | 0.228 | 0.009 | 0.071 |
-| `gmmjepa` | 34 | 0.220 | 0.231 | 0.228 | 0.227 | 0.011 | 0.089 |
-| `cjepa` | 35 | 0.224 | 0.231 | 0.225 | 0.226 | 0.007 | 0.089 |
-| `ijepa` | 36 | 0.222 | 0.229 | 0.224 | 0.225 | 0.007 | 0.089 |
-| `sjepa` | 37 | 0.219 | 0.229 | 0.220 | 0.223 | 0.009 | 0.092 |
-| `decjepa` | 38 | 0.212 | 0.223 | 0.224 | 0.219 | 0.012 | 0.104 |
-| `vjepa` | 39 | 0.212 | 0.216 | 0.215 | 0.215 | 0.004 | 0.089 |
-| `vjepa21` | 40 | 0.208 | 0.214 | 0.218 | 0.213 | 0.010 | 0.092 |
-| `njepa` | 41 | 0.206 | 0.210 | 0.207 | 0.208 | 0.004 | 0.089 |
-| `rejepa` | 42 | 0.168 | 0.168 | 0.196 | 0.177 | 0.028 | 0.092 |
-| `scjepa` | 43 | 0.140 | 0.111 | 0.277 | 0.176 | 0.166 | 0.112 |
+| `adajepa` | 1 | 0.357 | **0.387** | **0.379** | **0.375** | 0.030 | 0.259 |
+| `apjepa` | 2 | **0.373** | 0.381 | 0.369 | 0.375 | 0.012 | **0.359** |
+| `lindjepa` | 3 | 0.338 | 0.355 | 0.351 | 0.348 | 0.017 | 0.306 |
+| `midjepa` | 4 | 0.335 | 0.359 | 0.346 | 0.347 | 0.024 | 0.296 |
+| `svreg` | 5 | 0.330 | 0.349 | 0.350 | 0.343 | 0.020 | 0.338 |
+| `lenepa` | 6 | 0.348 | 0.341 | 0.336 | 0.341 | 0.012 | 0.283 |
+| `sadl` | 7 | 0.303 | 0.351 | 0.316 | 0.323 | 0.048 | 0.180 |
+| `vicreg` | 8 | 0.322 | 0.321 | 0.324 | 0.322 | 0.003 | 0.237 |
+| `intact-4od-jepa` | 9 | 0.314 | 0.331 | 0.314 | 0.320 | 0.017 | 0.231 |
+| `straight` | 10 | 0.308 | 0.329 | 0.303 | 0.313 | 0.026 | 0.231 |
+| `scorejepa` | 11 | 0.309 | 0.313 | 0.302 | 0.308 | 0.011 | 0.243 |
+| `lewm` | 12 | 0.296 | 0.319 | 0.295 | 0.304 | 0.024 | 0.231 |
+| `migreg` | 13 | 0.295 | 0.319 | 0.296 | 0.304 | 0.024 | 0.231 |
+| `subjepa` | 14 | 0.292 | 0.320 | 0.289 | 0.300 | 0.031 | 0.231 |
+| `madjepa` | 15 | 0.296 | 0.303 | 0.296 | 0.298 | 0.008 | 0.241 |
+| `motionjepa` | 16 | 0.287 | 0.314 | 0.292 | 0.297 | 0.027 | 0.231 |
+| `lambdajepa` | 17 | 0.295 | 0.298 | 0.297 | 0.297 | 0.003 | 0.237 |
+| `logcosh` | 18 | 0.288 | 0.313 | 0.290 | 0.297 | 0.025 | 0.231 |
+| `rewm` | 19 | 0.287 | 0.308 | 0.287 | 0.294 | 0.021 | 0.231 |
+| `strokejepa` | 20 | 0.287 | 0.301 | 0.270 | 0.286 | 0.031 | 0.109 |
+| `tdcare` | 21 | 0.274 | 0.303 | 0.279 | 0.285 | 0.029 | 0.231 |
+| `glimpse` | 22 | 0.287 | 0.268 | 0.281 | 0.279 | 0.019 | 0.077 |
+| `dpc` | 23 | 0.304 | 0.250 | 0.264 | 0.273 | 0.054 | 0.102 |
+| `kerjepa` | 24 | 0.267 | 0.268 | 0.269 | 0.268 | 0.001 | 0.237 |
+| `lpjepa` | 25 | 0.262 | 0.271 | 0.268 | 0.267 | 0.009 | 0.237 |
+| `ststjepa` | 26 | 0.268 | 0.268 | 0.263 | 0.266 | 0.005 | 0.237 |
+| `lejepa` (default) | 27 | 0.267 | 0.266 | 0.266 | 0.266 | 0.001 | 0.237 |
+| `hepa` | 28 | 0.260 | 0.266 | 0.255 | 0.260 | 0.012 | 0.218 |
+| `cfjepa` | 29 | 0.241 | 0.252 | 0.274 | 0.256 | 0.033 | 0.152 |
+| `tjepa` | 30 | 0.254 | 0.261 | 0.236 | 0.250 | 0.025 | 0.092 |
+| `tsjepa` | 31 | 0.254 | 0.250 | 0.236 | 0.246 | 0.018 | 0.080 |
+| `hitsjepa` | 32 | 0.240 | 0.249 | 0.236 | 0.242 | 0.013 | 0.104 |
+| `variational` | 33 | 0.249 | 0.243 | 0.231 | 0.241 | 0.018 | 0.078 |
+| `harjepa` | 34 | 0.238 | 0.238 | 0.240 | 0.239 | 0.002 | 0.237 |
+| `phijepa` | 35 | 0.228 | 0.234 | 0.251 | 0.238 | 0.023 | 0.079 |
+| `phasejepa` | 36 | 0.231 | 0.234 | 0.232 | 0.232 | 0.002 | 0.231 |
+| `salt` | 37 | 0.233 | 0.224 | 0.225 | 0.228 | 0.009 | 0.071 |
+| `gmmjepa` | 38 | 0.220 | 0.231 | 0.228 | 0.227 | 0.011 | 0.089 |
+| `cjepa` | 39 | 0.224 | 0.231 | 0.225 | 0.226 | 0.007 | 0.089 |
+| `ijepa` | 40 | 0.222 | 0.229 | 0.224 | 0.225 | 0.007 | 0.089 |
+| `sjepa` | 41 | 0.219 | 0.229 | 0.220 | 0.223 | 0.009 | 0.092 |
+| `decjepa` | 42 | 0.212 | 0.223 | 0.224 | 0.219 | 0.012 | 0.104 |
+| `vjepa` | 43 | 0.212 | 0.216 | 0.215 | 0.215 | 0.004 | 0.089 |
+| `vjepa21` | 44 | 0.208 | 0.214 | 0.218 | 0.213 | 0.010 | 0.092 |
+| `njepa` | 45 | 0.206 | 0.210 | 0.207 | 0.208 | 0.004 | 0.089 |
+| `rejepa` | 46 | 0.168 | 0.168 | 0.196 | 0.177 | 0.028 | 0.092 |
+| `scjepa` | 47 | 0.140 | 0.111 | 0.277 | 0.176 | 0.166 | 0.112 |
 
-* **By the mean of three seeds the default version is 20th of 43 on the multivariate set (0.352) and 24th
+* **By the mean of three seeds the default version is 24th of 47 on the multivariate set (0.352) and 27th
   on the univariate set (0.266).**
-* **The first rows are those of seed 42.** `straight`, `hepa` and `lindjepa` lead the multivariate table
-  and `adajepa` the univariate one with every seed. What Sections 4.3.9 and 4.3.10 say of these leads
-  holds for the means as well: that of `straight` is the GHL series, that of `adajepa` is YAHOO, and the
-  univariate leads of `lindjepa`, `midjepa`, `svreg` and `lenepa` are not robust to sources.
+* **The first rows are those of seed 42, with one change.** `straight`, `hepa` and `lindjepa` lead the
+  multivariate table with every seed. On the univariate set `adajepa` and `apjepa` are level in the mean of
+  the three (0.375, 0.0001 apart): `apjepa` is first with seed 42 and `adajepa` with the two other seeds.
+  What Sections 4.3.9, 4.3.10 and 4.3.12 say of these leads holds for the means as well: that of `straight`
+  is the GHL series, that of `adajepa` is YAHOO, that of `apjepa` is YAHOO and WSD, and the univariate leads
+  of `lindjepa`, `midjepa`, `svreg` and `lenepa` are not robust to sources.
 * **The seed moves a mean little on the multivariate set and more on the univariate one**, as in Section
   4.3.9: the column of the largest difference shows it version by version.
+
+#### 4.3.12 Four versions of late December 2026
+
+Four versions were added from papers that appeared on arXiv between 14 and 22 December 2026 (`REPORT.md`
+Section 4.17). They are in the code of this branch and not yet in a release of the library.
+
+* **`rewm`** is `lewm` whose predictor also learns the opposite task, the previous patch from the patches
+  after it (ReWorldModel, without its actions and its planner).
+* **`migreg`** is `lewm` with SIGReg replaced by MIGReg, a Gaussian test in subspaces that do not overlap,
+  along bases that are turned at random at every step.
+* **`apjepa`** has a per-patch encoder and no predictor network: every coordinate of the embedding of a
+  patch is predicted from the same coordinate of the patch before it, with a coefficient in closed form
+  (AP-JEPA with PairSIGReg).
+* **`phasejepa`** is the one recipe of the four that was made for time series: one encoder for all channels
+  gives complex latents, and the predictor is a rotation by learned frequencies (PhaseJEPA, without its
+  second loss). Its paper has an anomaly score of its own, and `variant_params={'pred_score': 'paper'}`
+  reads the `pred` score that way; that reading has a row of its own below.
+
+None is the model of its paper, and nothing here is a result about those papers. More had been seen
+before the plan than for the versions before: scores on series of the synthetic generator were printed
+while the four were written, and the losses of `apjepa` and `phasejepa` were changed after diagnostics on
+such series (Section 2.3). The synthetic group is not a clean test for these four.
+
+The tests were committed before the runs: on each of the five TSB-AD lists every reading against the
+default, against its zero-epoch control and against `lewm`, `migreg` also against `subjepa`, and the
+paper's score of `phasejepa` against its default score, with a Holm correction inside each family
+(Section 3.4); the same on the small benchmarks. Default score `pred`, class defaults, five seeds on the
+small benchmarks. On TSB-AD all readings also have the seeds 0 and 1.
+
+Mean of `pred` with seed 42, trained / zero-epoch control: VUS-PR on all 200 multivariate and all 870
+univariate series of TSB-AD, point-wise ROC-AUC on the small benchmarks; the highest trained value of a
+column is bold. The last three columns give the tests after correction; TSB-AD has five lists. `rewm` and
+`migreg` have the zero-epoch control of `lewm`.
+
+| version | TSB-AD-M (200) | TSB-AD-U (870) | synthetic | SKAB | NAB | TSB-AD lists ahead of / behind the default | TSB-AD lists ahead of / behind `lewm` | SKAB against the default |
+|---|---|---|---|---|---|---|---|---|
+| `lejepa` (default) | 0.352 / 0.347 | 0.267 / 0.235 | **0.941** / 0.798 | 0.825 / 0.831 | 0.628 / 0.671 |  |  |  |
+| `lewm` | **0.392** / 0.371 | 0.296 / 0.219 | 0.933 / 0.799 | 0.726 / 0.810 | 0.622 / 0.661 |  |  |  |
+| `rewm` | 0.385 / 0.371 | 0.287 / 0.219 | 0.928 / 0.799 | 0.762 / 0.810 | 0.605 / 0.661 | 1 / 0 | 0 / 3 | not separated |
+| `migreg` | **0.392** / 0.371 | 0.295 / 0.219 | 0.937 / 0.799 | 0.743 / 0.810 | 0.625 / 0.661 | 2 / 0 | 0 / 0 | not separated |
+| `apjepa` | 0.371 / 0.367 | **0.373** / 0.348 | 0.922 / 0.890 | 0.867 / 0.789 | 0.589 / 0.607 | 2 / 0 | 1 / 1 | not separated |
+| `phasejepa` | 0.382 / 0.381 | 0.231 / 0.226 | 0.845 / 0.804 | 0.845 / 0.841 | 0.621 / 0.686 | 0 / 1 | 0 / 2 | not separated |
+| `phasejepa`, paper's score | 0.385 / 0.374 | 0.236 / 0.234 | 0.816 / 0.806 | **0.880** / 0.847 | **0.676** / 0.679 | 1 / 1 | 0 / 1 | ahead |
+
+The same readings against the default with the seeds 0 and 1, on the two pooled sets (planned tests; a
+series counts with its mean over the two seeds; "robust to sources" as in Section 4.3.9):
+
+| version | multivariate (200): version / default | difference | reading | robust to sources | univariate (870): version / default | difference | reading | robust to sources |
+|---|---|---|---|---|---|---|---|---|
+| `rewm` | 0.384 / 0.352 | +0.031 | ahead | yes | 0.297 / 0.266 | +0.031 | ahead | no |
+| `migreg` | 0.391 / 0.352 | +0.038 | ahead | yes | 0.308 / 0.266 | +0.042 | ahead | no |
+| `apjepa` | 0.371 / 0.352 | +0.019 | ahead | yes | 0.375 / 0.266 | +0.109 | ahead | no |
+| `phasejepa` | 0.383 / 0.352 | +0.030 | ahead | no | 0.233 / 0.266 | -0.033 | behind | no |
+| `phasejepa`, paper's score | 0.386 / 0.352 | +0.033 | ahead | no | 0.237 / 0.266 | -0.029 | behind | no |
+
+* **None of the four is a reason to leave the default.** `rewm` and `migreg` have the lead of `lewm` and
+  add nothing to it; the univariate lead of `apjepa` is two source datasets and mostly there without
+  training; `phasejepa` is behind the default on the univariate series.
+* **`migreg` cannot be told from `lewm`.** No list and no pooled set separates the two, with any seed; the
+  pooled means differ by 0.001 at most. Against `subjepa`, the version with random subspaces that MIGReg
+  sets out to improve, it is ahead by 0.003 on the univariate set with every seed (not robust to sources)
+  and by 0.009 on the multivariate set with the two further seeds (robust).
+* **The backward task of `rewm` costs a little.** It is behind `lewm` by 0.007 on the multivariate and 0.009
+  on the univariate set with seed 42, and by 0.006 and 0.010 with the two further seeds; all four are
+  robust to sources.
+* **`apjepa` leads the univariate table with seed 42 through YAHOO and WSD, and mostly without training.**
+  It has 0.373 against 0.267 for the default. The 259 YAHOO series rise from 0.215 to 0.461 and the 111 WSD
+  series from 0.265 to 0.549; on the other 500 series the difference is −0.005 with seed 42 and +0.002
+  with the two further seeds (not planned tests). The run with zero epochs, a random encoder whose
+  coefficients are fitted in closed form, already has 0.348: training adds 0.025, and 0.011 with the two
+  further seeds. The version loses on the univariate OPPORTUNITY series (0.477 against 0.804) and on
+  Exathlon (0.835 against 0.923). On the multivariate set it is ahead of the default (0.371 against 0.352,
+  robust to sources) and behind `lewm`.
+* **`phasejepa` scores like its own untrained network.** No list and no pooled set separates the trained
+  run from the run with zero epochs, with any seed (0.382 against 0.381 and 0.231 against 0.226 with seed
+  42). It is behind `lewm` on the univariate set by 0.065 and 0.074 (robust to sources). The score of its
+  paper changes little: it is not separated from the default score of the version on any list.
+* **SKAB is the one place where the four lead.** `phasejepa` with the score of its paper is ahead of the
+  default there (0.880 against 0.825, on all 16 files); `apjepa` (0.867) and `phasejepa` (0.845) are not
+  separated from it after the correction. These are the three highest SKAB means of the `pred` score of
+  all versions (no test). On the synthetic series the same three are behind the default (0.922, 0.845 and
+  0.816 against 0.941), and on NAB nothing is separated.
+* **28 of the 34 readings on the pooled sets repeat with the two further seeds**, and none is reversed.
+* **None of them changes the conclusions of this report.** The highest pooled means of the four (0.392
+  and 0.373) are below PyOD's windowed `KNN` (0.452 and 0.404), below `score='window'` of the default
+  version (0.472 and 0.459) and, on the univariate series, below the Gaussian on raw patches without a
+  network (0.508). The default version and score stay as they are.
+
+<details>
+<summary>Mean VUS-PR of <code>pred</code> on each of the five lists with seed 42, trained / zero-epoch
+control, and the place among the 47 trained versions</summary>
+
+| version | M-Eva (180) | M-Tuning (20) | U-Eva (350) | U-Tuning (48) | U-Rest (472) |
+|---|---|---|---|---|---|
+| `lejepa` (default) | 0.351 / 0.347, 24th | 0.363 / 0.353, 31st | 0.378 / 0.346, 20th | 0.337 / 0.304, 25th | 0.177 / 0.146, 27th |
+| `lewm` | 0.386 / 0.369, 8th | 0.441 / 0.391, 7th | 0.394 / 0.309, 9th | 0.398 / 0.304, 7th | 0.213 / 0.143, 16th |
+| `rewm` | 0.380 / 0.369, 13th | 0.430 / 0.391, 12th | 0.383 / 0.309, 17th | 0.392 / 0.304, 11th | 0.205 / 0.143, 19th |
+| `migreg` | 0.386 / 0.369, 9th | 0.442 / 0.391, 6th | 0.394 / 0.309, 10th | 0.398 / 0.304, 8th | 0.211 / 0.143, 17th |
+| `apjepa` | 0.370 / 0.367, 17th | 0.382 / 0.368, 22nd | 0.413 / 0.383, 3rd | 0.413 / 0.377, 1st | 0.340 / 0.320, 2nd |
+| `phasejepa` | 0.376 / 0.377, 16th | 0.444 / 0.410, 4th | 0.360 / 0.361, 27th | 0.314 / 0.310, 35th | 0.127 / 0.118, 45th |
+| `phasejepa`, paper's score | 0.380 / 0.371 | 0.431 / 0.397 | 0.372 / 0.357 | 0.314 / 0.322 | 0.127 / 0.133 |
+| first of the 47 | `straight` 0.427 | `hepa` 0.481 | `hepa` 0.418 | `apjepa` 0.413 | `lenepa` 0.342 |
+
+</details>
+
+All tests, the other two scores, the means per source dataset and the costs are in
+`results/tsb_late_report.md` and in Section 7.25 of `REPORT.md`.
 
 ### 4.4 Why: six analyses
 
@@ -1994,12 +2178,16 @@ beat the JEPA detector on much of what was measured here.
   4.3.10, `tdcare` runs without the action input of its paper and `strokejepa` without the second level of
   its paper's hierarchy; `intact-4od-jepa` takes the change of the series for the actions that its paper
   records, which the paper did not test; and `adajepa` treats a whole series as one episode, where an
-  episode of its paper has at most 30 steps, with nothing that limits how far the weights go. The
-  results say how each recipe does in this detector at this budget and nothing about the papers' own
+  episode of its paper has at most 30 steps, with nothing that limits how far the weights go. Of the four
+  versions of Section 4.3.12, `rewm` and `migreg` run without the action input of their papers and `rewm`
+  without the planner that its backward task is for; `apjepa` comes from a paper on images; `phasejepa` has
+  an encoder and a curriculum of ours and runs without its paper's second loss; and the losses of `apjepa`
+  and `phasejepa` were changed after diagnostics on synthetic series, so the synthetic group is not a
+  clean test for them. The results say how each recipe does in this detector at this budget and nothing about the papers' own
   results.
-* **Three seeds on TSB-AD for the 43 versions with the default score** (Sections 4.3.9 to 4.3.11), and one
+* **Three seeds on TSB-AD for the 47 versions with the default score** (Sections 4.3.9 to 4.3.12), and one
   seed for everything else there: the window scores, PyOD's detectors, the controls without a network and
-  the per-list tests of Sections 4.3.1 to 4.3.8 and 4.3.10. The run with more seeds varies the seed and nothing else, so
+  the per-list tests of Sections 4.3.1 to 4.3.8, 4.3.10 and 4.3.12. The run with more seeds varies the seed and nothing else, so
   it says nothing new about selection, source datasets or another training budget. No tuning on either
   side of any comparison.
 * **Selection.** The evaluation lists had been looked at before the confirmation, whose multivariate
@@ -2072,7 +2260,8 @@ ts_scores = ts.decision_function(X_test)    # shape (n_timestamps,)
 # 'lewm', 'cfjepa', 'ststjepa', 'hepa', 'subjepa', 'straight', 'motionjepa', 'njepa', 'gmmjepa',
 # 'variational', 'phijepa', 'harjepa', 'scjepa', 'logcosh', 'lindjepa', 'svreg', 'sadl', 'hitsjepa',
 # 'rejepa', 'madjepa', from version 0.9.0 'midjepa', 'dpc', 'scorejepa', from version 0.10.0 'glimpse',
-# 'decjepa', 'strokejepa', 'tdcare', and from version 0.11.0 'intact-4od-jepa', 'adajepa'
+# 'decjepa', 'strokejepa', 'tdcare', from version 0.11.0 'intact-4od-jepa', 'adajepa', and, in the code of
+# this branch and not in a release yet, 'rewm', 'migreg', 'apjepa', 'phasejepa'
 ts2 = TSJEPAOD(window_size=100, patch_len=10, variant='tsjepa').fit(X_train)
 
 # score whole windows instead of single patches: much stronger on anomalies of shape that are
@@ -2329,7 +2518,7 @@ results/            per-series results, run logs, tables and the plans of the te
 integration/        the PyOD port: patches, hand-off notes, drafted knowledge-base entries
 examples/           a runnable example
 REPORT.md           the laboratory notebook of the study
-LEADERBOARD.md      all 43 versions on TSB-AD, nine measures, three seeds
+LEADERBOARD.md      all 47 versions on TSB-AD, nine measures, three seeds
 JEPA_VERSIONS_SURVEY.md   the JEPA recipes that were surveyed
 PYPI_README.md      the text of the PyPI page: the library only
 RELEASING.md        how a version is built and uploaded to PyPI

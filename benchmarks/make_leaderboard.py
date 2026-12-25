@@ -23,14 +23,15 @@ PUB = os.path.join(ROOT, 'data', 'tsb_published')
 VERSIONS = ['lejepa', 'ijepa', 'tsjepa', 'tjepa', 'vjepa', 'vjepa21', 'cjepa', 'sjepa', 'salt', 'vicreg', 'kerjepa',
             'lpjepa', 'lambdajepa', 'lenepa', 'lewm', 'cfjepa', 'ststjepa', 'hepa', 'subjepa', 'straight',
             'motionjepa', 'njepa', 'gmmjepa', 'variational', 'phijepa', 'harjepa', 'scjepa',
-            # the seven of Section 7.18, the three of Section 7.19, the four of Section 7.21 and the two of
-            # Sections 7.23 and 7.24
+            # the seven of Section 7.18, the three of Section 7.19, the four of Section 7.21, the two of
+            # Sections 7.23 and 7.24 and the four of Section 7.25
             'logcosh', 'lindjepa', 'svreg', 'sadl', 'hitsjepa', 'rejepa', 'madjepa', 'midjepa', 'dpc', 'scorejepa',
-            'glimpse', 'decjepa', 'strokejepa', 'tdcare', 'intact-4od-jepa', 'adajepa']
-assert len(VERSIONS) == 43 and len(set(VERSIONS)) == 43
+            'glimpse', 'decjepa', 'strokejepa', 'tdcare', 'intact-4od-jepa', 'adajepa',
+            'rewm', 'migreg', 'apjepa', 'phasejepa']
+assert len(VERSIONS) == 47 and len(set(VERSIONS)) == 47
 # same untrained network. adajepa is not here: with zero epochs it still learns while it scores, and has runs of its own
 CONTROL = {'subjepa': 'lewm', 'straight': 'lewm', 'motionjepa': 'lewm', 'logcosh': 'lewm', 'tdcare': 'lewm',
-           'intact-4od-jepa': 'lewm'}
+           'intact-4od-jepa': 'lewm', 'rewm': 'lewm', 'migreg': 'lewm'}
 MEASURES = ['VUS-PR', 'VUS-ROC', 'AUC-PR', 'AUC-ROC', 'Standard-F1', 'PA-F1', 'Event-based-F1', 'R-based-F1',
             'Affiliation-F']
 LISTS = {'M-Eva': 180, 'M-Tuning': 20, 'U-Eva': 350, 'U-Tuning': 48, 'U-Rest': 472}
@@ -117,18 +118,20 @@ out = ['# Leaderboard: every `TSJEPAOD` version on TSB-AD, nine measures', '',
        '(its evaluation lists, its tuning lists and the 472 univariate series in neither). Protocol of '
        '`REPORT.md` Section 7.9: class defaults, no tuning, one seed (42), fit on the training prefix of each '
        'series, score the whole series. Measures: `jepa_od/metrics.py`, which gives the numbers of TSB-AD\'s own '
-       'evaluation code (`benchmarks/check_metrics_tsb.py`). All 43 versions of `TSJEPAOD` have a row. VUS-PR is the '
+       'evaluation code (`benchmarks/check_metrics_tsb.py`). All 47 versions of `TSJEPAOD` have a row. VUS-PR is the '
        'measure TSB-AD ranks by. The five F '
        'measures are the best over 100 thresholds, chosen with the labels; PA-F1 counts an anomaly as found in '
        'full after one hit and is close to 1 for many detectors.', '',
        'What the tables do not show: the differences between neighbouring rows are mostly not significant '
-       '(tests: `REPORT.md` Sections 7.9 to 7.11, 7.13, 7.18, 7.19, 7.21, 7.23 and 7.24), the versions were not tuned, and the control without any network '
+       '(tests: `REPORT.md` Sections 7.9 to 7.11, 7.13, 7.18, 7.19, 7.21 and 7.23 to 7.25), the versions were not tuned, and the control without any network '
        'is a row of its own because it is hard to beat on univariate series. The tables of the versions are '
        "followed by PyOD's own time-series detectors on the same series (tests: Section 7.14).", '',
-       'Two rows need a note. `adajepa` keeps learning from a series while it scores it, so its scoring took 19 '
+       'Three rows need a note. `adajepa` keeps learning from a series while it scores it, so its scoring took 19 '
        'times as long as that of `straight`, which has the same fitted weights (Section 7.24). `intact-4od-jepa` '
        "has a second `pred` score, read from its operator (`variant_params={'pred_score': 'action'}`): it is not "
-       'in these tables, and Section 7.23 has its numbers.', '',
+       'in these tables, and Section 7.23 has its numbers. `phasejepa` has one as well, the anomaly score of its '
+       "paper (`variant_params={'pred_score': 'paper'}`): it is not in these tables either, and Section 7.25 has "
+       'its numbers.', '',
        'These tables have one seed. The section "Three seeds" after them has the default score of every '
        'version with the seeds 0 and 1 as well.', '']
 
@@ -172,7 +175,7 @@ for name, lists in SETS.items():
                           'unless a row says otherwise, sorted by VUS-PR; the highest value of a column is bold\n\n'
                           + md(shown))
 
-# three seeds: the default score of every version with the seeds 42, 0 and 1 (REPORT.md sections 7.20 and 7.22 to 7.24)
+# three seeds: the default score of every version with the seeds 42, 0 and 1 (REPORT.md sections 7.20 and 7.22 to 7.25)
 SEEDS = (42, 0, 1)
 
 
@@ -194,7 +197,7 @@ def seed_series(version, lists, seed, trained):
 
 out += ['## Three seeds: the default score `pred`, mean VUS-PR', '',
         'The tables above have one seed (42). Every version was also run with the seeds 0 and 1, trained and with '
-        'zero epochs (`REPORT.md` Sections 7.20, 7.22, 7.23 and 7.24). The tables give the mean VUS-PR of the '
+        'zero epochs (`REPORT.md` Sections 7.20 and 7.22 to 7.25). The tables give the mean VUS-PR of the '
         'trained version with each seed and over the three seeds, sorted by the mean of the three, then the '
         'largest difference between two seeds and the mean of the three seeds for the same network with zero '
         'training epochs. They hold no tests: the planned tests of every version against the default version '

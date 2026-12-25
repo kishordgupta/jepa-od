@@ -10,7 +10,8 @@
 > and `phasejepa` on 25 December (Section 4.3.12). Since 25 December 2026 every table of this page that lists
 > the versions holds all 47, as `LEADERBOARD.md` does; Section 4.3.11 has all 47 with three seeds. On
 > the same day the default version and the four newest were also run on two real datasets outside TSB-AD,
-> ASD and HAI (Section 4.3.13).
+> ASD and HAI (Section 4.3.13), and a setting for channels that are constant in the training data was
+> added and tested (Section 4.3.14).
 
 **Final report of the study and documentation of the library, version 0.7.0.**
 
@@ -398,6 +399,7 @@ with their results. "Not separated" means not significant after the correction.
 | `adajepa`, three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 20, 8 and 8; 12 | sixth addendum of `results/tsb_more_plan.md` |
 | four versions of late December 2026, three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 85, 34 and 34; 51 | seventh addendum of `results/tsb_more_plan.md` |
 | the default version, `lewm` and the four newest on ASD and HAI, three seeds, two readings | 21 real series outside TSB-AD | 17 and 17 | `results/real_plan.md` |
+| three rules for a channel that is constant in the training data, four versions, three seeds | the 71 multivariate series of TSB-AD on which the rules can differ, and the 21 of ASD and HAI | 16 | `results/const_plan.md` |
 | the default detector against PyOD's fourteen | all of TSB-AD | 28 | `results/tsb_pyod_plan.md` |
 | the window scores | all of TSB-AD | 26 | `results/tsb_window_plan.md` |
 | the window scores | synthetic series, SKAB | 26 | `results/ts_window_plan.md` |
@@ -701,7 +703,8 @@ Everything below is at the class defaults, untuned, with one seed (42); the defa
 two more seeds on the evaluation lists and `straight` with two more on all lists. Section 4.3.9 repeats
 the comparison of the first 37 versions with two more seeds for all of them, Section 4.3.10 has the six
 versions that followed, Section 4.3.11 lists all 47 with three seeds, and Section 4.3.12 has the four
-newest. Section 4.3.13 leaves TSB-AD for two further real datasets.
+newest. Section 4.3.13 leaves TSB-AD for two further real datasets, and Section 4.3.14 tests three rules
+for channels that are constant in the training data.
 
 #### 4.3.1 All 47 versions with the default score
 
@@ -2148,6 +2151,60 @@ The detector as it is against the reading "unit": mean VUS-PR of trained `pred`,
 All tests, the other scores and measures, every series and the costs are in `results/real_report.md` and in
 Section 7.26 of `REPORT.md`.
 
+#### 4.3.14 Three rules for a channel that is constant in the training data
+
+The detector divides every channel by its standard deviation in the training data plus 1e-8, as the deep
+detectors of PyOD do. A channel that has one value in all of the training data and another value later is
+therefore multiplied by 1e8 (Section 4.4), which helps on some real datasets and spoils the scores on
+others (Section 4.3.13). The code of this branch has a setting for such channels, with the rule of before
+as the default:
+
+| `constant_channels` | a channel that is constant in the training data is |
+|---|---|
+| `'amplify'` (default) | divided by its standard deviation plus 1e-8: a later change is multiplied by 1e8 |
+| `'unit'` | divided by 1, as `sklearn.preprocessing.StandardScaler` does |
+| `'alarm'` | divided by 1, and every scoring window that holds a row in which such a channel has another value than in training is raised by the spread of the scores of the training data; a timestamp gets the share of the windows over it that were raised |
+
+The plan (`results/const_plan.md`, committed before any detector was run with the setting) tests the
+alarm against the other two on the series of the study on which the three can differ: the 71
+multivariate series of TSB-AD with such a channel that moves (63 of the evaluation list, 8 of the tuning
+list) and the 21 series of ASD and HAI, of which 17 have one. Four versions, three seeds, 16 tests with one
+Holm correction. A
+run fits one network and scores it with the three rules, so the rules are compared on the same weights.
+
+**This is not a test on new data.** The form of the alarm was chosen in an exploratory check on stored
+scores of these series; only the eight series of the tuning list had no part in it.
+
+Mean VUS-PR of `pred`, amplify / unit / alarm, mean of three seeds:
+
+| version | TSB-AD, 71 series | ASD (12) | HAI 21.03 (5) | HAI 22.04 (4) |
+|---|---|---|---|---|
+| `lejepa` (default) | 0.334 / 0.305 / 0.382 | 0.183 / 0.103 / 0.216 | 0.224 / 0.220 / 0.235 | 0.064 / 0.052 / 0.052 |
+| `lewm` | 0.372 / 0.321 / 0.381 | 0.222 / 0.118 / 0.222 | 0.128 / 0.123 / 0.125 | 0.055 / 0.059 / 0.059 |
+| `apjepa` | 0.361 / 0.321 / 0.398 | 0.206 / 0.093 / 0.212 | 0.416 / 0.410 / 0.509 | 0.088 / 0.097 / 0.101 |
+| `phasejepa` | 0.386 / 0.322 / 0.391 | 0.145 / 0.045 / 0.122 | 0.515 / 0.508 / 0.585 | 0.044 / 0.126 / 0.132 |
+
+* **The alarm is ahead of dividing by 1 in all eight tests**, on TSB-AD and on ASD and HAI, for every
+  version (Holm p at most 0.007).
+* **Against the rule of before it is ahead for two versions on TSB-AD and behind in no test.** The default
+  version has 0.382 against 0.334 on the 71 series (better on 43, worse on 23) and `apjepa` 0.398 against
+  0.361; `lewm` and `phasejepa` are not separated there, and no version is separated on ASD and HAI.
+* **On TSB-AD that lead is one source dataset, SMAP** (0.374 against 0.224 for the default version on its
+  21 series). Without SMAP the alarm and the rule of before are level, and on MSL the rule of before is
+  better for all four versions (0.398 against 0.342 for the default version).
+* **Where such a channel has another value for good, the alarm leaves the score to the network**: on HAI
+  22.04 it orders the rows after the prefix as dividing by 1 does, so `phasejepa` has 0.132 where the rule
+  of before leaves 0.044.
+* **The plan fixed, before the runs, when the alarm would be recommended as the default, and its four
+  conditions hold.** The default is unchanged all the same. The series are those the alarm was designed
+  on, except eight, and a change would move the default score of every version on 71 of the 200
+  multivariate series of TSB-AD, so the tables of Sections 4.3.11 and 4.3.13 would have to be run again.
+* **What this rests on.** Four of the 47 versions, the default score only, one size of the alarm, and
+  multivariate series only.
+
+All tests, the means by source dataset, every series of ASD and HAI and the other measures are in
+`results/const_report.md` and in Section 7.27 of `REPORT.md`.
+
 ### 4.4 Why: six analyses
 
 #### The unit that is scored (exploratory)
@@ -2209,7 +2266,8 @@ trained on labels, to predict anomalies in the next window. Nothing here tests t
 A channel that is constant in the training prefix is multiplied by 1e8 when it moves later. That accounts
 for 0.011 of the default's mean on the multivariate evaluation list: with such channels at unit scale the
 mean is 0.340, still above the highest published mean. On two real datasets outside TSB-AD the same rule
-raises the scores on one and spoils them on the other (Section 4.3.13).
+raises the scores on one and spoils them on the other (Section 4.3.13). Section 4.3.14 tests a setting
+with two other rules for such channels.
 
 #### The best cell was picked after the fact: `cfjepa` with `embed`
 
@@ -2245,6 +2303,7 @@ No score and no version is best on every kind of data.
 | a shorter fit | `variant='kerjepa'`, level with the default on the small benchmarks and on TSB-AD | Sections 4.2 and 4.3.1 |
 | a higher mean on TSB-AD with the default score | `variant='vicreg'`, `'lambdajepa'` or `'lewm'`, ahead of the default on the evaluation and on the held-out lists; of the versions of November 2026 `'lindjepa'`, `'sadl'` and `'madjepa'`, of which only `'madjepa'` is not behind the default on SKAB | Sections 4.3.1, 4.3.2 and 4.3.7 |
 | recordings of a plant or a testbed with many channels | `variant='phasejepa'` or `'apjepa'` (in the code of this branch, not in a release yet), next to a Gaussian on raw windows as the baseline | HAI and SKAB, Sections 4.3.13 and 4.3.12; no planned test |
+| channels that have one value in all of the training data and may change later | `constant_channels='alarm'` (in the code of this branch, not in a release yet): a change of such a channel raises the score by a bounded amount where the default multiplies it by 1e8 | TSB-AD, ASD and HAI: Section 4.3.14 |
 | tabular rows | a PyOD detector such as `IForest`; `JEPAOD` has no measured advantage and is much slower | Section 4.1 |
 
 `multiscale` is between `embed` and `window` on the synthetic series, on SKAB and on the multivariate
@@ -2279,9 +2338,10 @@ beat the JEPA detector on much of what was measured here.
   and `phasejepa` were changed after diagnostics on synthetic series, so the synthetic group is not a
   clean test for them. The results say how each recipe does in this detector at this budget and nothing about the papers' own
   results.
-* **Channels that are constant in the training data.** The detector multiplies such a channel by 1e8 when
-  it moves later. On real multivariate data that decides results in both directions (Section 4.3.13), and
-  the study has not settled what the rule should be.
+* **Channels that are constant in the training data.** By default the detector multiplies such a channel
+  by 1e8 when it moves later. On real multivariate data that decides results in both directions (Section
+  4.3.13). A setting with a bounded alarm in its place did as well or better on the series of this study
+  (Section 4.3.14), but those are the series it was designed on, and the default is unchanged.
 * **Three seeds on TSB-AD for the 47 versions with the default score** (Sections 4.3.9 to 4.3.12), and one
   seed for everything else there: the window scores, PyOD's detectors, the controls without a network and
   the per-list tests of Sections 4.3.1 to 4.3.8, 4.3.10 and 4.3.12. The run with more seeds varies the seed and nothing else, so
@@ -2542,6 +2602,10 @@ python benchmarks/make_tsb_late_tables.py            # benchmarks; eval_tsb.py a
 python -I benchmarks/prepare_real_sets.py --raw <downloads> --out <work folder>/data/real   # ASD and HAI as series
 ROOT=<work folder> GPUS=0,1 JOBS=14 GPUOPTS="--idle-mb 600 --max-per-gpu 7" sh benchmarks/run_real.sh
 python benchmarks/make_real_tables.py                # eval_tsb.py on data/real and results/real; section 7.26
+python -I benchmarks/prepare_const_list.py --data <TSB-AD sets> --lists <TSB-AD>/Datasets/File_List --splits Eva Tuning \
+    --facts results/const/series_tsb.csv --write-list <work folder>/data/const/lists/TSB-AD-M-Const.csv
+ROOT=<work folder> GPUS=0,1 JOBS=12 GPUOPTS="--idle-mb 600 --max-per-gpu 7" sh benchmarks/run_const.sh
+python benchmarks/make_const_tables.py               # eval_tsb.py on results/const/tsb and /real; section 7.27
 python benchmarks/make_leaderboard.py                # LEADERBOARD.md with its three-seed tables, section 7.12
 python -I benchmarks/diag_ts_collapse.py --pyod <pyod checkout> <a TSB-AD csv file>   # finding 4 of 7.11
 ```

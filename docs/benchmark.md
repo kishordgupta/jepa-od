@@ -3,7 +3,9 @@
 You have a new JEPA variant and want to know how it does. The [benchmark study](study.md) ran
 43 [versions of `TSJEPAOD`](variants.md) on the 1070 series of TSB-AD under one protocol, and it keeps
 the result of every single series in the repository. (The four newest versions, `'rewm'`, `'migreg'`,
-`'apjepa'` and `'phasejepa'`, have no stored results yet.) Run your variant under the same protocol and you
+`'apjepa'` and `'phasejepa'`, were benchmarked after this page was written. Their results are stored in
+the same form, and [](choosing.md) says what they showed; the numbers of this page are those of the 43
+before them.) Run your variant under the same protocol and you
 can compare it, series by series, with each of the 43, with its own network before training and with
 detectors that have no network at all.
 
@@ -324,7 +326,7 @@ What the study learned from the 43 versions says how much such a table can carry
   comparisons and hurts in none, and for the default version on multivariate series the gain is not
   separated from zero.
 - **Compare with the detectors without a network.** On both sets the Gaussian on raw windows has a
-  higher mean VUS-PR (0.465 and 0.471) than the best `pred` score of the 43 versions (0.429 and 0.357).
+  higher mean VUS-PR (0.465 and 0.471) than the best `pred` score of all 47 versions (0.429 and 0.373).
 - **One seed is not enough for a small difference.** Between seeds the mean of a version moves by 0.005
   on the multivariate set and by 0.013 on the univariate one (medians over the first 41 versions), and
   for 15 of them by more than 0.02 on the univariate set. The results of the seeds 0 and 1 are stored:

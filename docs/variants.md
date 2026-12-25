@@ -100,8 +100,7 @@ The versions fall into four groups:
   a series has many more, and nothing limits how far the weights go within one. [](choosing.md) says what
   the benchmark found.
 - `'rewm'`, `'migreg'`, `'apjepa'` and `'phasejepa'` are the newest versions, from papers of December 2026.
-  They are tested as code, but they have not been run on a benchmark: nothing is known yet about how well
-  they detect. What to know about each:
+  [](choosing.md) says what their benchmark found. What to know about each:
   - `'rewm'`: the paper uses the backward task for a planner, which a detector has no use for. What is left
     is a second prediction task, and the paper's own ablation finds that a second task of any kind explains
     most of what the backward loss does to the representation. Its untrained network is that of `'lewm'`.
@@ -119,7 +118,8 @@ The versions fall into four groups:
     layer). Its SIGReg term is not multiplied by the size of the sample, as it is for the other versions:
     with that factor the network did not learn to predict a series of pure tones at the paper's weights,
     without it it does. The paper trains for 1,000 to 3,000 updates; the detector's default budget gives
-    fewer on a short series. The paper has an anomaly score of its own, the prediction error plus the
+    fewer on a short series, and in the benchmark, with ten epochs, the trained network scored like the
+    untrained one. The paper has an anomaly score of its own, the prediction error plus the
     squared norm of the latent; `pred` is its first term, and `variant_params={'pred_score': 'paper'}` adds
     the second, both standardised on the training windows (how the paper puts them together is not said).
     The paper itself reports that on TSB-AD its score is below dedicated detectors and weak on level shifts.

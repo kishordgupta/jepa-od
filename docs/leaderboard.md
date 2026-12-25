@@ -1,6 +1,7 @@
 # Leaderboard
 
-The 43 [versions of `TSJEPAOD`](variants.md) that have been benchmarked, on
+The 43 [versions of `TSJEPAOD`](variants.md) that were benchmarked up to 19 December 2026 (the four newest
+were benchmarked later and are not in these tables; [](choosing.md) says what they showed), on
 [TSB-AD](https://github.com/TheDatumOrg/TSB-AD), the largest
 benchmark of the [study](study.md): 200 multivariate and 870 univariate series. Every version was fitted on
 the training prefix of each series at the defaults of the class, without tuning, and the whole series was

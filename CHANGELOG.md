@@ -13,8 +13,9 @@ repository, not here.
 
 ### Added
 
-- Four versions of `TSJEPAOD` (47 versions in all) from papers of December 2026, experimental and not
-  benchmarked yet. None of them hides patches.
+- Four versions of `TSJEPAOD` (47 versions in all) from papers of December 2026, experimental. None of
+  them hides patches. The study benchmarked them on TSB-AD with three seeds and on the small benchmarks;
+  none is a reason to leave the default, and the documentation says what each showed.
   - `'rewm'`: ReWorldModel ([arXiv:2612.34388](https://arxiv.org/abs/2612.34388)) without its action input
     and its planner. It is `'lewm'` whose predictor also learns to predict the previous patch from the
     patches after it; two learned direction embeddings tell the two tasks apart.

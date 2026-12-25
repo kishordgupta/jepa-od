@@ -150,7 +150,7 @@ definitions follow TSB-AD's evaluation code. The five F measures choose their th
 <https://kishordgupta.github.io/jepa-od/> has the quickstart, advice on the choice of a score and a
 version, the table of the 47 versions, the API reference and the stability policy. It also says how to
 [benchmark a JEPA variant of your own](https://kishordgupta.github.io/jepa-od/benchmark.html) against the
-stored results of the 43 versions that have been benchmarked; the four newest have not been.
+stored results of the benchmark study.
 [CHANGELOG.md](https://github.com/kishordgupta/jepa-od/blob/main/CHANGELOG.md) lists what changed in
 each version.
 

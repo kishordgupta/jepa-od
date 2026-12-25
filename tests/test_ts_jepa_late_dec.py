@@ -486,6 +486,18 @@ class TestLateDecemberVersions(unittest.TestCase):
             expected = expected + (clf.model_.squared_norms(lat)[:, 1:] - n_mean) / n_std
             torch.testing.assert_close(both[:, 0], expected, atol=1e-4, rtol=1e-4)
         self.assertFalse(np.allclose(paper.decision_scores_, clf.decision_scores_))
+        # windows are scored a few at a time: the same numbers whatever the size of a pass
+        for model in (clf.model_, paper.model_):
+            whole = model.multi_mask_errors(xb, ctx, tgt)
+            self.assertEqual(tuple(whole[0].shape), (len(xb), 1, model.n_tokens - 1))
+            size, model.max_sequences = model.max_sequences, 5 * model.n_tokens * model.n_channels
+            try:
+                parts = model.multi_mask_errors(xb, ctx, tgt)
+                torch.testing.assert_close(model.token_embeddings(xb), whole[1], atol=1e-6, rtol=0)
+            finally:
+                model.max_sequences = size
+            torch.testing.assert_close(parts[0], whole[0], atol=1e-5, rtol=1e-5)
+            torch.testing.assert_close(parts[1], whole[1], atol=1e-6, rtol=0)
         # the moments of the norm: its mean over the training windows, and sqrt(2 tr(M^2)) of its matched law
         W = clf._windows((self.X_train - clf.X_mean_) / clf.X_std_, clf.window_size, 2)
         with torch.no_grad():

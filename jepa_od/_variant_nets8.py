@@ -188,10 +188,21 @@ class PhaseJEPACore(nn.Module):
     channels is added, after both terms are standardised with the
     statistics that ``set_score_statistics`` received. The embedding of a
     patch is the modulus of each mode, averaged over the channels.
+    Windows are scored a few at a time, so that at most ``max_sequences``
+    stretches of one channel are in one pass: a series with many channels
+    would otherwise need much memory.
     """
 
     def __init__(
-        self, n_tokens, patch_len, n_channels, d_model=64, freq_range=(0.005, 0.2), max_gap=32, pred_score='error'
+        self,
+        n_tokens,
+        patch_len,
+        n_channels,
+        d_model=64,
+        freq_range=(0.005, 0.2),
+        max_gap=32,
+        pred_score='error',
+        max_sequences=65536,
     ):
         super().__init__()
         if pred_score not in PHASE_SCORES:
@@ -207,6 +218,7 @@ class PhaseJEPACore(nn.Module):
         self.d_model = d_model
         self.n_modes = max(1, d_model // 2)
         self.pred_score = pred_score
+        self.max_sequences = max_sequences
         # the gap between two neighbouring patches is always among the gaps
         self.max_gap = min(max(int(max_gap), patch_len), (n_tokens - 1) * patch_len)
         self.score_gaps = tuple(k for k in range(1, n_tokens) if k * patch_len <= self.max_gap)
@@ -303,17 +315,23 @@ class PhaseJEPACore(nn.Module):
     def moduli(z):
         return z.pow(2).sum(-1).sqrt().mean(dim=2)  # (B, T, n_modes)
 
-    @torch.no_grad()
-    def token_embeddings(self, x):
-        return self.moduli(self.latents(x))
-
-    @torch.no_grad()
-    def multi_mask_errors(self, x, ctx_idx, tgt_idx):
-        """The ``pred`` score of the patches in ``tgt_idx`` (>= 1), (B, K, m),
-        and the patch embeddings. ``ctx_idx`` is not used."""
+    def _score(self, x):
         z = self.latents(x)
         err = self.gap_errors(z)
         if self.pred_score == 'paper':
             e_mean, e_std, n_mean, n_std = self.score_stats
             err = (err - e_mean) / e_std + (self.squared_norms(z)[:, 1:] - n_mean) / n_std
-        return err[:, tgt_idx.to(x.device) - 1], self.moduli(z)
+        return err, self.moduli(z)
+
+    @torch.no_grad()
+    def token_embeddings(self, x):
+        return self.multi_mask_errors(x, None, torch.arange(1, self.n_tokens).unsqueeze(0))[1]
+
+    @torch.no_grad()
+    def multi_mask_errors(self, x, ctx_idx, tgt_idx):
+        """The ``pred`` score of the patches in ``tgt_idx`` (>= 1), (B, K, m),
+        and the patch embeddings. ``ctx_idx`` is not used."""
+        step = max(1, self.max_sequences // (self.n_tokens * self.n_channels))
+        out = [self._score(x[i : i + step]) for i in range(0, x.size(0), step)]
+        err = torch.cat([o[0] for o in out])
+        return err[:, tgt_idx.to(x.device) - 1], torch.cat([o[1] for o in out])

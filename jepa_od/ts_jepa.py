@@ -345,10 +345,10 @@ class TSJEPAOD(BaseDetector):
 
         ``'amplify'`` adds 1e-8 to the standard deviation, as the deep
         detectors of PyOD do. A later change of such a channel is then
-        multiplied by 1e8 and becomes the whole score of every window
-        that holds it. That is right when the change is the anomaly, and
-        it hides everything else when the channel has another value for a
-        whole recording.
+        multiplied by 1e8. With ``score='pred'`` it becomes the whole
+        score of every window that holds it, which is right when the
+        change is the anomaly and hides everything else when the channel
+        has another value for a whole recording.
 
         ``'unit'`` divides such a channel by 1, as
         ``sklearn.preprocessing.StandardScaler`` does. A later change then

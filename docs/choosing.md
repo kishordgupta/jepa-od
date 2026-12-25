@@ -60,6 +60,14 @@ score is ahead of the default. SKAB has 16 files of one test rig, and on the syn
 versions are behind the default. None of the four is the model of its paper: [](variants.md) says what was
 carried over.
 
+The same six versions (the default, `'lewm'` and the four newest) were also run on two real datasets outside
+TSB-AD: twelve servers of an internet company (ASD) and nine recordings of an industrial-control testbed
+under attack (HAI). Over the 21 series no version is separated from the default. The two datasets disagree:
+on every HAI recording `'phasejepa'` and `'apjepa'` are well above the default, and `'phasejepa'` gains from
+training there, while on the servers both are below it and `'lewm'` and its relatives lead. So for
+recordings of a plant with many channels these two are worth a try next to the default. A Gaussian fitted
+to raw windows, without a network, is above every version on both datasets.
+
 Of `'glimpse'`, `'decjepa'`, `'strokejepa'` and `'tdcare'` none is a reason to leave the default. On TSB-AD
 `'tdcare'` is ahead of it on the two multivariate lists, by as much as `'lewm'`, the version it extends, and
 `'glimpse'` and `'strokejepa'` are ahead on one univariate list of three; `'decjepa'` is ahead on none and
@@ -99,5 +107,11 @@ regime.
 - `mask_mode='forecast'` makes `TSJEPAOD` causal: a patch is predicted from past patches only.
 - `epochs` and `max_train_windows` are the training budget. `epochs=0` gives the untrained network of any
   version, which is the control the study uses to see what training adds.
+- A channel that is constant in the training data is not ignored. `TSJEPAOD` divides every channel by its
+  standard deviation in the training data plus 1e-8, so when such a channel moves later, that move becomes
+  the whole score. On the servers of ASD this found real anomalies; on HAI 22.04, where some of these
+  channels have another value for a whole test recording because the plant is in another setting, it left
+  scores that say little. If a changed setting is not an anomaly in your data, drop or rescale such
+  channels before `fit`.
 - Leave `encoder_norm` at its default. A final LayerNorm on the encoder of `JEPAOD`, or of the `'lejepa'`
   version of `TSJEPAOD`, can invert the scores of extreme inputs.

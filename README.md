@@ -8,7 +8,9 @@
 > `dpc` and `scorejepa` on 10 December 2026 (Section 4.3.8), `glimpse`, `decjepa`, `strokejepa` and `tdcare` on
 > 15 December, and `intact-4od-jepa` and `adajepa` on 18 December (Section 4.3.10). Since 20 December 2026
 > every table of this page that lists the versions holds all 43, as `LEADERBOARD.md` does; Section 4.3.11
-> has all 43 with three seeds.
+> has all 43 with three seeds. Four more, `rewm`, `migreg`, `apjepa` and `phasejepa`, were benchmarked on
+> 25 December 2026: Sections 4.17 and 7.25 of `REPORT.md` and `results/tsb_late_report.md`. This page and
+> `LEADERBOARD.md` hold the 43 versions before them.
 
 **Final report of the study and documentation of the library, version 0.7.0.**
 
@@ -369,6 +371,7 @@ with their results. "Not separated" means not significant after the correction.
 | the same four with two more seeds | all of TSB-AD | 8; 8 | addendum of `results/tsb_seeds_plan.md` |
 | `intact-4od-jepa`, three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 35, 14 and 14; 21 | fifth addendum of `results/tsb_more_plan.md` |
 | `adajepa`, three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 20, 8 and 8; 12 | sixth addendum of `results/tsb_more_plan.md` |
+| four versions of late December 2026, three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 85, 34 and 34; 51 | seventh addendum of `results/tsb_more_plan.md` |
 | the default detector against PyOD's fourteen | all of TSB-AD | 28 | `results/tsb_pyod_plan.md` |
 | the window scores | all of TSB-AD | 26 | `results/tsb_window_plan.md` |
 | the window scores | synthetic series, SKAB | 26 | `results/ts_window_plan.md` |
@@ -2247,6 +2250,9 @@ python benchmarks/make_tsb_intact_tables.py          # eval_tsb.py as above, tab
 QUEUE=ada ROOT=<work folder> GPUS=0,1 JOBS=40 GPUOPTS="--idle-mb 600 --max-per-gpu 10" sh benchmarks/run_tsb.sh
 SET=ada sh benchmarks/run_ts_versions.sh 2           # adajepa with three seeds, its small benchmarks,
 python benchmarks/make_tsb_ada_tables.py             # eval_tsb.py as above, tables and REPORT.md section 7.24
+QUEUE=late ROOT=<work folder> GPUS=0,1 JOBS=28 GPUOPTS="--idle-mb 600 --max-per-gpu 7" sh benchmarks/run_tsb.sh
+SET=late sh benchmarks/run_ts_versions.sh 4          # rewm, migreg, apjepa, phasejepa with three seeds, their small
+python benchmarks/make_tsb_late_tables.py            # benchmarks; eval_tsb.py as above, tables and section 7.25
 python benchmarks/make_leaderboard.py                # LEADERBOARD.md with its three-seed tables, section 7.12
 python -I benchmarks/diag_ts_collapse.py --pyod <pyod checkout> <a TSB-AD csv file>   # finding 4 of 7.11
 ```

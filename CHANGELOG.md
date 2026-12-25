@@ -32,7 +32,7 @@ repository, not here.
     not print them. With `variant_params={'pred_score': 'paper'}` the `pred` score adds the second term of
     the paper's own anomaly score.
 
-- Documentation: a leaderboard page with all 43 versions of `TSJEPAOD` on TSB-AD, the default score with
+- Documentation: a leaderboard page with all 47 versions of `TSJEPAOD` on TSB-AD, the default score with
   three seeds, next to the detectors without a JEPA that are above them.
 
 ## [0.11.0](https://pypi.org/project/jepa-od/0.11.0/) - 2026-12-19

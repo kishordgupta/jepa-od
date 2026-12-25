@@ -10,10 +10,13 @@
 # apjepa and phasejepa with zero epochs; phasejepa with the `pred` score of its paper, trained and with zero epochs.
 # With seed 42 also the default version with the scores of whole windows, and the control without a network
 # (raw patches). 228 runs in all.
+#   OUT=<another folder> SEEDS=42 ONLY="--only id_1_" ... sh benchmarks/run_real.sh
+# is the check before the queue: one series of each list, one seed, the scores written elsewhere.
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=${ROOT:-$HOME/jepa-od-gpu}
 GPUS=${GPUS:-0}
-OUT=$ROOT/results/real
+OUT=${OUT:-$ROOT/results/real}
+SEEDS=${SEEDS:-42 0 1}
 mkdir -p "$OUT/logs"
 if [ "$1" = --one ]; then   # one run: list, version, kind, seed, reading
     l=$2; v=$3; kind=$4; s=$5; reading=$6
@@ -43,7 +46,7 @@ fi
 JOBS=${JOBS:-3}
 {
     for reading in unit shipped; do
-        for s in 42 0 1; do
+        for s in $SEEDS; do
             for l in M-HAI22 M-HAI21 M-ASD; do
                 for v in lejepa lewm rewm migreg apjepa phasejepa; do echo "$l $v trained $s $reading"; done
                 echo "$l phasejepa paper $s $reading"

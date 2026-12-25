@@ -11,7 +11,7 @@ from those of the training data (`embed`).
 |---|---|---|
 | {class}`~jepa_od.JEPAOD` | tabular rows | a small token Transformer over the features, trained with SIGReg (LeJEPA) or an EMA target |
 | {class}`~jepa_od.TJEPAOD` | tabular rows | the same scores on a network trained with the T-JEPA recipe |
-| {class}`~jepa_od.TSJEPAOD` | univariate and multivariate time series | the patches of a sliding window are the tokens; one score per timestamp; 43 selectable JEPA versions |
+| {class}`~jepa_od.TSJEPAOD` | univariate and multivariate time series | the patches of a sliding window are the tokens; one score per timestamp; 47 selectable JEPA versions |
 
 ```bash
 pip install jepa-od
@@ -28,7 +28,7 @@ scores = detector.decision_function(X_test)     # one score per timestamp, highe
 
 The library is in alpha. No detector is best on every kind of data: [](choosing.md) says what the
 benchmark study found, and why a simple baseline belongs next to any of these detectors, and
-[](leaderboard.md) has all 43 versions on TSB-AD.
+[](leaderboard.md) has all 47 versions on TSB-AD with three seeds.
 
 ```{toctree}
 :caption: Using the library

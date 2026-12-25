@@ -1,9 +1,9 @@
 # Benchmark your own JEPA variant
 
-You have a new JEPA variant and want to know how it does. The [benchmark study](study.md) ran the
-43 [versions of `TSJEPAOD`](variants.md) on the 1070 series of TSB-AD under one protocol, and it keeps
+You have a new JEPA variant and want to know how it does. The [benchmark study](study.md) ran
+47 [versions of `TSJEPAOD`](variants.md) on the 1070 series of TSB-AD under one protocol, and it keeps
 the result of every single series in the repository. Run your variant under the same protocol and you
-can compare it, series by series, with each of the 43, with its own network before training and with
+can compare it, series by series, with each of the 47, with its own network before training and with
 detectors that have no network at all.
 
 The steps are: put the variant into the detector, get the data, run it trained and untrained, compare,
@@ -103,7 +103,7 @@ library once it is contributed (step 6).
 
 **If your variant is not a recipe.** Any object with `fit(X_train)` and `decision_function(X)` that
 returns one score per timestamp can take the same steps: return it from `make_detector` in the script of
-step 3. More than the recipe then differs from the 43 versions (the size of the network, the optimiser,
+step 3. More than the recipe then differs from the 47 versions (the size of the network, the optimiser,
 the budget, the score), so the result compares two systems and not two recipes. Say so when you report it.
 
 ## 2. Get the data
@@ -216,7 +216,7 @@ The stored results are on the branch [`study`](https://github.com/kishordgupta/j
 | run | what it is | score |
 |---|---|---|
 | `<version>_trained_s42_semi` | a version, trained, seed 42. `_s0_` and `_s1_` are two further seeds | `pred`, `embed`, `combined` |
-| `<version>_e0_s42_semi` | the same network without training. `subjepa`, `straight`, `motionjepa`, `logcosh` and `tdcare` start from the network of `lewm` and have no file of their own | `pred`, `embed`, `combined` |
+| `<version>_e0_s42_semi` | the same network without training. `subjepa`, `straight`, `motionjepa`, `logcosh`, `tdcare`, `intact-4od-jepa`, `rewm` and `migreg` start from the network of `lewm` and have no file of their own | `pred`, `embed`, `combined` |
 | `nonet_L100` | no network: a Gaussian fitted to the raw windows of the training prefix | `mah_mean` |
 | `rawpatch_s42_semi` | no network: a Gaussian fitted to the raw patches | `embed` |
 | `pyod_TimeSeriesOD-KNN` and thirteen more `pyod_*` | PyOD's time-series detectors at their defaults | `score` |
@@ -224,10 +224,10 @@ The stored results are on the branch [`study`](https://github.com/kishordgupta/j
 
 The means of every run on every list are in `results/leaderboard/tsb_nine_measures.csv`, and
 [LEADERBOARD.md](https://github.com/kishordgupta/jepa-od/blob/study/LEADERBOARD.md) shows them as tables.
-[](leaderboard.md) has the `pred` score of all 43 versions with three seeds.
+[](leaderboard.md) has the `pred` score of the 47 versions with three seeds.
 
 Save this as `tsb_compare.py`. It reads the stored files from GitHub, gives your variant its place among
-the 43 on the list, and tests it against four others with the test the study uses, a two-sided Wilcoxon
+the 47 on the list, and tests it against four others with the test the study uses, a two-sided Wilcoxon
 signed-rank test paired by series.
 
 ```python
@@ -282,7 +282,7 @@ python tsb_compare.py M-Tuning myjepa_trained_M-Tuning.csv myjepa_e0_M-Tuning.cs
 For the example recipe above this prints:
 
 ```text
-M-Tuning, 20 series: mean VUS-PR 0.362, place 29 of 44
+M-Tuning, 20 series: mean VUS-PR 0.362, place 33 of 48
 against                    its mean  yours - it  better / worse        p
 the default, trained          0.363      -0.001          8 / 12    0.812
 your network, untrained       0.159      +0.203          16 / 4 0.000586
@@ -290,7 +290,7 @@ Gaussian on raw windows       0.532      -0.170          6 / 14  0.00486
 PyOD TimeSeriesOD, KNN        0.515      -0.154          5 / 15  0.00102
 ```
 
-The first line is the mean of your variant and its place among the means of the 43 trained versions on
+The first line is the mean of your variant and its place among the means of the 47 trained versions on
 that list. Each row below is one paired comparison: the mean of the other, the mean difference, the
 number of series on which yours is better and worse, and the p-value of the test. Here the example is
 level with the default, far ahead of its own untrained network and behind both detectors that have no
@@ -308,14 +308,14 @@ To compare with another stored run, add a line to `others`, for example
 
 ## 5. Read the result with care
 
-What the study learned from the 43 versions says how much such a table can carry
+What the study learned from the 47 versions says how much such a table can carry
 ([its report](https://github.com/kishordgupta/jepa-od/blob/study/README.md) has the numbers quoted here).
 
 - **Fix the comparisons before the run**: the lists, the opponents and the test. With several tests,
   correct for their number; the study uses Holm's method. A comparison chosen after the numbers were
   seen is exploratory, and the study reports it as that.
 - **Keep the evaluation lists for the claim.** Develop on the tuning lists. A variant tuned on `M-Eva` or
-  `U-Eva` is not comparable with the 43, which were not tuned at all.
+  `U-Eva` is not comparable with the 47, which were not tuned at all.
 - **Twenty series separate little.** The tuning lists are for a first look. The study pools the lists
   into 200 multivariate and 870 univariate series, and its latest tests are on those.
 - **Look at the untrained row first.** If the trained variant is not ahead of its own untrained network,
@@ -323,7 +323,7 @@ What the study learned from the 43 versions says how much such a table can carry
   comparisons and hurts in none, and for the default version on multivariate series the gain is not
   separated from zero.
 - **Compare with the detectors without a network.** On both sets the Gaussian on raw windows has a
-  higher mean VUS-PR (0.465 and 0.471) than the best `pred` score of the 43 versions (0.429 and 0.357).
+  higher mean VUS-PR (0.465 and 0.471) than the best `pred` score of all 47 versions (0.429 and 0.373).
 - **One seed is not enough for a small difference.** Between seeds the mean of a version moves by 0.005
   on the multivariate set and by 0.013 on the univariate one (medians over the first 41 versions), and
   for 15 of them by more than 0.02 on the univariate set. The results of the seeds 0 and 1 are stored:

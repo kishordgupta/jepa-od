@@ -29,5 +29,5 @@ notebook, the benchmark scripts and the per-series results. It is not part of th
 
 The numbers, the tests behind each statement and the limitations are in the
 [final report](https://github.com/kishordgupta/jepa-od/blob/study/README.md). [](choosing.md) turns
-the findings into advice, [](leaderboard.md) lists all 43 versions of `TSJEPAOD` on TSB-AD with three
+the findings into advice, [](leaderboard.md) lists the 43 versions of `TSJEPAOD` that it covers on TSB-AD with three
 seeds, and [](benchmark.md) says how to run a JEPA variant of your own against the stored results.

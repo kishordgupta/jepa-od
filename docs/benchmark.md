@@ -1,8 +1,9 @@
 # Benchmark your own JEPA variant
 
-You have a new JEPA variant and want to know how it does. The [benchmark study](study.md) ran the
+You have a new JEPA variant and want to know how it does. The [benchmark study](study.md) ran
 43 [versions of `TSJEPAOD`](variants.md) on the 1070 series of TSB-AD under one protocol, and it keeps
-the result of every single series in the repository. Run your variant under the same protocol and you
+the result of every single series in the repository. (The four newest versions, `'rewm'`, `'migreg'`,
+`'apjepa'` and `'phasejepa'`, have no stored results yet.) Run your variant under the same protocol and you
 can compare it, series by series, with each of the 43, with its own network before training and with
 detectors that have no network at all.
 
@@ -224,7 +225,7 @@ The stored results are on the branch [`study`](https://github.com/kishordgupta/j
 
 The means of every run on every list are in `results/leaderboard/tsb_nine_measures.csv`, and
 [LEADERBOARD.md](https://github.com/kishordgupta/jepa-od/blob/study/LEADERBOARD.md) shows them as tables.
-[](leaderboard.md) has the default score of all 43 versions with three seeds.
+[](leaderboard.md) has the default score of these 43 versions with three seeds.
 
 Save this as `tsb_compare.py`. It reads the stored files from GitHub, gives your variant its place among
 the 43 on the list, and tests it against four others with the test the study uses, a two-sided Wilcoxon

@@ -7,9 +7,9 @@ the interface are the detector's own and the same for every version.
 ```python
 import jepa_od
 
-jepa_od.VARIANTS                 # all 43 names
+jepa_od.VARIANTS                 # all 47 names
 jepa_od.STABLE_VARIANTS          # the 16 that the stability policy covers
-jepa_od.EXPERIMENTAL_VARIANTS    # the 27 that may change or go in a minor release
+jepa_od.EXPERIMENTAL_VARIANTS    # the 31 that may change or go in a minor release
 ```
 
 The versions fall into four groups:
@@ -64,6 +64,10 @@ The versions fall into four groups:
 | `'tdcare'` | experimental | N | `'lewm'` with two auxiliary classifiers: whether two patches of a window are neighbours or far apart (temporal discrimination), and whether the prediction of a patch is among the worst 30 % of the batch (CARE) | [temporal discrimination and difficulty prediction](https://arxiv.org/abs/2612.16728) |
 | `'intact-4od-jepa'` | experimental | N | `'lewm'` with SIGReg at weight 0.02 and the intent-to-action operator of a world model for robot control: from the embedding of a patch, a move in latent space (to the next patch, or to the last patch of the window) and the previous action, one shared network gives a Gaussian law of the action. A series has no actions: the change of the series from one patch to the next stands in for them, which is this library's choice and not the paper's | [INTACT](https://arxiv.org/abs/2607.26056), carried over to series without actions; not the paper's model |
 | `'adajepa'` | experimental | N | trained like `'straight'`. While a series is scored the network keeps learning from it: after every new patch, one step of Adam on the prediction loss of the newest window (its last 5 transitions, stop-gradient on the target) updates the last block of the predictor and the per-patch encoder. Every series starts from the fitted weights; the paper's action input and planner are removed | [AdaJEPA](https://arxiv.org/abs/2606.32026) (a world model for control that adapts at test time) |
+| `'rewm'` | experimental | N | `'lewm'` whose predictor also learns the opposite task: it reads the window in reversed order and predicts the embedding of the previous patch from the patches after it. All weights are shared, and one of two learned direction embeddings says which task is asked for. Forward and backward error at the same weight, SIGReg at weight 0.18; the paper's action input and its planner are removed, and the scores use the forward direction | [ReWorldModel](https://arxiv.org/abs/2612.34388) |
+| `'migreg'` | experimental | N | `'lewm'` with SIGReg replaced by MIGReg at weight 0.09: the embedding space is split into subspaces that do not overlap, each is pushed towards an isotropic Gaussian, and in each the test runs along the vectors of four orthonormal bases that a fresh random rotation turns at every step | [MIGReg](https://arxiv.org/abs/2612.32733) |
+| `'apjepa'` | experimental | N | a per-patch encoder and no predictor network: every coordinate of the embedding of a patch is predicted from the same coordinate of the patch before it, with the regression coefficient of the batch in closed form. PairSIGReg at weight 0.01 pushes mean and covariance of the embeddings to zero and the identity and tests the pairs of consecutive embeddings for joint Gaussianity | [AP-JEPA](https://arxiv.org/abs/2612.24874), trained from scratch with PairSIGReg |
+| `'phasejepa'` | experimental | N | one encoder, shared by all channels, maps a patch of one channel to complex latents. The predictor has no network: the latent some timestamps later is the earlier one with every mode turned by its learned frequency times the gap. Complex squared error at weight 0.1 and SIGReg at 0.9; `pred` is the prediction error over the gaps up to 32 timestamps | [PhaseJEPA](https://arxiv.org/abs/2612.26644) (multivariate time series) |
 | `'scjepa'` | experimental | C | the first half of a window predicts the second half, one variable at a time, as distributions over the prototypes of a soft codebook; EMA copies of the encoder and the codebook give the targets; a decoder reconstructs the first half | [SC-JEPA](https://arxiv.org/abs/2602.04643), first published as MTS-JEPA |
 
 ## What the table does not say
@@ -71,14 +75,14 @@ The versions fall into four groups:
 - Every version is written from its paper. None is the authors' code, and where a paper leaves a
   constant or a step open it was fixed before any benchmark was run. `variant_params` overrides the
   constants of a version, for example `TSJEPAOD(variant='vicreg', variant_params={'cov_weight': 40.0})`.
-- With one exception none of the papers defines an unsupervised anomaly score: the scores are this
-  library's. The exception is MADJEPA, and `'madjepa'` uses its weighted sum of three parts with
-  pseudo-abnormal windows of the library's own making. `'scorejepa'` uses the energy that its paper
-  defines for planning, read at the observed next patch.
+- With two exceptions none of the papers defines an unsupervised anomaly score: the scores are this
+  library's. One exception is MADJEPA, and `'madjepa'` uses its weighted sum of three parts with
+  pseudo-abnormal windows of the library's own making. The other is PhaseJEPA, see below. `'scorejepa'`
+  uses the energy that its paper defines for planning, read at the observed next patch.
 - `'midjepa'`, `'dpc'` and `'scorejepa'` come from papers on videos with actions. Here a patch takes the
   place of a frame and there are no actions, as for `'lewm'`. `'midjepa'` gives no `pred` score to the
   first and the last patch of a window and needs windows of at least three patches.
-- `'intact-4od-jepa'` is the newest version. The other versions from papers on control leave the actions
+- `'intact-4od-jepa'`: the other versions from papers on control leave the actions
   out. That does not work for INTACT, which is trained on recorded actions throughout: without them it
   would be `'lewm'`. So the change of the series from one patch to the next is taken as the action. The
   paper did not test this, which is why the version has a name of its own. With
@@ -86,7 +90,7 @@ The versions fall into four groups:
   change, given the move the predictor expects; where a series is so far outside the range of its training
   part that the operator overflows, that score is a large finite value. [](choosing.md) says what the
   benchmark found.
-- `'adajepa'` is the newest version and the only one that changes the scoring and not the training. After
+- `'adajepa'` is the only version that changes the scoring and not the training. After
   `fit` it has the weights of `'straight'`. `decision_function` then reads a series in the order of time
   and updates some weights as it goes, so a lasting change of the series raises the scores for a while and
   then no longer; the fitted weights come back at the end, and the same series gets the same scores every
@@ -95,8 +99,32 @@ The versions fall into four groups:
   `variant_params={'adapt_steps': 0}` turns the updates off. In the paper an episode has at most 30 steps;
   a series has many more, and nothing limits how far the weights go within one. [](choosing.md) says what
   the benchmark found.
+- `'rewm'`, `'migreg'`, `'apjepa'` and `'phasejepa'` are the newest versions, from papers of December 2026.
+  They are tested as code, but they have not been run on a benchmark: nothing is known yet about how well
+  they detect. What to know about each:
+  - `'rewm'`: the paper uses the backward task for a planner, which a detector has no use for. What is left
+    is a second prediction task, and the paper's own ablation finds that a second task of any kind explains
+    most of what the backward loss does to the representation. Its untrained network is that of `'lewm'`.
+  - `'migreg'`: a subspace must divide the embedding. The paper has subspaces of 6 dimensions at an
+    embedding of 192 and of 8 at 256; here `subspace_dim` is the largest divisor of `d_model` up to 8
+    unless `variant_params` sets it. `sigreg_slices` is not used: the test runs along `4 * d_model`
+    directions. Its untrained network is that of `'lewm'`.
+  - `'apjepa'`: the network is a per-patch encoder alone, so `n_heads`, `n_layers`, `pred_layers`, `dropout`
+    and `encoder_norm` are not used, and a patch is predicted from the one patch before it. The loss of
+    the predictor is averaged over the coordinates. With the sum that the paper prints, PairSIGReg at the
+    paper's weight did not hold the scale of the embeddings on the series tried: they shrank towards zero.
+    With a small `d_model` they still shrink; raise `reg_weight` then.
+  - `'phasejepa'`: the paper does not print the layers of its encoder and its code was not public when
+    this version was written, so the encoder is this library's (two strided convolutions and a linear
+    layer). Its SIGReg term is not multiplied by the size of the sample, as it is for the other versions:
+    with that factor the network did not learn to predict a series of pure tones at the paper's weights,
+    without it it does. The paper trains for 1,000 to 3,000 updates; the detector's default budget gives
+    fewer on a short series. The paper has an anomaly score of its own, the prediction error plus the
+    squared norm of the latent; `pred` is its first term, and `variant_params={'pred_score': 'paper'}` adds
+    the second, both standardised on the training windows (how the paper puts them together is not said).
+    The paper itself reports that on TSB-AD its score is below dedicated detectors and weak on level shifts.
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
-  ([](choosing.md)); [](leaderboard.md) has every version on TSB-AD.
+  ([](choosing.md)); [](leaderboard.md) has every benchmarked version on TSB-AD.
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.
-- A variant of your own can be added as a recipe and run against the stored results of all 43 versions:
+- A variant of your own can be added as a recipe and run against the stored results of 43 versions:
   [](benchmark.md) has the steps.

@@ -8,6 +8,7 @@ docstring, not from released code.
 """
 # License: BSD 2 clause
 
+import functools
 import math
 
 import torch
@@ -255,3 +256,146 @@ def sadl_supply(h, z, demand_ratio, alpha=0.5, gamma=9.0, rho=1e-3, eps=1e-6):
         q = torch.exp((1.0 - alpha) * torch.log(q_reg + eps) + alpha * torch.log(q_exc.clamp_min(0.0) + eps))
     k = torch.minimum(excitation(h, gamma, eps), transmission(h, zs, gamma, rho, eps))
     return F.relu(torch.log((q + eps) / (k.clamp_min(0.0) + eps))).pow(2)
+
+
+# ----------------------------------------------------------------------
+# terms of the versions added after version 0.11.0
+# ----------------------------------------------------------------------
+def epps_pulley(proj, n_points=17, t_max=5.0):
+    """The statistic of :func:`jepa_od._sigreg.sigreg_loss` for 1-D
+    projections that are given, not drawn: ``proj`` is (G, N, M), ``N``
+    samples of ``M`` projections in ``G`` groups. Returns the mean over
+    groups and projections."""
+    t = torch.linspace(-t_max, t_max, n_points, device=proj.device, dtype=proj.dtype)
+    window = torch.exp(-0.5 * t**2)
+    x_t = proj.unsqueeze(-1) * t  # (G, N, M, T)
+    err = ((torch.cos(x_t).mean(1) - window) ** 2 + torch.sin(x_t).mean(1) ** 2) * window
+    return (torch.trapezoid(err, t, dim=-1) * proj.size(1)).mean()
+
+
+def haar_rotations(n, d, generator=None, dtype=torch.float32):
+    """``n`` rotations of ``R^d`` drawn uniformly (Haar measure on
+    ``SO(d)``), (n, d, d), on CPU: the QR decomposition of a Gaussian
+    matrix, with the signs of the diagonal of ``R`` moved into ``Q`` and
+    one column flipped where the determinant is -1."""
+    q, r = torch.linalg.qr(torch.randn(n, d, d, generator=generator, dtype=dtype))
+    diag = torch.diagonal(r, dim1=-2, dim2=-1)
+    q = q * torch.where(diag < 0, -1.0, 1.0).to(dtype).unsqueeze(-2)
+    flip = torch.where(torch.linalg.det(q) < 0, -1.0, 1.0).to(dtype)
+    return torch.cat([q[:, :, :1] * flip.view(n, 1, 1), q[:, :, 1:]], dim=2)
+
+
+def cross_quartic(bases):
+    """Mean cross-basis quartic potential of MIGReg (Yu and Zhao,
+    arXiv:2612.32733, Eq. 6) of ``R`` orthonormal bases (R, d, d), the
+    vectors of a basis in its columns: the mean over the pairs of bases of
+    the sum of the fourth powers of the inner products of their vectors."""
+    n = bases.size(0)
+    if n < 2:
+        return bases.sum() * 0.0
+    q = torch.einsum('rij,sik->rsjk', bases, bases).pow(4).sum(dim=(-2, -1))  # (R, R)
+    return (q.sum() - q.diagonal().sum()) / (n * (n - 1))
+
+
+@functools.cache
+def rotated_orthogonal_frame(d, n_bases=4, n_draws=256, seed=0, max_iter=200):
+    """The frame of the Rotated Orthogonal Frames of MIGReg
+    (arXiv:2612.32733, section III-C): ``n_bases`` orthonormal bases of
+    ``R^d`` side by side, (d, n_bases * d), in float64, built once.
+
+    The first basis is the identity. Each further one is the draw, among
+    ``n_draws`` Haar rotations, with the smallest quartic alignment with
+    the bases chosen so far. All but the first are then moved on
+    ``SO(d)``, ``B_r = exp(S_r) B_r^(0)`` with ``S_r`` skew-symmetric, by
+    L-BFGS with a strong-Wolfe line search on :func:`cross_quartic`. The
+    result is cached per argument set; callers must not change it in
+    place."""
+    gen = torch.Generator().manual_seed(seed)
+    bases = [torch.eye(d, dtype=torch.float64)]
+    for _ in range(1, n_bases):
+        cand = haar_rotations(n_draws, d, gen, torch.float64)
+        cost = torch.einsum('rij,nik->nrjk', torch.stack(bases), cand).pow(4).sum(dim=(1, 2, 3))
+        bases.append(cand[cost.argmin()])
+    start = torch.stack(bases)  # (R, d, d)
+    best = start
+    if n_bases > 1 and d > 1 and max_iter > 0:
+        with torch.enable_grad():
+            s = torch.zeros(n_bases - 1, d, d, dtype=torch.float64, requires_grad=True)
+            opt = torch.optim.LBFGS([s], max_iter=max_iter, line_search_fn='strong_wolfe')
+
+            def moved():
+                return torch.cat([start[:1], torch.linalg.matrix_exp(s - s.transpose(1, 2)) @ start[1:]])
+
+            def closure():
+                opt.zero_grad()
+                loss = cross_quartic(moved())
+                loss.backward()
+                return loss
+
+            opt.step(closure)
+            final = moved().detach()
+        if cross_quartic(final) <= cross_quartic(start):
+            best = final
+    return torch.cat(list(best), dim=1)
+
+
+def migreg_loss(z, subspaces, frame, generator=None):
+    """MIGReg (arXiv:2612.32733, Eq. 7) on embeddings ``z`` (G, N, D), one
+    group per patch position.
+
+    ``subspaces`` (K, d, D) are the blocks of the rows of one orthogonal
+    matrix, so the ``K`` subspaces do not overlap and fill the space;
+    ``frame`` (d, R * d) is :func:`rotated_orthogonal_frame`. At every
+    call each subspace turns the frame by a rotation of its own, drawn
+    anew, and the Epps-Pulley statistic is taken along the ``R * D``
+    directions that result, over the ``N`` samples of a group."""
+    k, d, dim = subspaces.shape
+    turned = haar_rotations(k, d, generator).to(z) @ frame.to(z)  # (K, d, R d)
+    directions = torch.einsum('kdD,kdm->Dkm', subspaces.to(z), turned).reshape(dim, -1)
+    return epps_pulley(_groups(z) @ directions)
+
+
+def anisotropic_loss(y, y_next, eps=1e-8):
+    """Prediction loss of AP-JEPA (Wang and Gao, arXiv:2612.24874, Eq. 7)
+    for pairs of consecutive embeddings ``y``, ``y_next`` (N, D): a
+    diagonal predictor whose coefficients are the regression coefficients
+    of the batch, ``r_j = E[y_j y'_j] / E[y_j^2]``, leaves
+    ``sum_j (E[y'_j^2] - E[y_j y'_j]^2 / E[y_j^2])``. Returns that loss and
+    ``r`` (D,). The gradient passes through the coefficients."""
+    cross = (y * y_next).mean(0)
+    r = cross / y.pow(2).mean(0).clamp_min(eps)
+    return (y_next.pow(2).mean(0) - cross * r).sum(), r
+
+
+def pair_sigreg(y, y_next, pair_weight=1.0, num_slices=128, n_points=17, t_max=5.0, generator=None):
+    """PairSIGReg of AP-JEPA (arXiv:2612.24874, Eq. 9) for pairs of
+    consecutive embeddings ``y``, ``y_next`` (N, D).
+
+    For each of the two: the squared norm of the mean plus the squared
+    Frobenius distance of the covariance from the identity. Then, at
+    weight ``pair_weight``, the stacked pair ``u = [y; y_next]`` is tested
+    for joint Gaussianity: along random unit directions ``v`` of
+    ``R^{2D}``, the squared distance between the empirical characteristic
+    function of ``v . (u - E u)`` and that of a Gaussian of the same
+    variance. The covariance between the two times is therefore fitted,
+    not prescribed. The paper does not give the measure of the
+    frequencies; here it is the standard normal density on the quadrature
+    of :func:`jepa_od._sigreg.sigreg_loss`."""
+    n, dim = y.shape
+    if n < 2:
+        return y.sum() * 0.0
+    eye = torch.eye(dim, device=y.device, dtype=y.dtype)
+    moments = y.new_zeros(())
+    for w in (y, y_next):
+        moments = moments + w.mean(0).pow(2).sum() + (_covariance(w.unsqueeze(0))[0] - eye).pow(2).sum()
+    u = torch.cat([y, y_next], dim=1)
+    u = u - u.mean(0, keepdim=True)
+    a = torch.randn(2 * dim, num_slices, generator=generator)
+    a = (a / a.norm(dim=0, keepdim=True).clamp_min(1e-12)).to(device=y.device, dtype=y.dtype)
+    proj = u @ a  # (N, M)
+    t = torch.linspace(-t_max, t_max, n_points, device=y.device, dtype=y.dtype)
+    x_t = proj.unsqueeze(-1) * t  # (N, M, T)
+    gauss = torch.exp(-0.5 * proj.var(dim=0, unbiased=False).unsqueeze(-1) * t**2)  # (M, T)
+    gap = (torch.cos(x_t).mean(0) - gauss) ** 2 + torch.sin(x_t).mean(0) ** 2
+    density = torch.exp(-0.5 * t**2) / math.sqrt(2.0 * math.pi)
+    return moments + pair_weight * torch.trapezoid(gap * density, t, dim=-1).mean()

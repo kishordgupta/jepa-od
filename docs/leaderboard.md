@@ -1,6 +1,7 @@
 # Leaderboard
 
-All 43 [versions of `TSJEPAOD`](variants.md) on [TSB-AD](https://github.com/TheDatumOrg/TSB-AD), the largest
+The 43 [versions of `TSJEPAOD`](variants.md) that have been benchmarked, on
+[TSB-AD](https://github.com/TheDatumOrg/TSB-AD), the largest
 benchmark of the [study](study.md): 200 multivariate and 870 univariate series. Every version was fitted on
 the training prefix of each series at the defaults of the class, without tuning, and the whole series was
 scored with the default score `pred`. The tables give the mean VUS-PR, the measure TSB-AD ranks by, with the

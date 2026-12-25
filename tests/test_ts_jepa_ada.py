@@ -44,7 +44,7 @@ class TestAdaJEPA(unittest.TestCase):
         return torch.stack([series[i : i + 6] for i in range(n)])
 
     def test_registry(self):
-        self.assertEqual(_VARIANTS[42:], (NAME,))
+        self.assertEqual(_VARIANTS[42:43], (NAME,))
         self.assertEqual(len(set(_VARIANTS)), len(_VARIANTS))
         self.assertIn(NAME, EXPERIMENTAL_VARIANTS)
         recipe = RECIPES[NAME]

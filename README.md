@@ -17,7 +17,7 @@ from those of the training data (`embed`).
 |---|---|---|
 | `JEPAOD` | tabular rows | a small token Transformer over the features, trained with SIGReg (LeJEPA) or an EMA target |
 | `TJEPAOD` | tabular rows | the same scores on a network trained with the T-JEPA recipe |
-| `TSJEPAOD` | univariate and multivariate time series | the patches of a sliding window are the tokens; one score per timestamp; 43 selectable JEPA versions |
+| `TSJEPAOD` | univariate and multivariate time series | the patches of a sliding window are the tokens; one score per timestamp; 47 selectable JEPA versions |
 
 `jepa_od.metrics` computes the nine evaluation measures of the TSB-AD benchmark for a score vector.
 
@@ -100,9 +100,14 @@ the same for every version.
 * The next patches predicted from the patches before them, without masks: `'lewm'`, `'lenepa'`,
   `'hepa'`, `'subjepa'`, `'straight'`, `'motionjepa'`, `'logcosh'`, `'lindjepa'`, `'svreg'`, `'sadl'`,
   `'tdcare'`, `'cfjepa'` (crops of the window as context), `'strokejepa'` (targets that read the whole
-  window), two versions whose predictor is a denoiser, `'dpc'` and `'scorejepa'`, and
-  `'intact-4od-jepa'` (a world model for control, with the change of the series in place of the action).
+  window), two versions whose predictor is a denoiser, `'dpc'` and `'scorejepa'`,
+  `'intact-4od-jepa'` (a world model for control, with the change of the series in place of the action),
+  `'rewm'` (the predictor also learns to predict the previous patch) and `'migreg'` (a Gaussian test in
+  subspaces that do not overlap).
 * `'adajepa'`: trained like `'straight'`, and the network keeps learning from a series while it scores it.
+* `'apjepa'`: no predictor network; every coordinate of the embedding of a patch is predicted from the
+  same coordinate of the patch before it, with a coefficient in closed form.
+* `'phasejepa'`: complex latents for every channel; the predictor is a rotation by learned frequencies.
 * `'midjepa'`: the patch in the middle of an interval predicted from the patches at its two ends,
   recursively, without masks.
 * `'scjepa'`: the first half of a window predicts the second, one variable at a time, as distributions
@@ -111,7 +116,7 @@ the same for every version.
 `help(TSJEPAOD)` describes each version and names its paper. `variant_params` overrides the
 constants of a version, and `epochs=0` gives the untrained network of any version.
 
-Sixteen versions are stable and twenty-seven are experimental: `jepa_od.STABLE_VARIANTS` and
+Sixteen versions are stable and thirty-one are experimental: `jepa_od.STABLE_VARIANTS` and
 `jepa_od.EXPERIMENTAL_VARIANTS` list them. An experimental version can change or be removed in a minor
 release; the [stability policy](https://kishordgupta.github.io/jepa-od/stability.html) says what is kept.
 
@@ -143,9 +148,9 @@ definitions follow TSB-AD's evaluation code. The five F measures choose their th
 ## Documentation
 
 <https://kishordgupta.github.io/jepa-od/> has the quickstart, advice on the choice of a score and a
-version, the table of the 43 versions, the API reference and the stability policy. It also says how to
+version, the table of the 47 versions, the API reference and the stability policy. It also says how to
 [benchmark a JEPA variant of your own](https://kishordgupta.github.io/jepa-od/benchmark.html) against the
-stored results of all 43 versions.
+stored results of the 43 versions that have been benchmarked; the four newest have not been.
 [CHANGELOG.md](https://github.com/kishordgupta/jepa-od/blob/main/CHANGELOG.md) lists what changed in
 each version.
 

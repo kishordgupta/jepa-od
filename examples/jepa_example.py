@@ -31,7 +31,7 @@ print('--- time series (3 channels, point + subsequence anomalies) ---')
 Xtr, Xte, ytr, yte = generate_ts_data(n_train=3000, n_test=1500, n_channels=3, anomaly_type='both', random_state=42)
 for name, clf in [
     ('TSJEPAOD block/combined', TSJEPAOD(window_size=60, patch_len=5, epochs=15, score='combined')),
-    ('TSJEPAOD forecast/pred', TSJEPAOD(window_size=60, patch_len=5, epochs=15, mask_mode='forecast')),
+    ('TSJEPAOD forecast/pred', TSJEPAOD(window_size=60, patch_len=5, epochs=15, mask_mode='forecast', score='pred')),
     ('LSTMAD', LSTMAD(window_size=60, epochs=15)),
 ]:
     clf.fit(Xtr)

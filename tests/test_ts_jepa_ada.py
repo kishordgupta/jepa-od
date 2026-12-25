@@ -34,7 +34,7 @@ class TestAdaJEPA(unittest.TestCase):
         cls.X_train, cls.X_test, cls.y_train, cls.y_test = generate_ts_data(
             n_train=1500, n_test=600, n_channels=3, contamination=0.05, anomaly_type='both', random_state=1
         )
-        cls.kw = dict(window_size=40, patch_len=5, epochs=3, random_state=3, verbose=0)
+        cls.kw = dict(window_size=40, patch_len=5, epochs=3, score='pred', random_state=3, verbose=0)
         cls.fitted = TSJEPAOD(variant=NAME, **cls.kw).fit(cls.X_train)
         cls.straight = TSJEPAOD(variant='straight', **cls.kw).fit(cls.X_train)
 
@@ -71,8 +71,10 @@ class TestAdaJEPA(unittest.TestCase):
         self.assertFalse(np.allclose(self.fitted.decision_scores_, self.straight.decision_scores_))
         # without updates the scores are those of 'straight'
         for score in ('pred', 'embed', 'combined'):
-            off = TSJEPAOD(variant=NAME, score=score, variant_params=dict(adapt_steps=0), **self.kw).fit(self.X_train)
-            ref = TSJEPAOD(variant='straight', score=score, **self.kw).fit(self.X_train)
+            off = TSJEPAOD(variant=NAME, variant_params=dict(adapt_steps=0), **dict(self.kw, score=score)).fit(
+                self.X_train
+            )
+            ref = TSJEPAOD(variant='straight', **dict(self.kw, score=score)).fit(self.X_train)
             np.testing.assert_array_equal(off.decision_scores_, ref.decision_scores_)
             np.testing.assert_array_equal(off.decision_function(self.X_test), ref.decision_function(self.X_test))
         # rates of zero: the windows are still scored a few at a time, so the last digit can differ
@@ -83,7 +85,7 @@ class TestAdaJEPA(unittest.TestCase):
 
     def test_scores(self):
         for score in ('pred', 'embed', 'combined', 'window', 'multiscale'):
-            clf = TSJEPAOD(variant=NAME, score=score, **self.kw).fit(self.X_train)
+            clf = TSJEPAOD(variant=NAME, **dict(self.kw, score=score)).fit(self.X_train)
             self.assertEqual(clf.decision_scores_.shape, (len(self.X_train),))
             self.assertTrue(np.isfinite(clf.decision_scores_).all(), score)
             s = clf.decision_function(self.X_test)

@@ -58,7 +58,7 @@ class TestThreeVersions(unittest.TestCase):
         cls.X_train, cls.X_test, cls.y_train, cls.y_test = generate_ts_data(
             n_train=1500, n_test=600, n_channels=3, contamination=0.05, anomaly_type='both', random_state=1
         )
-        cls.kw = dict(window_size=40, patch_len=5, epochs=3, random_state=3, verbose=0)
+        cls.kw = dict(window_size=40, patch_len=5, epochs=3, score='pred', random_state=3, verbose=0)
         cls.fitted = {v: TSJEPAOD(variant=v, **cls.kw).fit(cls.X_train) for v in THREE}
 
     def test_registry(self):
@@ -87,7 +87,7 @@ class TestThreeVersions(unittest.TestCase):
             self.assertEqual(clf.decision_scores_.shape, (len(self.X_train),))
             self.assertTrue(np.isfinite(clf.decision_scores_).all(), v)
             for score in ('pred', 'embed', 'combined', 'window', 'multiscale'):
-                other = TSJEPAOD(variant=v, score=score, **self.kw).fit(self.X_train)
+                other = TSJEPAOD(variant=v, **dict(self.kw, score=score)).fit(self.X_train)
                 s = other.decision_function(self.X_test)
                 self.assertEqual(s.shape, (len(self.X_test),))
                 self.assertTrue(np.isfinite(s).all(), (v, score))

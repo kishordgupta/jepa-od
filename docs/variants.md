@@ -81,8 +81,8 @@ The versions fall into four groups:
 - `'intact-4od-jepa'` is the newest version. The other versions from papers on control leave the actions
   out. That does not work for INTACT, which is trained on recorded actions throughout: without them it
   would be `'lewm'`. So the change of the series from one patch to the next is taken as the action. The
-  paper did not test this, which is why the version has a name of its own. With
-  `variant_params={'pred_score': 'action'}` the `pred` score is how unlikely the operator finds the observed
+  paper did not test this, which is why the version has a name of its own. With `score='pred'` and
+  `variant_params={'pred_score': 'action'}` the score is how unlikely the operator finds the observed
   change, given the move the predictor expects; where a series is so far outside the range of its training
   part that the operator overflows, that score is a large finite value. [](choosing.md) says what the
   benchmark found.

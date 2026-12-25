@@ -19,7 +19,7 @@ window (``score='window'``). The default, ``score='multiscale'``, is the mean
 of the second and the third after standardising.
 
 The detector is a family: ``variant`` selects which JEPA trains the
-network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and thirty-nine further
+network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and forty-three further
 versions, see :class:`TSJEPAOD`). Scores, training budget and the PyOD interface are
 the same for all of them.
 """
@@ -337,6 +337,32 @@ class TSJEPAOD(BaseDetector):
                        Scoring takes much longer than for the others
     =================  ===================================================
 
+    Four further versions come from papers of December 2026
+    (``jepa_od/_recipes8.py``). None of them hides patches:
+
+    =================  ===================================================
+    ``variant``        what trains the network
+    =================  ===================================================
+    ``'rewm'``         ReWorldModel without its planner: ``'lewm'`` whose
+                       predictor also learns to predict the previous
+                       patch from the patches after it; two learned
+                       direction embeddings tell the two tasks apart
+    ``'migreg'``       MIGReg: ``'lewm'`` with SIGReg replaced by a test
+                       in subspaces that do not overlap, along
+                       orthonormal bases that are turned at random at
+                       every step
+    ``'apjepa'``       AP-JEPA: no predictor network; every coordinate of
+                       an embedding is predicted from the same coordinate
+                       of the patch before it, with a coefficient in
+                       closed form; PairSIGReg on the pairs of
+                       consecutive embeddings
+    ``'phasejepa'``    PhaseJEPA, built for multivariate series: one
+                       encoder for all channels gives complex latents,
+                       and the predictor is a rotation by learned
+                       frequencies; ``pred`` is the prediction error over
+                       several gaps
+    =================  ===================================================
+
     Parameters
     ----------
     window_size : int, optional (default=100)
@@ -381,7 +407,7 @@ class TSJEPAOD(BaseDetector):
         Overrides of the constants of a version of the second or third
         table, e.g. ``{'var_weight': 1.0, 'cov_weight': 40.0}`` for
         ``'vicreg'``. The names and published values are in
-        ``jepa_od/_recipes.py`` and ``_recipes2.py`` to ``_recipes7.py``;
+        ``jepa_od/_recipes.py`` and ``_recipes2.py`` to ``_recipes8.py``;
         the resolved values are in ``variant_params_`` after ``fit``.
 
     sigreg_weight, sigreg_slices
@@ -390,8 +416,8 @@ class TSJEPAOD(BaseDetector):
         random projections of ``'lenepa'``, ``'lewm'``, ``'lpjepa'``,
         ``'hepa'``, ``'subjepa'``, ``'motionjepa'``, ``'logcosh'``,
         ``'lindjepa'``, ``'svreg'``, ``'sadl'``, ``'midjepa'``,
-        ``'tdcare'`` and ``'intact-4od-jepa'``; the other versions ignore
-        both.
+        ``'tdcare'``, ``'intact-4od-jepa'``, ``'rewm'``, ``'apjepa'`` and
+        ``'phasejepa'``; the other versions ignore both.
 
     ema_momentum : float or None, optional (default=None)
         Start value of the target-encoder momentum of the EMA versions; it

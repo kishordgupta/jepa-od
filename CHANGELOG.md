@@ -11,6 +11,8 @@ repository, not here.
 
 ## [Unreleased]
 
+## [0.12.0](https://pypi.org/project/jepa-od/0.12.0/) - 2026-12-25
+
 ### Changed
 
 - **The default score of `TSJEPAOD` is `'multiscale'`; it was `'pred'`.** A detector made without `score`
@@ -18,12 +20,32 @@ repository, not here.
   of 0.11.0 pass `score='pred'`. In the study the new default is ahead of `pred` on TSB-AD and SKAB and
   behind it on the synthetic series, which have short anomalies; the page "Choosing a detector, a score and
   a version" has the numbers. A fit takes somewhat longer, and clearly longer for windows of 500 timestamps
-  and more. Two settings act on the `pred` score only and now need `score='pred'` or `'combined'` to have
-  an effect: `pred_score` of `'intact-4od-jepa'` and `score_levels` of `'scorejepa'`.
+  and more. Two settings of 0.11.0 act on the `pred` score only and now need `score='pred'` or `'combined'`
+  to have an effect: `pred_score` of `'intact-4od-jepa'` and `score_levels` of `'scorejepa'`. The same holds
+  for `pred_score` of the new `'phasejepa'`.
 
 ### Added
 
-- Documentation: a leaderboard page with all 43 versions of `TSJEPAOD` on TSB-AD, the score `pred` with
+- Four versions of `TSJEPAOD` (47 versions in all) from papers of December 2026, experimental. None of
+  them hides patches. The study benchmarked them on TSB-AD with three seeds and on the small benchmarks;
+  none is a reason to leave the default, and the documentation says what each showed.
+  - `'rewm'`: ReWorldModel ([arXiv:2612.34388](https://arxiv.org/abs/2612.34388)) without its action input
+    and its planner. It is `'lewm'` whose predictor also learns to predict the previous patch from the
+    patches after it; two learned direction embeddings tell the two tasks apart.
+  - `'migreg'`: MIGReg ([arXiv:2612.32733](https://arxiv.org/abs/2612.32733)). It is `'lewm'` with SIGReg
+    replaced by a Gaussian test in subspaces that do not overlap, along orthonormal bases that are turned
+    at random at every step.
+  - `'apjepa'`: AP-JEPA with PairSIGReg ([arXiv:2612.24874](https://arxiv.org/abs/2612.24874)). There is no
+    predictor network: every coordinate of the embedding of a patch is predicted from the same coordinate
+    of the patch before it, with a coefficient in closed form. The loss of the predictor is averaged over
+    the coordinates; with the sum that the paper prints, the embeddings shrank towards zero.
+  - `'phasejepa'`: PhaseJEPA ([arXiv:2612.26644](https://arxiv.org/abs/2612.26644)), a JEPA for
+    multivariate time series. One encoder for all channels gives complex latents, and the predictor is a
+    rotation by learned frequencies. The layers of the encoder are this library's, since the paper does
+    not print them. With `variant_params={'pred_score': 'paper'}` the `pred` score adds the second term of
+    the paper's own anomaly score.
+
+- Documentation: a leaderboard page with all 47 versions of `TSJEPAOD` on TSB-AD, the score `pred` with
   three seeds, next to the detectors without a JEPA that are above them.
 
 ## [0.11.0](https://pypi.org/project/jepa-od/0.11.0/) - 2026-12-19

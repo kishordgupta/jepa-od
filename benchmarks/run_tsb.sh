@@ -40,6 +40,11 @@
 # runs adajepa on all five lists with the seeds 42, 0 and 1, trained and with zero epochs (results/tsb_more_plan.md,
 # addendum of 2026-12-18 for adajepa). The network is fitted on a GPU and the passes that adapt run on one CPU core;
 # the three long lists are run in SHARDS (4) parts each, 84 runs in all.
+#   QUEUE=late ROOT=<work folder> GPUS=0,2,5,6 JOBS=28 GPUOPTS="--idle-mb 600 --max-per-gpu 7" sh benchmarks/run_tsb.sh
+# runs the four versions of the second half of December 2026 on all five lists with the seeds 42, 0 and 1
+# (results/tsb_more_plan.md, addendum of 2026-12-24): each trained; apjepa and phasejepa with zero epochs; and
+# phasejepa with the `pred` score of its paper, trained and with zero epochs. rewm and migreg start from the network
+# of lewm, so their zero-epoch control is that of lewm. 120 runs in all.
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=${ROOT:-$HOME/jepa-od-gpu}
 MORE="ststjepa hepa subjepa straight motionjepa njepa gmmjepa variational phijepa harjepa"
@@ -48,7 +53,8 @@ THREE="scorejepa dpc midjepa"   # December 2026
 FOUR="glimpse decjepa strokejepa tdcare"   # the middle of December 2026
 INTACT="intact-4od-jepa"   # INTACT carried over to series without actions, after version 0.10.0
 ADA="adajepa"   # AdaJEPA: straight, with adaptation while a series is scored
-PROTOTYPE="$MORE scjepa $SEVEN $THREE $FOUR $INTACT $ADA"   # the versions that only jepa_od.TSJEPAOD has
+LATE="rewm migreg apjepa phasejepa"   # the second half of December 2026
+PROTOTYPE="$MORE scjepa $SEVEN $THREE $FOUR $INTACT $ADA $LATE"   # the versions that only jepa_od.TSJEPAOD has
 GPUS=${GPUS:-0}
 OUT=$ROOT/results/tsb
 mkdir -p "$OUT/logs"
@@ -77,6 +83,11 @@ if [ "$1" = --one ]; then   # one run: list (M or U: the evaluation list; or M-T
                         opts="--seed $s --variant-params pred_score=action --tag $tag";;
         finitee0s*)     s=${kind#finitee0s}; tag=${v}_e0_s${s}_semi_action_finite
                         opts="--epochs 0 --seed $s --variant-params pred_score=action --tag $tag";;
+        # phasejepa with the `pred` score of its paper (the error plus the squared norm); paper42 is the seed of the class
+        paper[0-9]*)    s=${kind#paper};    tag=${v}_trained_s${s}_semi_paper
+                        opts="--seed $s --variant-params pred_score=paper --tag $tag";;
+        papere0s*)      s=${kind#papere0s}; tag=${v}_e0_s${s}_semi_paper
+                        opts="--epochs 0 --seed $s --variant-params pred_score=paper --tag $tag";;
         # adajepa: fitted on the GPU, the passes that adapt on one CPU core; ada42 is the seed of the class
         ada[0-9]*)      s=${kind#ada};    tag=${v}_trained_s${s}_semi
                         opts="--seed $s --adapt-device cpu --threads 1";;
@@ -152,6 +163,21 @@ elif [ "$QUEUE" = intact ]; then   # addendum of 2026-12-18: the seed of the cla
         for s in 0 1; do
             for l in U-Rest U M U-Tuning M-Tuning; do
                 echo "$l $INTACT seed$s"; echo "$l $INTACT action$s"; echo "$l $INTACT actione0s$s"
+            done
+        done
+    } > "$OUT/.queue"
+elif [ "$QUEUE" = late ]; then   # addendum of 2026-12-24: the seed of the class first, the longest lists first
+    {
+        for l in U-Rest U M U-Tuning M-Tuning; do
+            for v in $LATE; do echo "$l $v trained"; done
+            echo "$l apjepa untrained"; echo "$l phasejepa untrained"
+            echo "$l phasejepa paper42"; echo "$l phasejepa papere0s42"
+        done
+        for s in 0 1; do
+            for l in U-Rest U M U-Tuning M-Tuning; do
+                for v in $LATE; do echo "$l $v seed$s"; done
+                echo "$l apjepa e0seed$s"; echo "$l phasejepa e0seed$s"
+                echo "$l phasejepa paper$s"; echo "$l phasejepa papere0s$s"
             done
         done
     } > "$OUT/.queue"

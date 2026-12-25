@@ -458,3 +458,113 @@ scores that are not finite; fitting and scoring time.
 **Not done.** No tuning: the two rates, the number of steps, the size of the buffer, what is adapted and how often
 stay as committed, and anything varied after results are read is exploratory and labelled so. The default version
 and the default score of the detector stay as they are whatever the outcome.
+
+## Addendum, 2026-12-24: four versions from papers of the second half of December 2026
+
+Written after the four versions were implemented, their unit tests passed and they were committed in the library
+(commits 89b9f20 and 75b2d72 on the branch `feature/four-variants-late-dec-2026`, on top of version 0.11.0), and
+before any benchmark run.
+
+**The versions** (`jepa_od/_recipes8.py`, `jepa_od/_variant_nets8.py`, and the terms at the end of
+`jepa_od/_regs.py`; the docstrings say for each what is left out of the paper and what is ours). None hides patches.
+
+| key in the tables | paper | arXiv | what it does |
+|---|---|---|---|
+| `rewm` | ReWorldModel, without its action input and its planner | 2612.34388 | `lewm` whose predictor also learns the opposite task: it reads the window in reversed order and predicts the previous patch; two learned direction embeddings tell the tasks apart; SIGReg at weight 0.18 |
+| `migreg` | MIGReg, without the action input | 2612.32733 | `lewm` with SIGReg replaced: the embedding space is cut into subspaces of 8 dimensions that do not overlap, and in each the Gaussian test runs along four orthonormal bases that are turned at random at every step; weight 0.09 |
+| `apjepa` | AP-JEPA with PairSIGReg, trained from scratch | 2612.24874 | a per-patch encoder and no predictor network: every coordinate is predicted from the same coordinate of the patch before it, with a coefficient in closed form; PairSIGReg at weight 0.01 |
+| `phasejepa` | PhaseJEPA, a JEPA for multivariate time series | 2612.26644 | one encoder for all channels gives complex latents; the predictor is a rotation by learned frequencies; `pred` is the prediction error over the gaps up to 32 timestamps |
+| `phasejepa [paper]` | the same network and training | | `variant_params` `pred_score='paper'`: the `pred` score is the paper's own anomaly score, the prediction error plus the squared norm of the latent, both standardised on the training windows (how the paper puts the two together is not said) |
+
+`phasejepa` and `phasejepa [paper]` are the same network after the same training; only the score differs.
+
+**What was seen before.** More than for the versions before, and for two of the four it changed the code. All of
+it was on series from PyOD's `generate_ts_data` (three channels, `random_state=1`, both anomaly types), the
+generator of the synthetic group of the small benchmarks at other settings, or on made-up series without labels.
+TSB-AD, SKAB and NAB were not touched.
+
+1. As a check that the code runs, each of the four and `lewm` was fitted on one such series (1500 training and 600
+   test timestamps; windows of 40 with patches of 5; three epochs) and the ROC-AUC of `pred` was printed: `lewm`
+   0.806, `rewm` 0.793, `migreg` 0.801, `apjepa` 0.974, `phasejepa` 0.599. The unit tests use the same series.
+2. `apjepa` was then fitted on a longer series of the generator (3000 and 1000 timestamps) at the class defaults
+   with 0, 10 and 30 epochs, and the standard deviation of the coordinates of its embeddings was printed with the
+   ROC-AUC of `pred`. With the loss of the predictor summed over the coordinates, as the paper's Eq. 7 prints it and
+   as it was first written, the standard deviation fell from 0.15 to 0.03 and 0.01: the embeddings shrank towards
+   zero (ROC-AUC 0.829, 0.950, 0.956). Seven other settings were then printed the same way: the loss averaged over
+   the coordinates at the paper's weight with 10 and 30 epochs (ROC-AUC 0.927 and 0.966), with `d_model` 16 and 32
+   (0.876, 0.826), at the weights 0.03 and 0.1 (0.901, 0.886), and the sum at weight 1 (0.923). **The loss was
+   changed to the mean over the coordinates at the paper's weight**, because the embeddings then keep their scale
+   at the default size and because the paper writes a mean squared error elsewhere. That setting did not have the
+   highest ROC-AUC of those printed at ten epochs; the summed loss it replaces had.
+3. `phasejepa` was fitted on the same series at the class defaults with 0, 10 and 30 epochs, with its SIGReg term
+   as for the other versions (multiplied by the size of the sample). Printed: the loss, the spread of the latents
+   and the ROC-AUC of `pred` (0.746, 0.495, 0.865; with the paper's score 0.758, 0.483, 0.890), of the other four
+   scores at ten epochs (`embed` 0.957, `combined` 0.851, `window` 0.693, `multiscale` 0.838) and of `lejepa`
+   (0.954) and `lewm` (0.912). To see whether the network learns what the paper says it learns, it was then fitted
+   on made-up series of pure tones, which have no labels, and the error of its predictor was compared with that of
+   predicting a latent by an unrelated one. It stayed near that level, also with 2,700 updates, with a higher
+   learning rate, without gradient clipping, and with batch normalisation in the encoder. Without the factor it
+   fell to about a sixth of it for most modes with 720 updates and to about a twentieth with 2,700. **The SIGReg
+   term of `phasejepa` was changed so that it is not multiplied by the size of the sample.** No ROC-AUC of
+   `phasejepa` was printed on a labelled series after that change.
+4. The four were timed at the class defaults on made-up series of sinusoids with 1, 25 and 60 channels; only the
+   run times and whether the scores are finite were looked at. After that, `phasejepa` was changed to score the
+   windows of a series a few at a time (commit 75b2d72), so that a series with many channels does not need many
+   gigabytes; a unit test checks that the scores are the same.
+
+So the synthetic group is not unseen for these versions, and for `apjepa` and `phasejepa` the form of the loss was
+fixed after output that also showed ROC-AUC on that generator. Their results on the synthetic group are to be read
+with that in mind; SKAB, NAB and TSB-AD carry the comparison.
+
+**What is run.** The protocol above, all five TSB-AD lists (1070 series), with the seeds 42, 0 and 1 in one queue
+(`benchmarks/run_tsb.sh` with `QUEUE=late`): for each seed and list the four versions trained, `apjepa` and
+`phasejepa` with zero epochs, and `phasejepa` with the paper's score trained and with zero epochs: 8 runs, 120 in
+all. `rewm` and `migreg` start from the network of `lewm` and return its scores before training (a unit test
+checks it), so their zero-epoch control is the stored one of `lewm` with the same seed. The runs of `lejepa`,
+`lewm` and `subjepa` with the three seeds are the stored ones. The small benchmarks with 5 seeds (`SET=late` of
+`benchmarks/run_ts_versions.sh`): the same eight runs. The code that runs is the library of this branch with the
+two modules of commit 75b2d72 and the terms they use added; for a fixed seed the five readings return the same
+scores there as in the library (checked on one series, on the CPU, trained and with zero epochs, for `pred` and
+`embed`: largest difference 0). Before the queue, every reading is run on one series of each tuning list, trained
+and with zero epochs, to see that it runs on a GPU; the scores are written and no measure is computed. A series
+that fails is run again; one that fails twice is left out and named.
+
+**Tests fixed in advance.** Default score `pred`, two-sided Wilcoxon signed-rank test, paired by series. The
+comparisons:
+
+  (A) each of the five readings, trained, against the default version `lejepa`, trained;
+  (B) each of the five, trained, against its zero-epoch control (`lewm` with zero epochs for `rewm` and `migreg`);
+  (C) each of the five, trained, against `lewm`, trained. For `rewm` and `migreg` this asks whether what the paper
+  adds to or changes in `lewm` does anything in this detector; for `apjepa` and `phasejepa` `lewm` is the plain
+  version of what they do, the next patch from the patches before it;
+  (C') `migreg` against `subjepa`, trained: the version with random subspaces that overlap, which the paper sets out
+  to improve;
+  (D) `phasejepa [paper]` against `phasejepa`, both trained: does the norm of the latent add to the error.
+
+That is 17 comparisons.
+
+* **TSB-AD, VUS-PR, seed 42, on each of the five lists**: 17 x 5 = 85 tests, one Holm correction.
+* **TSB-AD, VUS-PR, seed 42, on the two pooled sets**, all 200 multivariate and all 870 univariate series: the same
+  17 comparisons, 34 tests, one Holm correction. With each the 95 % interval that resamples the source datasets
+  and then the series within each (10 000 draws); a difference is "robust to sources" when the interval excludes
+  zero. These use the same runs as the 85, so they are a second reading of them and not a confirmation.
+* **TSB-AD, VUS-PR, the seeds 0 and 1, on the two pooled sets**, in the form of `results/tsb_seeds_plan.md`: the
+  value of a series is its mean over the two seeds, the opponent has the same seeds. (A2) 10 tests, (B2) 10 tests,
+  (C2) with (C'2) 12 tests, (D2) 2 tests; each a family of its own with its own Holm correction, and the same
+  interval. These are the tests that the comparison with the other versions rests on, as for them.
+* **Small benchmarks, ROC-AUC of `block[pred]`** in the three groups (synthetic, SKAB, NAB): the 17 comparisons,
+  51 tests, one Holm correction.
+
+**Reading.** As in the addendum of 2026-12-06: ahead (behind) when the test is significant after the correction
+and the mean difference is positive (negative); mixed when a significant test has a mean difference and signed
+ranks of opposite sign; otherwise not separated.
+
+**Reported without a test.** The `embed` and `combined` scores; the means with each seed and over the three; how
+many readings of seed 42 on the pooled sets are repeated with the seeds 0 and 1; the place of each reading among
+the 43 versions before it; a view per source dataset; fitting time and GPU memory. For `phasejepa [paper]` the
+mean VUS-PR on the 200 multivariate series next to the 0.167 that its paper reports there; the two are not
+comparable as numbers (the paper trains longer, on stretches of 16 timestamps, with its own encoder).
+
+**Not done.** No tuning: every constant, also those marked "Ours" in the code, stays as committed with this
+addendum, and anything varied after results are read is exploratory and labelled so. The default version and the
+default score of the detector stay as they are whatever the outcome, and so does the default score of `phasejepa`.

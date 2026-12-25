@@ -399,7 +399,7 @@ with their results. "Not separated" means not significant after the correction.
 | `adajepa`, three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 20, 8 and 8; 12 | sixth addendum of `results/tsb_more_plan.md` |
 | four versions of late December 2026, three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 85, 34 and 34; 51 | seventh addendum of `results/tsb_more_plan.md` |
 | the default version, `lewm` and the four newest on ASD and HAI, three seeds, two readings | 21 real series outside TSB-AD | 17 and 17 | `results/real_plan.md` |
-| three rules for a channel that is constant in the training data, four versions, three seeds | the 71 multivariate series of TSB-AD on which the rules can differ, and the 21 of ASD and HAI | 16 | `results/const_plan.md` |
+| three rules for a channel that is constant in the training data, four versions, three seeds, the scores `pred` and `multiscale` | the 71 multivariate series of TSB-AD on which the rules can differ, and the 21 of ASD and HAI | 16 and 16 | `results/const_plan.md` |
 | the default detector against PyOD's fourteen | all of TSB-AD | 28 | `results/tsb_pyod_plan.md` |
 | the window scores | all of TSB-AD | 26 | `results/tsb_window_plan.md` |
 | the window scores | synthetic series, SKAB | 26 | `results/ts_window_plan.md` |
@@ -2195,11 +2195,35 @@ Mean VUS-PR of `pred`, amplify / unit / alarm, mean of three seeds:
 * **Where such a channel has another value for good, the alarm leaves the score to the network**: on HAI
   22.04 it orders the rows after the prefix as dividing by 1 does, so `phasejepa` has 0.132 where the rule
   of before leaves 0.044.
-* **The plan fixed, before the runs, when the alarm would be recommended as the default, and its four
-  conditions hold.** The default is unchanged all the same. The series are those the alarm was designed
-  on, except eight, and a change would move the default score of every version on 71 of the 200
+* **The plan fixed, before the runs, when the alarm would be recommended as the default, and with `pred`
+  its four conditions hold.** The default is unchanged all the same. The series are those the alarm was
+  designed on, except eight, and a change would move the `pred` score of every version on 71 of the 200
   multivariate series of TSB-AD, so the tables of Sections 4.3.11 and 4.3.13 would have to be run again.
-* **What this rests on.** Four of the 47 versions, the default score only, one size of the alarm, and
+
+**The same test with the score `multiscale`.** On the day of this test the default score of `TSJEPAOD` in
+the library's main branch became `multiscale` (Section 4.3.3); the code of this branch still scores with
+`pred` by default. The library adds the same alarm to every score, so an addendum to the plan, committed
+before these runs, repeats the 48 runs and the 16 tests with `multiscale`. Nothing about the alarm was
+chosen on that score. Mean VUS-PR of `multiscale`, amplify / unit / alarm, mean of three seeds:
+
+| version | TSB-AD, 71 series | ASD (12) | HAI 21.03 (5) | HAI 22.04 (4) |
+|---|---|---|---|---|
+| `lejepa` (default) | 0.412 / 0.375 / 0.406 | 0.207 / 0.192 / 0.252 | 0.237 / 0.236 / 0.236 | 0.080 / 0.080 / 0.080 |
+| `lewm` | 0.408 / 0.356 / 0.404 | 0.223 / 0.172 / 0.241 | 0.174 / 0.172 / 0.172 | 0.094 / 0.103 / 0.103 |
+| `apjepa` | 0.406 / 0.353 / 0.403 | 0.228 / 0.189 / 0.244 | 0.324 / 0.325 / 0.325 | 0.083 / 0.095 / 0.095 |
+| `phasejepa` | 0.423 / 0.357 / 0.411 | 0.238 / 0.213 / 0.248 | 0.528 / 0.529 / 0.530 | 0.141 / 0.096 / 0.096 |
+
+* **With `multiscale` the alarm is not separated from the rule of before in any of the eight tests**, and
+  on TSB-AD its mean is slightly lower for all four versions. It is behind in no test.
+* **Against dividing by 1 it is ahead for `lewm` and `apjepa` on TSB-AD and not separated in the other six
+  tests.** On ASD and HAI it is below dividing by 1 on four to six of the 17 series with such a channel.
+* **The lead on SMAP is gone because the rule of before is as high there with `multiscale`** (0.483, against
+  0.475 with the alarm). On MSL the rule of before is far ahead of both others, on SMD and OPPORTUNITY it
+  is behind both.
+* **On HAI 22.04 the rule of before does not spoil `multiscale`** as it spoils `pred`.
+* **Two of the four conditions of the plan fail with `multiscale`.** So the alarm is the better rule with
+  `pred` on these series and not with `multiscale`, and the default rule stays `'amplify'`.
+* **What this rests on.** Four of the 47 versions, two of the five scores, one size of the alarm, and
   multivariate series only.
 
 All tests, the means by source dataset, every series of ASD and HAI and the other measures are in
@@ -2303,7 +2327,7 @@ No score and no version is best on every kind of data.
 | a shorter fit | `variant='kerjepa'`, level with the default on the small benchmarks and on TSB-AD | Sections 4.2 and 4.3.1 |
 | a higher mean on TSB-AD with the default score | `variant='vicreg'`, `'lambdajepa'` or `'lewm'`, ahead of the default on the evaluation and on the held-out lists; of the versions of November 2026 `'lindjepa'`, `'sadl'` and `'madjepa'`, of which only `'madjepa'` is not behind the default on SKAB | Sections 4.3.1, 4.3.2 and 4.3.7 |
 | recordings of a plant or a testbed with many channels | `variant='phasejepa'` or `'apjepa'` (in the code of this branch, not in a release yet), next to a Gaussian on raw windows as the baseline | HAI and SKAB, Sections 4.3.13 and 4.3.12; no planned test |
-| channels that have one value in all of the training data and may change later | `constant_channels='alarm'` (in the code of this branch, not in a release yet): a change of such a channel raises the score by a bounded amount where the default multiplies it by 1e8 | TSB-AD, ASD and HAI: Section 4.3.14 |
+| channels that have one value in all of the training data and may change later | with `score='pred'`, `constant_channels='alarm'` (in the code of this branch, not in a release yet): a change of such a channel raises the score by a bounded amount where the default multiplies it by 1e8. With `score='multiscale'` the default rule does as well | TSB-AD, ASD and HAI: Section 4.3.14 |
 | tabular rows | a PyOD detector such as `IForest`; `JEPAOD` has no measured advantage and is much slower | Section 4.1 |
 
 `multiscale` is between `embed` and `window` on the synthetic series, on SKAB and on the multivariate
@@ -2340,8 +2364,9 @@ beat the JEPA detector on much of what was measured here.
   results.
 * **Channels that are constant in the training data.** By default the detector multiplies such a channel
   by 1e8 when it moves later. On real multivariate data that decides results in both directions (Section
-  4.3.13). A setting with a bounded alarm in its place did as well or better on the series of this study
-  (Section 4.3.14), but those are the series it was designed on, and the default is unchanged.
+  4.3.13). A setting with a bounded alarm in its place did as well or better with the score `pred` on the
+  series of this study and no better with `multiscale` (Section 4.3.14); those are the series it was
+  designed on, and the default is unchanged.
 * **Three seeds on TSB-AD for the 47 versions with the default score** (Sections 4.3.9 to 4.3.12), and one
   seed for everything else there: the window scores, PyOD's detectors, the controls without a network and
   the per-list tests of Sections 4.3.1 to 4.3.8, 4.3.10 and 4.3.12. The run with more seeds varies the seed and nothing else, so
@@ -2606,6 +2631,8 @@ python -I benchmarks/prepare_const_list.py --data <TSB-AD sets> --lists <TSB-AD>
     --facts results/const/series_tsb.csv --write-list <work folder>/data/const/lists/TSB-AD-M-Const.csv
 ROOT=<work folder> GPUS=0,1 JOBS=12 GPUOPTS="--idle-mb 600 --max-per-gpu 7" sh benchmarks/run_const.sh
 python benchmarks/make_const_tables.py               # eval_tsb.py on results/const/tsb and /real; section 7.27
+SCORE=multiscale ROOT=<work folder> GPUS=0,1 JOBS=12 GPUOPTS="--idle-mb 600 --max-per-gpu 7" sh benchmarks/run_const.sh
+python benchmarks/make_const_tables.py multiscale    # the addendum of section 7.27
 python benchmarks/make_leaderboard.py                # LEADERBOARD.md with its three-seed tables, section 7.12
 python -I benchmarks/diag_ts_collapse.py --pyod <pyod checkout> <a TSB-AD csv file>   # finding 4 of 7.11
 ```

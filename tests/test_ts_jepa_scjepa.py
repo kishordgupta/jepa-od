@@ -22,7 +22,7 @@ class TestSCJEPA(unittest.TestCase):
         cls.X_train, cls.X_test, cls.y_train, cls.y_test = generate_ts_data(
             n_train=1500, n_test=600, n_channels=3, contamination=0.05, anomaly_type='both', random_state=1
         )
-        cls.kw = dict(variant='scjepa', window_size=40, patch_len=5, epochs=3, random_state=3, verbose=0)
+        cls.kw = dict(variant='scjepa', window_size=40, patch_len=5, epochs=3, score='pred', random_state=3, verbose=0)
         cls.clf = TSJEPAOD(**cls.kw).fit(cls.X_train)
 
     def test_registry(self):

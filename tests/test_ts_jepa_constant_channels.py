@@ -117,7 +117,7 @@ class TestConstantChannels(unittest.TestCase):
             np.testing.assert_allclose(raised - base, det.alarm_size_ * share, rtol=0, atol=1e-9 * det.alarm_size_)
 
     def test_every_score_and_other_versions(self):
-        cases = [dict(score=score) for score in ('embed', 'combined', 'window', 'multiscale')]
+        cases = [dict(score=score) for score in ('pred', 'embed', 'combined', 'window', 'multiscale')]
         cases += [dict(variant=variant) for variant in ('tsjepa', 'lewm', 'phasejepa')]
         for case in cases:
             det = TSJEPAOD(constant_channels='alarm', **dict(KW, **case)).fit(self.X)

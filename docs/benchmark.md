@@ -19,8 +19,8 @@ the same way.
 | task | anomaly detection in time series without labels: one score per timestamp, higher = more abnormal |
 | data | [TSB-AD](https://github.com/TheDatumOrg/TSB-AD) (Liu and Paparrizos, NeurIPS 2024), in the five lists below |
 | fit | on the training prefix of a series: its first `n` timestamps, where `n` is in the file name (`..._tr_<n>_1st_<m>.csv`). The labels are not used |
-| score | the whole series, with the default score `pred`, the latent prediction error |
-| settings | the defaults of `TSJEPAOD`: windows of 100 timestamps in patches of 10, a Transformer of width 64 with 2 layers, 10 epochs on at most 5000 windows, `random_state=42`. Nothing is tuned on TSB-AD |
+| score | the whole series, with `score='pred'`, the latent prediction error. It was the default up to version 0.11, so it has to be set |
+| settings | otherwise the defaults of `TSJEPAOD`: windows of 100 timestamps in patches of 10, a Transformer of width 64 with 2 layers, 10 epochs on at most 5000 windows, `random_state=42`. Nothing is tuned on TSB-AD |
 | measure | VUS-PR, the measure TSB-AD ranks by, computed by `jepa_od.metrics` with TSB-AD's choice of window (`acf_window` of the first channel), on the scores in single precision. The other eight measures are stored too |
 | control | the same network with `epochs=0`, which shows what training adds |
 
@@ -158,8 +158,8 @@ args = ap.parse_args()
 
 
 def make_detector():
-    # The class defaults: nothing is tuned on TSB-AD.
-    return TSJEPAOD(variant=args.variant, epochs=args.epochs, random_state=args.seed)
+    # The class defaults, but for the score: the stored results are those of 'pred'. Nothing is tuned on TSB-AD.
+    return TSJEPAOD(variant=args.variant, score='pred', epochs=args.epochs, random_state=args.seed)
 
 
 out = Path(args.out)
@@ -224,7 +224,7 @@ The stored results are on the branch [`study`](https://github.com/kishordgupta/j
 
 The means of every run on every list are in `results/leaderboard/tsb_nine_measures.csv`, and
 [LEADERBOARD.md](https://github.com/kishordgupta/jepa-od/blob/study/LEADERBOARD.md) shows them as tables.
-[](leaderboard.md) has the default score of the 47 versions with three seeds.
+[](leaderboard.md) has the `pred` score of the 47 versions with three seeds.
 
 Save this as `tsb_compare.py`. It reads the stored files from GitHub, gives your variant its place among
 the 47 on the list, and tests it against four others with the test the study uses, a two-sided Wilcoxon

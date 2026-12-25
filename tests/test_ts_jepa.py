@@ -261,6 +261,13 @@ class TestTSJEPAODWindowScores(unittest.TestCase):
         want = np.array([dist[max(0, t - w + 1) : t + 1].mean() for t in range(n)])
         np.testing.assert_allclose(clf.decision_function(self.X_test), want, rtol=1e-6)
 
+    def test_multiscale_is_the_default(self):
+        clf = TSJEPAOD(**self.kw).fit(self.X_train)
+        ref = TSJEPAOD(score='multiscale', **self.kw).fit(self.X_train)
+        self.assertEqual(clf.score, 'multiscale')
+        np.testing.assert_array_equal(clf.decision_scores_, ref.decision_scores_)
+        np.testing.assert_array_equal(clf.decision_function(self.X_test), ref.decision_function(self.X_test))
+
     def test_multiscale_is_the_mean_of_embed_and_window(self):
         clf = TSJEPAOD(score='multiscale', **self.kw).fit(self.X_train)
         both = clf.decision_function(self.X_test)
@@ -291,7 +298,7 @@ class TestTSJEPAODWindowScores(unittest.TestCase):
             self.assertTrue(np.isfinite(s).all(), kw)
 
     def test_needs_a_fit_with_the_score(self):
-        clf = TSJEPAOD(**self.kw).fit(self.X_train)
+        clf = TSJEPAOD(score='pred', **self.kw).fit(self.X_train)
         clf.score = 'window'
         with self.assertRaises(ValueError):
             clf.decision_function(self.X_test)

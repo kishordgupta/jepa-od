@@ -13,11 +13,38 @@ repository, not here.
 
 ### Added
 
+- `TSJEPAOD(constant_channels=...)`: what happens to a channel that has one value in all of the training
+  data. `'amplify'`, the default, is the rule of all earlier versions: the channel is divided by its
+  standard deviation plus 1e-8, so a later change is multiplied by 1e8. `'unit'` divides such a channel
+  by 1. `'alarm'` also divides it by 1, and it raises the score of every window in which such a channel
+  has another value than in training by the spread of the scores of the training data. The new attributes
+  `const_channels_` and `alarm_size_` say which channels these are and how large the alarm is. Scores with
+  this setting at its default are the same as without it. In the study's test on the series of its
+  benchmarks on which the rules can differ, `'alarm'` was ahead of `'unit'` in every comparison and behind
+  `'amplify'` in none with the score `pred`; with `multiscale`, the default score, `'alarm'` and
+  `'amplify'` could not be told apart. The documentation says what that test does and does not show.
+
+- Documentation: what a run of the default version, `'lewm'` and the four newest versions on two further
+  real datasets (ASD and HAI) found, on the page "Choosing a detector, a score and a version".
+
+## [0.12.0](https://pypi.org/project/jepa-od/0.12.0/) - 2026-12-25
+
+### Changed
+
+- **The default score of `TSJEPAOD` is `'multiscale'`; it was `'pred'`.** A detector made without `score`
+  gives other scores, another `threshold_` and other labels than before, for every version. For the scores
+  of 0.11.0 pass `score='pred'`. In the study the new default is ahead of `pred` on TSB-AD and SKAB and
+  behind it on the synthetic series, which have short anomalies; the page "Choosing a detector, a score and
+  a version" has the numbers. A fit takes somewhat longer, and clearly longer for windows of 500 timestamps
+  and more. Two settings of 0.11.0 act on the `pred` score only and now need `score='pred'` or `'combined'`
+  to have an effect: `pred_score` of `'intact-4od-jepa'` and `score_levels` of `'scorejepa'`. The same holds
+  for `pred_score` of the new `'phasejepa'`.
+
+### Added
+
 - Four versions of `TSJEPAOD` (47 versions in all) from papers of December 2026, experimental. None of
   them hides patches. The study benchmarked them on TSB-AD with three seeds and on the small benchmarks;
-  none is a reason to leave the default, and the documentation says what each showed. It also has what
-  a run on two further real datasets (ASD and HAI) found, and a note on channels that are constant in the
-  training data.
+  none is a reason to leave the default, and the documentation says what each showed.
   - `'rewm'`: ReWorldModel ([arXiv:2612.34388](https://arxiv.org/abs/2612.34388)) without its action input
     and its planner. It is `'lewm'` whose predictor also learns to predict the previous patch from the
     patches after it; two learned direction embeddings tell the two tasks apart.
@@ -34,17 +61,7 @@ repository, not here.
     not print them. With `variant_params={'pred_score': 'paper'}` the `pred` score adds the second term of
     the paper's own anomaly score.
 
-- `TSJEPAOD(constant_channels=...)`: what happens to a channel that has one value in all of the training
-  data. `'amplify'`, the default, is the rule of all earlier versions: the channel is divided by its
-  standard deviation plus 1e-8, so a later change is multiplied by 1e8. `'unit'` divides such a channel
-  by 1. `'alarm'` also divides it by 1, and it raises the score of every window in which such a channel
-  has another value than in training by the spread of the scores of the training data. The new attributes
-  `const_channels_` and `alarm_size_` say which channels these are and how large the alarm is. Scores with
-  the default are the same as before. In the study's test on the series of its benchmarks on which the
-  rules can differ, `'alarm'` was ahead of `'unit'` in every comparison and behind the default in none;
-  the documentation says what that test does and does not show.
-
-- Documentation: a leaderboard page with all 47 versions of `TSJEPAOD` on TSB-AD, the default score with
+- Documentation: a leaderboard page with all 47 versions of `TSJEPAOD` on TSB-AD, the score `pred` with
   three seeds, next to the detectors without a JEPA that are above them.
 
 ## [0.11.0](https://pypi.org/project/jepa-od/0.11.0/) - 2026-12-19

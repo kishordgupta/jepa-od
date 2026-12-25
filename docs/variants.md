@@ -85,8 +85,8 @@ The versions fall into four groups:
 - `'intact-4od-jepa'`: the other versions from papers on control leave the actions
   out. That does not work for INTACT, which is trained on recorded actions throughout: without them it
   would be `'lewm'`. So the change of the series from one patch to the next is taken as the action. The
-  paper did not test this, which is why the version has a name of its own. With
-  `variant_params={'pred_score': 'action'}` the `pred` score is how unlikely the operator finds the observed
+  paper did not test this, which is why the version has a name of its own. With `score='pred'` and
+  `variant_params={'pred_score': 'action'}` the score is how unlikely the operator finds the observed
   change, given the move the predictor expects; where a series is so far outside the range of its training
   part that the operator overflows, that score is a large finite value. [](choosing.md) says what the
   benchmark found.
@@ -121,7 +121,7 @@ The versions fall into four groups:
     fewer on a short series, and in the benchmark, with ten epochs, the trained network scored like the
     untrained one. The paper has an anomaly score of its own, the prediction error plus the
     squared norm of the latent; `pred` is its first term, and `variant_params={'pred_score': 'paper'}` adds
-    the second, both standardised on the training windows (how the paper puts them together is not said).
+    the second (it has an effect with `score='pred'` or `'combined'` only), both standardised on the training windows (how the paper puts them together is not said).
     The paper itself reports that on TSB-AD its score is below dedicated detectors and weak on level shifts.
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
   ([](choosing.md)); [](leaderboard.md) has every benchmarked version on TSB-AD.

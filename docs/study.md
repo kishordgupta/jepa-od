@@ -17,10 +17,10 @@ notebook, the benchmark scripts and the per-series results. It is not part of th
 
 ## What it found, in short
 
-- The time-series detector is the part worth using. At its defaults it is strong where anomalies break
-  temporal structure, and with the scores of whole windows it is competitive with PyOD's leading windowed
+- The time-series detector is the part worth using. With the score `pred` it is strong where anomalies break
+  temporal structure, and with `window` and `multiscale`, the default since version 0.12, it is competitive with PyOD's leading windowed
   detectors on TSB-AD.
-- It is not better than PyOD's detectors in general. With its default score it is in the middle of the
+- It is not better than PyOD's detectors in general. With the score `pred` it is in the middle of the
   fourteen time-series detectors of PyOD on TSB-AD.
 - A control without any network is hard to beat: a Gaussian fitted to raw windows does as well as the
   window scores, and outside the synthetic series training adds little.

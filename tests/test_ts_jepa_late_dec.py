@@ -49,7 +49,7 @@ class TestLateDecemberVersions(unittest.TestCase):
         cls.X_train, cls.X_test, cls.y_train, cls.y_test = generate_ts_data(
             n_train=1500, n_test=600, n_channels=3, contamination=0.05, anomaly_type='both', random_state=1
         )
-        cls.kw = dict(window_size=40, patch_len=5, epochs=3, random_state=3, verbose=0)
+        cls.kw = dict(window_size=40, patch_len=5, epochs=3, score='pred', random_state=3, verbose=0)
         cls.fitted = {v: TSJEPAOD(variant=v, **cls.kw).fit(cls.X_train) for v in FOUR}
 
     def batch(self, det, n=32):
@@ -85,7 +85,7 @@ class TestLateDecemberVersions(unittest.TestCase):
     def test_scores(self):
         for v, params in [(v, None) for v in FOUR] + [('phasejepa', PAPER)]:
             for score in ('pred', 'embed', 'combined', 'window', 'multiscale'):
-                clf = TSJEPAOD(variant=v, score=score, variant_params=params, **self.kw).fit(self.X_train)
+                clf = TSJEPAOD(variant=v, variant_params=params, **dict(self.kw, score=score)).fit(self.X_train)
                 self.assertEqual(clf.decision_scores_.shape, (len(self.X_train),))
                 self.assertTrue(np.isfinite(clf.decision_scores_).all(), (v, params, score))
                 s = clf.decision_function(self.X_test)

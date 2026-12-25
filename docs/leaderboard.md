@@ -4,7 +4,7 @@ All 47 [versions of `TSJEPAOD`](variants.md) on
 [TSB-AD](https://github.com/TheDatumOrg/TSB-AD), the largest
 benchmark of the [study](study.md): 200 multivariate and 870 univariate series. Every version was fitted on
 the training prefix of each series at the defaults of the class, without tuning, and the whole series was
-scored with the default score `pred`. The tables give the mean VUS-PR, the measure TSB-AD ranks by, with the
+scored with `score='pred'`, the default up to version 0.11. The tables give the mean VUS-PR, the measure TSB-AD ranks by, with the
 seeds 42, 0 and 1 and over the three, sorted by the mean of the three. The last column is the same network
 with zero training epochs (mean of the three seeds): the control that shows what training adds.
 
@@ -128,7 +128,7 @@ All 870 univariate series of TSB-AD.
 
 ## What the versions are up against
 
-Mean VUS-PR on the same series under the same protocol, one seed (42). With its default score no version
+Mean VUS-PR on the same series under the same protocol, one seed (42). With the score `pred` no version
 reaches any of the first five rows on either set, and the last row is above every version on the univariate
 series.
 
@@ -136,7 +136,7 @@ series.
 |---|---|---|
 | a Gaussian fitted to raw windows, no network | 0.465 | 0.471 |
 | `TSJEPAOD(score='window')`, default version | 0.472 | 0.459 |
-| `TSJEPAOD(score='multiscale')`, default version | 0.461 | 0.478 |
+| `TSJEPAOD()`, default version, whose default score is `multiscale` | 0.461 | 0.478 |
 | PyOD's `TimeSeriesOD` with `KNN` | 0.452 | 0.404 |
 | PyOD's `TimeSeriesOD` with `AutoEncoder` | 0.440 | 0.408 |
 | a Gaussian fitted to raw patches, no network | 0.348 | 0.508 |

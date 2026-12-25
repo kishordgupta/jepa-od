@@ -11,7 +11,9 @@
 > the versions holds all 47, as `LEADERBOARD.md` does; Section 4.3.11 has all 47 with three seeds. On
 > the same day the default version and the four newest were also run on two real datasets outside TSB-AD,
 > ASD and HAI (Section 4.3.13), and a setting for channels that are constant in the training data was
-> added and tested (Section 4.3.14).
+> added and tested (Section 4.3.14). Version 0.12.0 of the library, of the same day, has the four newest
+> versions and scores with `multiscale` by default; the code of this branch scores with `pred` by default,
+> and where this page says "the default score" it means `pred`.
 
 **Final report of the study and documentation of the library, version 0.7.0.**
 
@@ -298,8 +300,8 @@ training recipes inside one detector. The versions fall into four groups:
 * `'adajepa'` is the one version that changes the scoring and not the training. After `fit` it has the
   weights of `'straight'`; while it scores a series it updates some of them after every patch, and the
   fitted weights come back when the series is done. `variant_params={'adapt_steps': 0}` is `'straight'`.
-* The four newest, `'rewm'`, `'migreg'`, `'apjepa'` and `'phasejepa'`, are in the code of this branch and
-  not yet in a release of the library. `'rewm'` and `'migreg'` start from the network of `'lewm'`, so
+* The four newest, `'rewm'`, `'migreg'`, `'apjepa'` and `'phasejepa'`, are in the library from version
+  0.12.0. `'rewm'` and `'migreg'` start from the network of `'lewm'`, so
   before training they return its scores. Two losses differ from what their papers print, and both were
   changed before the benchmark, after diagnostics on synthetic series: the loss of `'apjepa'` is averaged
   over the coordinates (with the sum, the embeddings shrank towards zero), and the SIGReg term of
@@ -426,7 +428,7 @@ were added and run on 6 December 2026 (version 0.7.0); they add modules and leav
 as they were. The three versions of Section 4.3.8 were added and run on 10 December 2026 in the same way
 (two modules; the library has them from version 0.9.0), the six versions of Section 4.3.10 between 15
 and 18 December 2026 (versions 0.10.0 and 0.11.0), and the four versions of Section 4.3.12 on 24 and 25
-December 2026 (not in a release yet).
+December 2026 (version 0.12.0).
 
 Compute: the tabular and the small benchmarks ran on CPU cores of one machine (2.5 hours on 13 cores for
 ADBench); TSB-AD ran on four shared H100 GPUs (38, 19 and 26 hours of fitting and scoring for the three
@@ -1963,7 +1965,7 @@ All 870 univariate series:
 #### 4.3.12 Four versions of late December 2026
 
 Four versions were added from papers that appeared on arXiv between 14 and 22 December 2026 (`REPORT.md`
-Section 4.17). They are in the code of this branch and not yet in a release of the library.
+Section 4.17). The library has them from version 0.12.0.
 
 * **`rewm`** is `lewm` whose predictor also learns the opposite task, the previous patch from the patches
   after it (ReWorldModel, without its actions and its planner).
@@ -2326,7 +2328,7 @@ No score and no version is best on every kind of data.
 | test data that may be in another regime than the training data | a version whose targets are not normalised: the default, `vicreg`, `kerjepa`, `lpjepa`, `lambdajepa`, `ststjepa` or `harjepa` | SKAB |
 | a shorter fit | `variant='kerjepa'`, level with the default on the small benchmarks and on TSB-AD | Sections 4.2 and 4.3.1 |
 | a higher mean on TSB-AD with the default score | `variant='vicreg'`, `'lambdajepa'` or `'lewm'`, ahead of the default on the evaluation and on the held-out lists; of the versions of November 2026 `'lindjepa'`, `'sadl'` and `'madjepa'`, of which only `'madjepa'` is not behind the default on SKAB | Sections 4.3.1, 4.3.2 and 4.3.7 |
-| recordings of a plant or a testbed with many channels | `variant='phasejepa'` or `'apjepa'` (in the code of this branch, not in a release yet), next to a Gaussian on raw windows as the baseline | HAI and SKAB, Sections 4.3.13 and 4.3.12; no planned test |
+| recordings of a plant or a testbed with many channels | `variant='phasejepa'` or `'apjepa'` (in the library from version 0.12.0), next to a Gaussian on raw windows as the baseline | HAI and SKAB, Sections 4.3.13 and 4.3.12; no planned test |
 | channels that have one value in all of the training data and may change later | with `score='pred'`, `constant_channels='alarm'` (in the code of this branch, not in a release yet): a change of such a channel raises the score by a bounded amount where the default multiplies it by 1e8. With `score='multiscale'` the default rule does as well | TSB-AD, ASD and HAI: Section 4.3.14 |
 | tabular rows | a PyOD detector such as `IForest`; `JEPAOD` has no measured advantage and is much slower | Section 4.1 |
 
@@ -2442,8 +2444,8 @@ ts_scores = ts.decision_function(X_test)    # shape (n_timestamps,)
 # 'lewm', 'cfjepa', 'ststjepa', 'hepa', 'subjepa', 'straight', 'motionjepa', 'njepa', 'gmmjepa',
 # 'variational', 'phijepa', 'harjepa', 'scjepa', 'logcosh', 'lindjepa', 'svreg', 'sadl', 'hitsjepa',
 # 'rejepa', 'madjepa', from version 0.9.0 'midjepa', 'dpc', 'scorejepa', from version 0.10.0 'glimpse',
-# 'decjepa', 'strokejepa', 'tdcare', from version 0.11.0 'intact-4od-jepa', 'adajepa', and, in the code of
-# this branch and not in a release yet, 'rewm', 'migreg', 'apjepa', 'phasejepa'
+# 'decjepa', 'strokejepa', 'tdcare', from version 0.11.0 'intact-4od-jepa', 'adajepa', and from version
+# 0.12.0 'rewm', 'migreg', 'apjepa', 'phasejepa'
 ts2 = TSJEPAOD(window_size=100, patch_len=10, variant='tsjepa').fit(X_train)
 
 # score whole windows instead of single patches: much stronger on anomalies of shape that are

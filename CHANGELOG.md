@@ -11,6 +11,8 @@ repository, not here.
 
 ## [Unreleased]
 
+## [0.12.0](https://pypi.org/project/jepa-od/0.12.0/) - 2026-12-25
+
 ### Changed
 
 - **The default score of `TSJEPAOD` is `'multiscale'`; it was `'pred'`.** A detector made without `score`

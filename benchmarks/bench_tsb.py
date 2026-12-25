@@ -12,6 +12,14 @@ which TSB-AD's authors tuned their detectors) and, for the univariate set, ``Res
 neither list: ``TSB-AD-U-Eva-Full.csv`` without the evaluation list). ``results/tsb_confirm_plan.md`` uses them.
 ``ASD``, ``HAI21`` and ``HAI22`` are lists of two real datasets outside TSB-AD, written in its file format by
 ``benchmarks/prepare_real_sets.py`` (``results/real_plan.md``); ``--data`` and ``--lists`` then point at its output.
+``Const`` is the list of the multivariate series with a channel that is constant in the training prefix and has
+another value later, written by ``benchmarks/prepare_const_list.py`` (``results/const_plan.md``).
+
+``--const-readings`` fits ``jepa_od.TSJEPAOD`` with ``constant_channels='alarm'`` and saves three readings of the
+`pred` score of the one fitted network: ``pred`` is what the class returns (the alarm added), ``pred_unit`` the
+same without the alarm (``constant_channels='unit'``) and ``pred_amplify`` the score when every channel is divided
+by its standard deviation in the prefix plus 1e-8 (``'amplify'``, the default of the class). ``embed`` and
+``combined`` are saved without the alarm.
 
 The detector is the PyOD port (``pyod.models.ts_jepa.TSJEPA`` of the checkout given with ``--pyod``), with the
 class defaults: no parameter is tuned on TSB-AD. With ``--jepa-od <this repository>`` it is ``jepa_od.TSJEPAOD``
@@ -43,7 +51,7 @@ ap.add_argument('--jepa-od', default=None,
 ap.add_argument('--data', required=True, help='folder with TSB-AD-M/ and TSB-AD-U/')
 ap.add_argument('--lists', required=True, help="TSB-AD's Datasets/File_List folder")
 ap.add_argument('--suite', choices=('M', 'U'), required=True)
-ap.add_argument('--split', default='Eva', choices=('Eva', 'Tuning', 'Rest', 'ASD', 'HAI21', 'HAI22'))
+ap.add_argument('--split', default='Eva', choices=('Eva', 'Tuning', 'Rest', 'ASD', 'HAI21', 'HAI22', 'Const'))
 ap.add_argument('--variant', default='lejepa')
 ap.add_argument('--epochs', type=int, default=None, help='default: the class default (10); 0 = untrained control')
 ap.add_argument('--seed', type=int, default=None, help='random_state; default: the class default (42)')
@@ -62,6 +70,9 @@ ap.add_argument('--unit-const', action='store_true',
 ap.add_argument('--window-scores', action='store_true',
                 help="also save the scores 'window' and 'multiscale' of jepa_od 0.6.0 (needs --jepa-od). The fit is "
                      'the default one; the Gaussian of whole windows is fitted afterwards on the training series')
+ap.add_argument('--const-readings', action='store_true',
+                help="fit with constant_channels='alarm' and save the `pred` score of the three rules for channels "
+                     'that are constant in the training data, from the one fitted network (needs --jepa-od)')
 ap.add_argument('--tag', default=None, help='name of the output folder; default: built from the options')
 ap.add_argument('--device', default='cuda')
 ap.add_argument('--gpus', default=None,
@@ -178,6 +189,9 @@ if args.window is not None:
     KW.update(window_size=args.window, patch_len=args.window // 10)
 if args.rawpatch:
     KW.update(variant='lejepa', epochs=0)
+if args.const_readings:
+    assert args.jepa_od and not args.unit_const, '--const-readings needs --jepa-od and excludes --unit-const'
+    KW['constant_channels'] = 'alarm'
 for item in filter(None, args.params.split(',')):
     key, value = item.split('=')
     KW[key] = float(value) if '.' in value or 'e' in value else int(value)
@@ -194,7 +208,8 @@ tag = args.tag or '_'.join(filter(None, [
     f's{TSJEPA().random_state if args.seed is None else args.seed}', args.mode,
     None if args.window is None else f'w{args.window}', args.params.replace(',', '+').replace('=', '') or None,
     args.variant_params.replace(',', '+').replace('=', '') or None,
-    'unitconst' if args.unit_const else None, 'win' if args.window_scores else None]))
+    'unitconst' if args.unit_const else None, 'win' if args.window_scores else None,
+    'const' if args.const_readings else None]))
 out_dir = os.path.join(args.out, 'scores', f'{args.suite}-{args.split}', tag)
 os.makedirs(out_dir, exist_ok=True)
 
@@ -340,6 +355,16 @@ def run(name):
     z_pred = (s_pred - det.comp_mean_[0]) / det.comp_std_[0]
     z_emb = (s_emb - det.comp_mean_[1]) / det.comp_std_[1]
     combined = np.where(ok_pred, 0.5 * (z_pred + z_emb), z_emb)
+    if args.const_readings:
+        # so far `pred` has no alarm: it is what constant_channels='unit' returns for this network
+        pred_unit = pred
+        if det.const_channels_.any():
+            pred = pred + det.alarm_size_ * det._alarm_share(X_std)   # as decision_function adds it
+        # 'amplify' on the same network: every channel divided by its standard deviation in the prefix plus 1e-8
+        X_fit = validate_ts_input(X_train)
+        X_amp = (validate_ts_input(data) - X_fit.mean(0)) / (X_fit.std(0) + 1e-8)
+        det.score = 'pred'; s_amp, ok_amp = det._score_series(X_amp, device)
+        pred_amplify = np.where(ok_amp, s_amp, det.threshold_)
     if args.check:
         det.score = 'pred'; assert np.array_equal(det.decision_function(data), pred)
         det.score = 'combined'; ref, ok = det._score_series(X_std, device)
@@ -357,6 +382,8 @@ def run(name):
                   np.abs(ref - pred).max() / (ref.max() - ref.min()), spearmanr(ref, pred)[0], plain_fit,
                   plain_all - plain_fit), flush=True)
     scores = dict(pred=pred, embed=s_emb, combined=combined)
+    if args.const_readings:
+        scores.update(pred_unit=pred_unit, pred_amplify=pred_amplify)
     if args.window_scores:
         # what _score_series computes for score='multiscale'
         scores.update(window=s_win, multiscale=0.5 * (z_emb + (s_win - det.win_comp_mean_) / det.win_comp_std_))

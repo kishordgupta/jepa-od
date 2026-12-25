@@ -1,0 +1,5 @@
+file,n,n_channels,train_len,fit_s,score_s,pred_invalid,nonfinite,gpu_peak_mb,error
+018_HAI22_id_1_Facility_tr_100000_1st_120481.csv,186400,86,100000,22.327,19.224,10,0,205.5,
+019_HAI22_id_2_Facility_tr_100000_1st_102283.csv,182800,86,100000,17.37,18.552,10,0,205.5,
+020_HAI22_id_3_Facility_tr_100000_1st_102468.csv,162400,86,100000,18.382,15.976,10,0,205.5,
+021_HAI22_id_4_Facility_tr_100000_1st_102521.csv,229600,86,100000,17.716,24.329,10,0,205.5,

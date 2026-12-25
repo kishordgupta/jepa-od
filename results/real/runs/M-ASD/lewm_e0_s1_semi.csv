@@ -1,0 +1,13 @@
+file,n,n_channels,train_len,fit_s,score_s,pred_invalid,nonfinite,gpu_peak_mb,error
+001_ASD_id_1_WebService_tr_8640_1st_9400.csv,12960,19,8640,2.222,0.442,10,0,104.4,
+002_ASD_id_2_WebService_tr_8640_1st_9126.csv,12960,19,8640,0.245,0.418,10,0,104.4,
+003_ASD_id_3_WebService_tr_8640_1st_9400.csv,12960,19,8640,0.228,0.417,10,0,104.4,
+004_ASD_id_4_WebService_tr_8640_1st_9367.csv,12960,19,8640,0.258,0.415,10,0,104.4,
+005_ASD_id_5_WebService_tr_8640_1st_9405.csv,12960,19,8640,0.256,0.438,10,0,104.4,
+006_ASD_id_6_WebService_tr_8640_1st_8997.csv,12960,19,8640,0.273,0.46,10,0,104.4,
+007_ASD_id_7_WebService_tr_8640_1st_9378.csv,12960,19,8640,0.268,0.425,10,0,104.4,
+008_ASD_id_8_WebService_tr_8640_1st_9380.csv,12960,19,8640,0.535,0.418,10,0,104.4,
+009_ASD_id_9_WebService_tr_8640_1st_9378.csv,12960,19,8640,0.243,0.415,10,0,104.4,
+010_ASD_id_10_WebService_tr_8640_1st_9380.csv,12960,19,8640,0.325,0.405,10,0,104.4,
+011_ASD_id_11_WebService_tr_8640_1st_9378.csv,12960,19,8640,0.264,0.42,10,0,104.4,
+012_ASD_id_12_WebService_tr_7291_1st_8031.csv,11611,19,7291,0.222,0.364,10,0,104.4,

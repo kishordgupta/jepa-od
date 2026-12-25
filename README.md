@@ -8,7 +8,9 @@
 > `dpc` and `scorejepa` on 10 December 2026 (Section 4.3.8), `glimpse`, `decjepa`, `strokejepa` and `tdcare` on
 > 15 December, `intact-4od-jepa` and `adajepa` on 18 December (Section 4.3.10), and `rewm`, `migreg`, `apjepa`
 > and `phasejepa` on 25 December (Section 4.3.12). Since 25 December 2026 every table of this page that lists
-> the versions holds all 47, as `LEADERBOARD.md` does; Section 4.3.11 has all 47 with three seeds.
+> the versions holds all 47, as `LEADERBOARD.md` does; Section 4.3.11 has all 47 with three seeds. On
+> the same day the default version and the four newest were also run on two real datasets outside TSB-AD,
+> ASD and HAI (Section 4.3.13).
 
 **Final report of the study and documentation of the library, version 0.7.0.**
 
@@ -26,7 +28,7 @@ pip install jepa-od
 | detectors | `JEPAOD` (tabular rows), `TJEPAOD` (tabular rows, T-JEPA recipe), `TSJEPAOD` (uni- and multivariate time series) |
 | JEPA versions of `TSJEPAOD` | 47, selected with `variant=...` |
 | anomaly scores | `pred`, `embed`, `combined`, and for time series `window` and `multiscale` |
-| benchmarks | ADBench (47 tabular datasets); synthetic series, SKAB and NAB; TSB-AD (1070 series) |
+| benchmarks | ADBench (47 tabular datasets); synthetic series, SKAB and NAB; TSB-AD (1070 series); ASD and HAI (21 series, six versions) |
 | compared with | 12 tabular and 14 time-series detectors of PyOD, the numbers TSB-AD publishes, the same networks without training, and no network at all |
 | evaluation | `jepa_od.metrics`: the nine measures of TSB-AD |
 | interface | PyOD's: `fit`, `decision_function`, `predict`, `predict_proba`; deterministic, picklable, works with `sklearn.clone` |
@@ -115,7 +117,9 @@ PyOD's detectors in general, and JEPA training explains its strength for one kin
    47 in all. `migreg` cannot be told from `lewm`, and `rewm` is slightly behind it. `apjepa` has the
    highest univariate mean of all 47 with seed 42 (0.373), through two source datasets and mostly without
    training. `phasejepa`, the one recipe of the four made for time series, scores like its own untrained
-   network.
+   network. On 21 further real series outside TSB-AD (Section 4.3.13) no version is separated from the
+   default; `phasejepa` and `apjepa` lead on the nine recordings of an industrial testbed, where `phasejepa`
+   does gain from training, and trail on the twelve servers.
 5. **A library, not only a result.** Three detectors with the PyOD interface, 47 JEPA versions behind
    one option, five scores, and `jepa_od.metrics`, which computes the nine measures of TSB-AD to within
    3e-15 of TSB-AD's own code in a fraction of its time.
@@ -131,7 +135,9 @@ PyOD's detectors in general, and JEPA training explains its strength for one kin
 7. **A control without any network is hard to beat** (Sections 4.2 and 4.3.3). A Gaussian on raw windows
    (0.465 and 0.471) is not separated from `score='window'`, and training adds 0.01 to 0.03 to that
    score. A Gaussian on raw patches has the highest VUS-PR of all rows on the 870 univariate series
-   (0.508) and is above the default detector on the synthetic series (0.956) and on SKAB (0.862).
+   (0.508) and is above the default detector on the synthetic series (0.956) and on SKAB (0.862). On the
+   two real datasets of Section 4.3.13 a Gaussian on raw windows has twice the mean of the best JEPA version
+   (0.338 against 0.171).
 8. **Point anomalies with the window scores** (Section 4.2). `window` and `multiscale` lose on point
    anomalies (0.823 and 0.913 against 0.941 on the synthetic series), so `pred` stays the default and the
    right score depends on how long the anomalies are.
@@ -330,6 +336,7 @@ whole windows, and all five scores can then be read by setting `clf.score`.
 | SKAB, valve1 | 8-channel industrial test bed | 16 files of about 1,150 timestamps, 35 % anomalous | fit on the anomaly-free recording, score each file; window 60, patch 5 | point-wise ROC-AUC | 5 |
 | NAB, realKnownCause | real univariate series | 7 series of 1.9k to 22.7k timestamps | transductive: fit on the whole series and score it; window 100, patch 10 | point-wise ROC-AUC | 5 |
 | [TSB-AD](https://github.com/TheDatumOrg/TSB-AD) | multivariate and univariate series | 200 + 870 series in five lists: M-Eva (180), M-Tuning (20), U-Eva (350), U-Tuning (48), U-Rest (472) | fit on the training prefix of a series, score the whole series; window 100, patch 10 | VUS-PR, the measure TSB-AD ranks by, and eight further measures | 1 |
+| ASD and HAI (Section 4.3.13) | real multivariate series outside TSB-AD: 12 servers with 19 metrics, and nine recordings of an industrial testbed with 79 or 86 channels | 21 series of 11,611 to 229,600 timestamps | as TSB-AD; the default version, `lewm` and the four newest versions only | as TSB-AD | 3 |
 
 M-Eva and U-Eva are TSB-AD's evaluation lists (37.7 million timestamps together), M-Tuning and U-Tuning
 its tuning lists, and U-Rest the 472 univariate series of TSB-AD that are in neither.
@@ -390,6 +397,7 @@ with their results. "Not separated" means not significant after the correction.
 | `intact-4od-jepa`, three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 35, 14 and 14; 21 | fifth addendum of `results/tsb_more_plan.md` |
 | `adajepa`, three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 20, 8 and 8; 12 | sixth addendum of `results/tsb_more_plan.md` |
 | four versions of late December 2026, three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 85, 34 and 34; 51 | seventh addendum of `results/tsb_more_plan.md` |
+| the default version, `lewm` and the four newest on ASD and HAI, three seeds, two readings | 21 real series outside TSB-AD | 17 and 17 | `results/real_plan.md` |
 | the default detector against PyOD's fourteen | all of TSB-AD | 28 | `results/tsb_pyod_plan.md` |
 | the window scores | all of TSB-AD | 26 | `results/tsb_window_plan.md` |
 | the window scores | synthetic series, SKAB | 26 | `results/ts_window_plan.md` |
@@ -693,7 +701,7 @@ Everything below is at the class defaults, untuned, with one seed (42); the defa
 two more seeds on the evaluation lists and `straight` with two more on all lists. Section 4.3.9 repeats
 the comparison of the first 37 versions with two more seeds for all of them, Section 4.3.10 has the six
 versions that followed, Section 4.3.11 lists all 47 with three seeds, and Section 4.3.12 has the four
-newest.
+newest. Section 4.3.13 leaves TSB-AD for two further real datasets.
 
 #### 4.3.1 All 47 versions with the default score
 
@@ -2056,6 +2064,90 @@ control, and the place among the 47 trained versions</summary>
 All tests, the other two scores, the means per source dataset and the costs are in
 `results/tsb_late_report.md` and in Section 7.25 of `REPORT.md`.
 
+#### 4.3.13 Two real datasets outside TSB-AD: ASD and HAI
+
+Every benchmark above is a generator, SKAB, NAB or TSB-AD. The default version, `lewm` and the four
+versions of Section 4.3.12 were also run on two real, multivariate datasets that TSB-AD does not hold, both
+public without a request form:
+
+* **ASD**, the Application Server Dataset of InterFusion (KDD 2021): 12 servers of an internet company, 19
+  metrics each, one value per five minutes for 45 days. A server is one series; its first 30 days are the
+  training prefix.
+* **HAI**, a testbed of industrial control (a boiler, a turbine and a water-treatment process), recorded once
+  a second in normal operation and under attacks on its controllers: version 21.03 with 79 channels and five
+  test recordings, version 22.04 with 86 channels and four. A test recording is one series; its training
+  prefix is the last 100,000 rows of the last training recording of its version, a choice of ours that was
+  not varied.
+
+That is 21 series with 0.4 to 3.4 % of their timestamps anomalous. `benchmarks/prepare_real_sets.py` writes
+them in the file format of TSB-AD, so the protocol and the measures are those of this section: class
+defaults, fit on the training prefix, score the whole series, VUS-PR. Three seeds; the value of a series is
+its mean over them.
+
+**Two readings.** The detector divides every channel by its standard deviation in the training prefix plus
+1e-8, so a channel that is constant there and has another value later is multiplied by 1e8 (Section 4.4).
+Both datasets have such channels, and in HAI 22.04 some of them have another value in every row of the
+test recordings. The plan (`results/real_plan.md`, committed before any detector was run on these data)
+therefore fixed two readings of every run, "shipped", the detector as it is, and "unit", in which such a
+channel is divided by 1, and for each the same 17 tests on the 21 series (Section 3.4). The comparison of
+the versions rests on "unit".
+
+Mean VUS-PR of `pred` in the reading "unit", trained / zero-epoch control, mean of three seeds. The rows
+below the versions have one seed and no control; they scale a constant channel by 1 as well.
+
+| version | ASD (12) | HAI 21.03 (5) | HAI 22.04 (4) | all 21 series |
+|---|---|---|---|---|
+| `lejepa` (default) | 0.103 / 0.056 | 0.220 / 0.192 | 0.052 / 0.058 | 0.121 / 0.089 |
+| `lewm` | 0.118 / 0.055 | 0.123 / 0.193 | 0.059 / 0.058 | 0.108 / 0.088 |
+| `rewm` | 0.104 / 0.055 | 0.104 / 0.193 | 0.054 / 0.058 | 0.094 / 0.088 |
+| `migreg` | 0.128 / 0.055 | 0.088 / 0.193 | 0.050 / 0.058 | 0.103 / 0.088 |
+| `apjepa` | 0.093 / 0.088 | 0.410 / 0.404 | 0.097 / 0.093 | 0.169 / 0.164 |
+| `phasejepa` | 0.045 / 0.052 | 0.508 / 0.225 | 0.126 / 0.055 | 0.171 / 0.094 |
+| `phasejepa`, paper's score | 0.050 / 0.059 | 0.323 / 0.224 | 0.080 / 0.055 | 0.121 / 0.098 |
+| default version, score `window` | 0.219 | 0.247 | 0.082 | 0.199 |
+| default version, score `multiscale` | 0.195 | 0.267 | 0.082 | 0.191 |
+| no network: Gaussian on raw patches | 0.299 | 0.272 | 0.124 | 0.259 |
+| no network: Gaussian on raw windows of 100 timestamps | 0.232 | 0.592 | 0.338 | 0.338 |
+| PyOD `TimeSeriesOD` with `KNN` | 0.150 | 0.244 | 0.075 | 0.158 |
+| PyOD `TimeSeriesOD` with `AutoEncoder` | 0.183 | 0.230 | 0.044 | 0.168 |
+| PyOD `TimeSeriesOD` with `IForest` | 0.118 | 0.072 | 0.070 | 0.098 |
+
+The detector as it is against the reading "unit": mean VUS-PR of trained `pred`, shipped / unit.
+
+| version | ASD (12) | HAI 21.03 (5) | HAI 22.04 (4) | all 21 series |
+|---|---|---|---|---|
+| `lejepa` (default) | 0.183 / 0.103 | 0.224 / 0.220 | 0.064 / 0.052 | 0.170 / 0.121 |
+| `lewm` | 0.222 / 0.118 | 0.128 / 0.123 | 0.055 / 0.059 | 0.168 / 0.108 |
+| `rewm` | 0.211 / 0.104 | 0.109 / 0.104 | 0.072 / 0.054 | 0.160 / 0.094 |
+| `migreg` | 0.234 / 0.128 | 0.093 / 0.088 | 0.070 / 0.050 | 0.169 / 0.103 |
+| `apjepa` | 0.206 / 0.093 | 0.416 / 0.410 | 0.088 / 0.097 | 0.234 / 0.169 |
+| `phasejepa` | 0.145 / 0.045 | 0.515 / 0.508 | 0.044 / 0.126 | 0.214 / 0.171 |
+| `phasejepa`, paper's score | 0.150 / 0.050 | 0.328 / 0.323 | 0.044 / 0.080 | 0.172 / 0.121 |
+
+* **On the 21 series no version is separated from the default version.** One of the 17 tests is
+  significant: `rewm` is behind `lewm` (on 18 of the 21 series), as on TSB-AD.
+* **The two datasets put the versions in opposite orders** (no tests). On HAI `phasejepa` and `apjepa` are
+  above the default version on all nine recordings, and the versions with the network of `lewm` are below
+  it. On ASD those lead, and `phasejepa` is below the default version on 10 of the 12 servers.
+* **`phasejepa` learns on HAI**: 0.508 against 0.225 with zero epochs on HAI 21.03 and 0.126 against 0.055
+  on HAI 22.04. On ASD and on TSB-AD training made no difference for it. `apjepa` is ahead on HAI without
+  training, as on TSB-AD, and for `lewm`, `rewm` and `migreg` training lowers the score on all five
+  recordings of HAI 21.03.
+* **A Gaussian without a network is above every version** on each of the three datasets (0.338 over the 21
+  series against 0.171 for the best version). PyOD's windowed `KNN` and `AutoEncoder` are above the
+  default version and level with `apjepa` and `phasejepa`; on HAI those two versions are far above both.
+* **Neither reading of the constant channels is the right one.** On ASD the detector as it is has higher
+  means for every version: on eight of the twelve servers a channel that is constant in the training part
+  moves in the test part, on seven of them only in rows that are labelled anomalous, and the factor 1e8
+  makes that the whole score. On HAI 22.04, where the plant is in another setting for a whole recording, the same
+  factor leaves scores that say little. The two readings agree on 16 of the 17 tests; in the detector as it
+  is `apjepa` is ahead of the default version on the 21 series.
+* **What this rests on.** 21 series from two sources, 12 of them from one, so the tests are mostly tests on
+  ASD; the statements per dataset are not planned tests; the references have one seed.
+
+All tests, the other scores and measures, every series and the costs are in `results/real_report.md` and in
+Section 7.26 of `REPORT.md`.
+
 ### 4.4 Why: six analyses
 
 #### The unit that is scored (exploratory)
@@ -2116,7 +2208,8 @@ trained on labels, to predict anomalies in the next window. Nothing here tests t
 
 A channel that is constant in the training prefix is multiplied by 1e8 when it moves later. That accounts
 for 0.011 of the default's mean on the multivariate evaluation list: with such channels at unit scale the
-mean is 0.340, still above the highest published mean.
+mean is 0.340, still above the highest published mean. On two real datasets outside TSB-AD the same rule
+raises the scores on one and spoils them on the other (Section 4.3.13).
 
 #### The best cell was picked after the fact: `cfjepa` with `embed`
 
@@ -2151,6 +2244,7 @@ No score and no version is best on every kind of data.
 | test data that may be in another regime than the training data | a version whose targets are not normalised: the default, `vicreg`, `kerjepa`, `lpjepa`, `lambdajepa`, `ststjepa` or `harjepa` | SKAB |
 | a shorter fit | `variant='kerjepa'`, level with the default on the small benchmarks and on TSB-AD | Sections 4.2 and 4.3.1 |
 | a higher mean on TSB-AD with the default score | `variant='vicreg'`, `'lambdajepa'` or `'lewm'`, ahead of the default on the evaluation and on the held-out lists; of the versions of November 2026 `'lindjepa'`, `'sadl'` and `'madjepa'`, of which only `'madjepa'` is not behind the default on SKAB | Sections 4.3.1, 4.3.2 and 4.3.7 |
+| recordings of a plant or a testbed with many channels | `variant='phasejepa'` or `'apjepa'` (in the code of this branch, not in a release yet), next to a Gaussian on raw windows as the baseline | HAI and SKAB, Sections 4.3.13 and 4.3.12; no planned test |
 | tabular rows | a PyOD detector such as `IForest`; `JEPAOD` has no measured advantage and is much slower | Section 4.1 |
 
 `multiscale` is between `embed` and `window` on the synthetic series, on SKAB and on the multivariate
@@ -2185,6 +2279,9 @@ beat the JEPA detector on much of what was measured here.
   and `phasejepa` were changed after diagnostics on synthetic series, so the synthetic group is not a
   clean test for them. The results say how each recipe does in this detector at this budget and nothing about the papers' own
   results.
+* **Channels that are constant in the training data.** The detector multiplies such a channel by 1e8 when
+  it moves later. On real multivariate data that decides results in both directions (Section 4.3.13), and
+  the study has not settled what the rule should be.
 * **Three seeds on TSB-AD for the 47 versions with the default score** (Sections 4.3.9 to 4.3.12), and one
   seed for everything else there: the window scores, PyOD's detectors, the controls without a network and
   the per-list tests of Sections 4.3.1 to 4.3.8, 4.3.10 and 4.3.12. The run with more seeds varies the seed and nothing else, so
@@ -2442,6 +2539,9 @@ python benchmarks/make_tsb_ada_tables.py             # eval_tsb.py as above, tab
 QUEUE=late ROOT=<work folder> GPUS=0,1 JOBS=28 GPUOPTS="--idle-mb 600 --max-per-gpu 7" sh benchmarks/run_tsb.sh
 SET=late sh benchmarks/run_ts_versions.sh 4          # rewm, migreg, apjepa, phasejepa with three seeds, their small
 python benchmarks/make_tsb_late_tables.py            # benchmarks; eval_tsb.py as above, tables and section 7.25
+python -I benchmarks/prepare_real_sets.py --raw <downloads> --out <work folder>/data/real   # ASD and HAI as series
+ROOT=<work folder> GPUS=0,1 JOBS=14 GPUOPTS="--idle-mb 600 --max-per-gpu 7" sh benchmarks/run_real.sh
+python benchmarks/make_real_tables.py                # eval_tsb.py on data/real and results/real; section 7.26
 python benchmarks/make_leaderboard.py                # LEADERBOARD.md with its three-seed tables, section 7.12
 python -I benchmarks/diag_ts_collapse.py --pyod <pyod checkout> <a TSB-AD csv file>   # finding 4 of 7.11
 ```

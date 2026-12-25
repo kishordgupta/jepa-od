@@ -1,0 +1,35 @@
+,A,B,reading of the detector,series,VUS-PR A / B,A − B [95 % CI],A / B better,p_raw,p,"p (Holm, 17)",reading,mean_difference,p_holm
+A,`rewm`,"the default version `lejepa`, trained",unit,21,0.094 / 0.121,"-0.027 [-0.062, +0.000]",10 / 11,0.47333431243896484,0.473,1.000,not separated,-0.026909562096152626,1.0
+A,`migreg`,"the default version `lejepa`, trained",unit,21,0.103 / 0.121,"-0.018 [-0.057, +0.015]",13 / 8,1.0,1.000,1.000,not separated,-0.017736106534568665,1.0
+A,`apjepa`,"the default version `lejepa`, trained",unit,21,0.169 / 0.121,"+0.048 [+0.009, +0.095]",13 / 8,0.07598018646240234,0.076,0.988,not separated,0.04813167116487782,0.9877424240112305
+A,`phasejepa`,"the default version `lejepa`, trained",unit,21,0.171 / 0.121,"+0.050 [-0.014, +0.119]",11 / 10,0.45236778259277344,0.452,1.000,not separated,0.04985291531178667,1.0
+A,`phasejepa [paper]`,"the default version `lejepa`, trained",unit,21,0.121 / 0.121,"-0.000 [-0.033, +0.033]",10 / 11,0.8381938934326172,0.838,1.000,not separated,-0.00032009977841344114,1.0
+B,`rewm`,its zero-epoch control (that of `lewm`),unit,21,0.094 / 0.088,"+0.006 [-0.026, +0.037]",12 / 9,0.6578273773193359,0.658,1.000,not separated,0.005815088197712497,1.0
+B,`migreg`,its zero-epoch control (that of `lewm`),unit,21,0.103 / 0.088,"+0.015 [-0.023, +0.053]",13 / 8,0.4319114685058594,0.432,1.000,not separated,0.014988543759296459,1.0
+B,`apjepa`,its zero-epoch control,unit,21,0.169 / 0.164,"+0.005 [-0.008, +0.018]",14 / 7,0.2428417205810547,0.243,1.000,not separated,0.00544711661112632,1.0
+B,`phasejepa`,its zero-epoch control,unit,21,0.171 / 0.094,"+0.077 [+0.025, +0.137]",15 / 6,0.014165878295898438,0.014,0.212,not separated,0.0771040572318259,0.21248817443847656
+B,`phasejepa [paper]`,its zero-epoch control,unit,21,0.121 / 0.098,"+0.023 [-0.001, +0.050]",14 / 7,0.10321426391601562,0.103,1.000,not separated,0.023219176916093938,1.0
+B,`lejepa`,its zero-epoch control,unit,21,0.121 / 0.089,"+0.032 [+0.012, +0.054]",15 / 6,0.009016036987304688,0.009,0.144,not separated,0.032032576260745266,0.144256591796875
+C,`rewm`,"`lewm`, trained",unit,21,0.094 / 0.108,"-0.014 [-0.018, -0.009]",3 / 18,1.811981201171875e-05,<0.001,<0.001,behind,-0.013533693051551261,0.00030803680419921875
+C,`migreg`,"`lewm`, trained",unit,21,0.103 / 0.108,"-0.004 [-0.017, +0.007]",12 / 9,0.8381938934326172,0.838,1.000,not separated,-0.004360237489967301,1.0
+C,`apjepa`,"`lewm`, trained",unit,21,0.169 / 0.108,"+0.062 [+0.007, +0.124]",10 / 11,0.47333431243896484,0.473,1.000,not separated,0.06150754020947921,1.0
+C,`phasejepa`,"`lewm`, trained",unit,21,0.171 / 0.108,"+0.063 [-0.018, +0.150]",11 / 10,0.5620746612548828,0.562,1.000,not separated,0.06322878435638803,1.0
+C,`phasejepa [paper]`,"`lewm`, trained",unit,21,0.121 / 0.108,"+0.013 [-0.040, +0.072]",10 / 11,1.0,1.000,1.000,not separated,0.01305576926618792,1.0
+D,`phasejepa [paper]`,"the default score of `phasejepa`, trained",unit,21,0.121 / 0.171,"-0.050 [-0.095, -0.013]",7 / 14,0.03191947937011719,0.032,0.447,not separated,-0.05017301509020012,0.4468727111816406
+A,`rewm`,"the default version `lejepa`, trained",shipped,21,0.160 / 0.170,"-0.010 [-0.048, +0.020]",12 / 9,0.6332969665527344,0.633,1.000,not separated,-0.010099113770528328,1.0
+A,`migreg`,"the default version `lejepa`, trained",shipped,21,0.169 / 0.170,"-0.001 [-0.044, +0.037]",14 / 7,0.39258384704589844,0.393,1.000,not separated,-0.0010558622163093878,1.0
+A,`apjepa`,"the default version `lejepa`, trained",shipped,21,0.234 / 0.170,"+0.064 [+0.027, +0.108]",16 / 5,0.0018587112426757812,0.002,0.032,ahead,0.06363777636164952,0.03159809112548828
+A,`phasejepa`,"the default version `lejepa`, trained",shipped,21,0.214 / 0.170,"+0.044 [-0.020, +0.115]",9 / 12,0.6578273773193359,0.658,1.000,not separated,0.04368875043673787,1.0
+A,`phasejepa [paper]`,"the default version `lejepa`, trained",shipped,21,0.172 / 0.170,"+0.002 [-0.033, +0.039]",9 / 12,0.9186935424804688,0.919,1.000,not separated,0.0018346698889608447,1.0
+B,`rewm`,its zero-epoch control (that of `lewm`),shipped,21,0.160 / 0.148,"+0.012 [-0.023, +0.047]",14 / 7,0.3038158416748047,0.304,1.000,not separated,0.01240212244417275,1.0
+B,`migreg`,its zero-epoch control (that of `lewm`),shipped,21,0.169 / 0.148,"+0.021 [-0.020, +0.063]",15 / 6,0.22898578643798828,0.229,1.000,not separated,0.0214453739983917,1.0
+B,`apjepa`,its zero-epoch control,shipped,21,0.234 / 0.226,"+0.008 [-0.007, +0.024]",13 / 8,0.3038158416748047,0.304,1.000,not separated,0.007968335968558452,1.0
+B,`phasejepa`,its zero-epoch control,shipped,21,0.214 / 0.161,"+0.053 [-0.009, +0.120]",10 / 11,0.4319114685058594,0.432,1.000,not separated,0.05274773901245736,1.0
+B,`phasejepa [paper]`,its zero-epoch control,shipped,21,0.172 / 0.168,"+0.004 [-0.035, +0.039]",10 / 11,0.9186935424804688,0.919,1.000,not separated,0.003579348648200236,1.0
+B,`lejepa`,its zero-epoch control,shipped,21,0.170 / 0.137,"+0.033 [+0.012, +0.056]",16 / 5,0.011346817016601562,0.011,0.170,not separated,0.03316499127832906,0.17020225524902344
+C,`rewm`,"`lewm`, trained",shipped,21,0.160 / 0.168,"-0.008 [-0.016, +0.002]",4 / 17,0.002857208251953125,0.003,0.046,behind,-0.007875188156393688,0.04571533203125
+C,`migreg`,"`lewm`, trained",shipped,21,0.169 / 0.168,"+0.001 [-0.012, +0.013]",15 / 6,0.41198158264160156,0.412,1.000,not separated,0.0011680633978252558,1.0
+C,`apjepa`,"`lewm`, trained",shipped,21,0.234 / 0.168,"+0.066 [+0.012, +0.128]",11 / 10,0.22898578643798828,0.229,1.000,not separated,0.06586170197578417,1.0
+C,`phasejepa`,"`lewm`, trained",shipped,21,0.214 / 0.168,"+0.046 [-0.039, +0.138]",8 / 13,0.945744514465332,0.946,1.000,not separated,0.0459126760508725,1.0
+C,`phasejepa [paper]`,"`lewm`, trained",shipped,21,0.172 / 0.168,"+0.004 [-0.054, +0.067]",8 / 13,0.6332969665527344,0.633,1.000,not separated,0.004058595503095476,1.0
+D,`phasejepa [paper]`,"the default score of `phasejepa`, trained",shipped,21,0.172 / 0.214,"-0.042 [-0.088, -0.004]",10 / 11,0.32045745849609375,0.320,1.000,not separated,-0.04185408054777703,1.0

@@ -19,7 +19,10 @@ another value later, written by ``benchmarks/prepare_const_list.py`` (``results/
 `pred` score of the one fitted network: ``pred`` is what the class returns (the alarm added), ``pred_unit`` the
 same without the alarm (``constant_channels='unit'``) and ``pred_amplify`` the score when every channel is divided
 by its standard deviation in the prefix plus 1e-8 (``'amplify'``, the default of the class). ``embed`` and
-``combined`` are saved without the alarm.
+``combined`` are saved without the alarm. With ``--window-scores`` as well, the detector is fitted with
+``score='multiscale'`` and the three readings are those of that score: ``multiscale``, ``multiscale_unit`` and
+``multiscale_amplify``; ``embed`` and ``window`` are saved without the alarm, and ``pred`` and ``combined`` are
+not saved, since the threshold of the fit is then on the scale of another score.
 
 The detector is the PyOD port (``pyod.models.ts_jepa.TSJEPA`` of the checkout given with ``--pyod``), with the
 class defaults: no parameter is tuned on TSB-AD. With ``--jepa-od <this repository>`` it is ``jepa_od.TSJEPAOD``
@@ -192,6 +195,9 @@ if args.rawpatch:
 if args.const_readings:
     assert args.jepa_od and not args.unit_const, '--const-readings needs --jepa-od and excludes --unit-const'
     KW['constant_channels'] = 'alarm'
+MULTI = args.const_readings and args.window_scores   # the three readings of `multiscale`, not of `pred`
+if MULTI:
+    KW['score'] = 'multiscale'
 for item in filter(None, args.params.split(',')):
     key, value = item.split('=')
     KW[key] = float(value) if '.' in value or 'e' in value else int(value)
@@ -329,7 +335,7 @@ def run(name):
     start = time.perf_counter()
     X_train = data[:train_len] if args.mode == 'semi' else data
     det = Detector(**KW).fit(X_train)
-    if args.window_scores:
+    if args.window_scores and not MULTI:   # with MULTI the fit has the score 'multiscale' and has done this
         det._calibrate_windows((validate_ts_input(X_train) - det.X_mean_) / det.X_std_, det._resolve_device())
     sync(); row['fit_s'] = time.perf_counter() - start
     if args.unit_const:
@@ -355,7 +361,7 @@ def run(name):
     z_pred = (s_pred - det.comp_mean_[0]) / det.comp_std_[0]
     z_emb = (s_emb - det.comp_mean_[1]) / det.comp_std_[1]
     combined = np.where(ok_pred, 0.5 * (z_pred + z_emb), z_emb)
-    if args.const_readings:
+    if args.const_readings and not MULTI:
         # so far `pred` has no alarm: it is what constant_channels='unit' returns for this network
         pred_unit = pred
         if det.const_channels_.any():
@@ -365,7 +371,7 @@ def run(name):
         X_amp = (validate_ts_input(data) - X_fit.mean(0)) / (X_fit.std(0) + 1e-8)
         det.score = 'pred'; s_amp, ok_amp = det._score_series(X_amp, device)
         pred_amplify = np.where(ok_amp, s_amp, det.threshold_)
-    if args.check:
+    if args.check and not MULTI:
         det.score = 'pred'; assert np.array_equal(det.decision_function(data), pred)
         det.score = 'combined'; ref, ok = det._score_series(X_std, device)
         assert ok.all() and np.allclose(ref, combined, rtol=1e-6, atol=1e-9), np.abs(ref - combined).max()
@@ -382,12 +388,12 @@ def run(name):
                   np.abs(ref - pred).max() / (ref.max() - ref.min()), spearmanr(ref, pred)[0], plain_fit,
                   plain_all - plain_fit), flush=True)
     scores = dict(pred=pred, embed=s_emb, combined=combined)
-    if args.const_readings:
+    if args.const_readings and not MULTI:
         scores.update(pred_unit=pred_unit, pred_amplify=pred_amplify)
     if args.window_scores:
         # what _score_series computes for score='multiscale'
         scores.update(window=s_win, multiscale=0.5 * (z_emb + (s_win - det.win_comp_mean_) / det.win_comp_std_))
-        if args.check:
+        if args.check and not MULTI:
             det.score = 'multiscale'; ref, ok = det._score_series(X_std, device)
             assert ok.all() and np.allclose(ref, scores['multiscale'], rtol=1e-6, atol=1e-9)
             both = TSJEPA(**dict(KW, score='multiscale')).fit(X_train)
@@ -396,6 +402,29 @@ def run(name):
                 ref = both.decision_function(data)
                 print('  check ok: %s against the class fitted with score=multiscale, max difference %.1e of the '
                       'score range' % (key, np.abs(ref - scores[key]).max() / (ref.max() - ref.min())), flush=True)
+    if MULTI:
+        # so far `multiscale` has no alarm: it is what constant_channels='unit' returns for this network
+        unit = scores['multiscale']
+        alarm = unit + det.alarm_size_ * det._alarm_share(X_std) if det.const_channels_.any() else unit
+        # 'amplify' on the same network: every channel divided by its standard deviation in the prefix plus 1e-8
+        X_fit = validate_ts_input(X_train)
+        X_amp = (validate_ts_input(data) - X_fit.mean(0)) / (X_fit.std(0) + 1e-8)
+        det.score = 'embed'; e_amp, ok_e = det._score_series(X_amp, device)
+        det.score = 'window'; w_amp, ok_w = det._score_series(X_amp, device)
+        assert ok_e.all() and ok_w.all()
+        amplify = 0.5 * ((e_amp - det.comp_mean_[1]) / det.comp_std_[1]
+                         + (w_amp - det.win_comp_mean_) / det.win_comp_std_)
+        det.score = 'multiscale'
+        if args.check:
+            ref = det.decision_function(data)   # one pass for both parts, and the alarm
+            assert np.allclose(ref, alarm, rtol=1e-6, atol=1e-9), np.abs(ref - alarm).max()
+            plain = TSJEPA(**KW).fit(X_train)   # the class itself, which scores batch_size windows at a time
+            ref = plain.decision_function(data)
+            from scipy.stats import spearmanr
+            print('  check ok: multiscale with the alarm against the class, max difference %.1e of the score '
+                  'range, Spearman %.6f' % (np.abs(ref - alarm).max() / (ref.max() - ref.min()),
+                                            spearmanr(ref, alarm)[0]), flush=True)
+        scores = dict(embed=s_emb, window=s_win, multiscale=alarm, multiscale_unit=unit, multiscale_amplify=amplify)
     row['pred_invalid'] = int((~ok_pred).sum())
     row['nonfinite'] = int(sum((~np.isfinite(s)).sum() for s in scores.values()))
     row['gpu_peak_mb'] = round(torch.cuda.max_memory_allocated(KW['device']) / 2 ** 20, 1) if cuda else 0

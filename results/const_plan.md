@@ -151,3 +151,45 @@ of TSB-AD and on 17 of the 21 series of ASD and HAI for every version, so the ta
 7.26 would have to be run again, and it would rest on series that shaped the rule.
 
 The size of the alarm and the length of its window are those of the check and are not varied.
+
+## Addendum of 2026-12-25: the same test with the score `multiscale`
+
+*Written after the results of the plan above (Section 7.27 of `REPORT.md`) and before any detector was run
+with the setting and another score than `pred`.*
+
+**Why.** On the same day the default score of `TSJEPAOD` in the library's main branch became `multiscale`
+(the mean of the scores `embed` and `window` after standardising; it was `pred`). The alarm was designed on
+`pred` and the plan above tested it with `pred` only. The library adds the same alarm to every score: the
+amount is the spread of the training scores of the score that is fitted. This addendum runs the test again
+with `multiscale`, so that the setting is also tested with the score a detector now has by default.
+
+**What was seen.** Everything the plan above names, and its results: with `pred`, on these series, the
+alarm is ahead of unit in all eight tests and behind amplify in none. For `multiscale` the study has the
+default version with one seed and the rule amplify on TSB-AD (Section 7.16) and with amplify and with such
+channels divided by 1 on ASD and HAI (Section 7.26). No score other than `pred` has been computed with an
+alarm. The form and the size of the alarm stay as they are: nothing is chosen on `multiscale`.
+
+**Runs.** The same 48: `lejepa`, `lewm`, `apjepa` and `phasejepa`, seeds 42, 0 and 1, lists `M-Const`,
+`M-ASD`, `M-HAI21` and `M-HAI22` (`SCORE=multiscale sh benchmarks/run_const.sh`). A run fits
+`TSJEPAOD(score='multiscale', constant_channels='alarm')` and saves three readings of `multiscale` for the
+one fitted network (`bench_tsb.py --const-readings --window-scores`): alarm, what the class returns; unit,
+the same without the alarm; amplify, the score when every channel is divided by its standard deviation in
+the prefix plus 1e-8. The network and its training are those of the runs above: the score does not enter
+the training. Before the queue, one series of each source is run with `--check`.
+
+**Tests.** As above, with `multiscale` in place of `pred`: for each of the four versions alarm against
+unit and alarm against amplify, on the 71 series of `M-Const` and on the 21 series of ASD and HAI; VUS-PR,
+the value of a series being its mean over the three seeds, two-sided Wilcoxon signed-rank test, one Holm
+correction over these 16 tests. They are a family of their own; the 16 tests above keep their correction.
+
+Expected, and written here before the runs: as with `pred`. Both parts of `multiscale` are distances of
+embeddings, which a channel multiplied by 1e8 moves as far as it moves the prediction error, so amplify
+should again make a change of such a channel the whole score, and the alarm should again be ahead of unit
+and not behind amplify.
+
+Reported without a test: the same tables as above, and the three rules with `multiscale` next to the three
+with `pred`.
+
+**What the result will mean for the default.** The four conditions above are read once more with
+`multiscale`. The alarm is recommended as the default rule of a detector that scores with `multiscale` only
+if all four hold there as well. A change of the default is not part of this addendum either.

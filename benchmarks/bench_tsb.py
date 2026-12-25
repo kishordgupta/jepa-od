@@ -10,6 +10,8 @@ score types; ``benchmarks/eval_tsb.py`` turns them into TSB-AD's metrics.
 ``--split`` takes another list than the evaluation list: ``Tuning`` (20 multivariate and 48 univariate series, on
 which TSB-AD's authors tuned their detectors) and, for the univariate set, ``Rest`` (the 472 series that are in
 neither list: ``TSB-AD-U-Eva-Full.csv`` without the evaluation list). ``results/tsb_confirm_plan.md`` uses them.
+``ASD``, ``HAI21`` and ``HAI22`` are lists of two real datasets outside TSB-AD, written in its file format by
+``benchmarks/prepare_real_sets.py`` (``results/real_plan.md``); ``--data`` and ``--lists`` then point at its output.
 
 The detector is the PyOD port (``pyod.models.ts_jepa.TSJEPA`` of the checkout given with ``--pyod``), with the
 class defaults: no parameter is tuned on TSB-AD. With ``--jepa-od <this repository>`` it is ``jepa_od.TSJEPAOD``
@@ -41,7 +43,7 @@ ap.add_argument('--jepa-od', default=None,
 ap.add_argument('--data', required=True, help='folder with TSB-AD-M/ and TSB-AD-U/')
 ap.add_argument('--lists', required=True, help="TSB-AD's Datasets/File_List folder")
 ap.add_argument('--suite', choices=('M', 'U'), required=True)
-ap.add_argument('--split', default='Eva', choices=('Eva', 'Tuning', 'Rest'))
+ap.add_argument('--split', default='Eva', choices=('Eva', 'Tuning', 'Rest', 'ASD', 'HAI21', 'HAI22'))
 ap.add_argument('--variant', default='lejepa')
 ap.add_argument('--epochs', type=int, default=None, help='default: the class default (10); 0 = untrained control')
 ap.add_argument('--seed', type=int, default=None, help='random_state; default: the class default (42)')

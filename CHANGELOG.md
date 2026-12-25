@@ -11,9 +11,19 @@ repository, not here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The default score of `TSJEPAOD` is `'multiscale'`; it was `'pred'`.** A detector made without `score`
+  gives other scores, another `threshold_` and other labels than before, for every version. For the scores
+  of 0.11.0 pass `score='pred'`. In the study the new default is ahead of `pred` on TSB-AD and SKAB and
+  behind it on the synthetic series, which have short anomalies; the page "Choosing a detector, a score and
+  a version" has the numbers. A fit takes somewhat longer, and clearly longer for windows of 500 timestamps
+  and more. Two settings act on the `pred` score only and now need `score='pred'` or `'combined'` to have
+  an effect: `pred_score` of `'intact-4od-jepa'` and `score_levels` of `'scorejepa'`.
+
 ### Added
 
-- Documentation: a leaderboard page with all 43 versions of `TSJEPAOD` on TSB-AD, the default score with
+- Documentation: a leaderboard page with all 43 versions of `TSJEPAOD` on TSB-AD, the score `pred` with
   three seeds, next to the detectors without a JEPA that are above them.
 
 ## [0.11.0](https://pypi.org/project/jepa-od/0.11.0/) - 2026-12-19

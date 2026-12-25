@@ -39,8 +39,9 @@ ts_scores = ts.decision_function(X_test)    # shape (n_timestamps,)
 # the same detector trained with another JEPA version
 ts2 = TSJEPAOD(window_size=100, patch_len=10, variant='lewm').fit(X_train)
 
-# a score of whole windows, for anomalies that last longer than a patch
-ts3 = TSJEPAOD(score='window').fit(X_train)
+# another score: one patch at a time, for short anomalies, or whole windows, for long ones
+ts3 = TSJEPAOD(score='pred').fit(X_train)
+ts4 = TSJEPAOD(score='window').fit(X_train)
 ```
 
 [](choosing.md) says which score and which version suit which data, and [](variants.md) lists the
@@ -57,8 +58,8 @@ versions.
 | `multiscale` | mean of `embed` and `window` after standardising each | token and window (`TSJEPAOD` only) |
 
 A token is a feature of a row, or a patch of `patch_len` timestamps. The default is `combined` for the
-tabular classes and `pred` for `TSJEPAOD`. A fit with `score='multiscale'` allows all five scores to be
-read afterwards by setting `clf.score`.
+tabular classes and `multiscale` for `TSJEPAOD` (`pred` up to version 0.11). A fit with the default allows
+all five scores to be read afterwards by setting `clf.score`.
 
 ## Evaluation measures
 

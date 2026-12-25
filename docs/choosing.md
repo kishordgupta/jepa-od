@@ -5,13 +5,35 @@ No score and no version is best on every kind of data. The table gives what the
 
 | your data | use | seen on |
 |---|---|---|
-| series with short anomalies: single points, spikes, a broken pattern | `TSJEPAOD()`, whose default score is `pred`, or `score='embed'` | synthetic series, YAHOO |
+| series with short anomalies: single points, spikes, a broken pattern | `TSJEPAOD(score='pred')` or `score='embed'` | synthetic series, YAHOO |
 | series with anomalies longer than a patch: a changed heartbeat, a regime change | `TSJEPAOD(score='window')`, or a longer `patch_len` | ECG, UCR, SKAB |
-| unknown or mixed anomalies | `TSJEPAOD(score='multiscale')`: never the worst of `embed`, `window` and `multiscale`, although it loses point anomalies to `embed` | synthetic series, SKAB, NAB, TSB-AD |
+| unknown or mixed anomalies | `TSJEPAOD()`, whose default score is `multiscale`: never the worst of `embed`, `window` and `multiscale`, although it loses point anomalies to `embed` | synthetic series, SKAB, NAB, TSB-AD |
 | test data that may be in another regime than the training data | a version whose targets are not normalised: the default, `'vicreg'`, `'kerjepa'`, `'lpjepa'`, `'lambdajepa'`, `'ststjepa'` or `'harjepa'` | SKAB |
 | a shorter fit | `variant='kerjepa'`, level with the default at about half the fitting time | synthetic series, SKAB, NAB, TSB-AD |
-| a higher mean on TSB-AD with the default score | `variant='vicreg'`, `'lambdajepa'` or `'lewm'`, ahead of the default on the lists where this was first seen and on held-out lists | TSB-AD |
+| a higher mean on TSB-AD with the score `pred` | `variant='vicreg'`, `'lambdajepa'` or `'lewm'`, ahead of the default on the lists where this was first seen and on held-out lists | TSB-AD |
 | tabular rows | a PyOD detector such as `IForest`: `JEPAOD` has no measured advantage and is much slower | ADBench |
+
+## The default score
+
+Since version 0.12 the default score of `TSJEPAOD` is `multiscale`; before, it was `pred`. The change is a
+choice about which data the default is for, and it has a cost. With the default version, the study found:
+
+| data | measure | `pred` | `multiscale` |
+|---|---|---|---|
+| TSB-AD, 200 multivariate series | VUS-PR | 0.352 | 0.461 |
+| TSB-AD, 870 univariate series | VUS-PR | 0.267 | 0.478 |
+| SKAB, 16 files | ROC-AUC | 0.825 | 0.850 |
+| NAB, 7 series (not tested) | ROC-AUC | 0.628 | 0.685 |
+| synthetic series, 15 | ROC-AUC | 0.941 | 0.913 |
+
+The plan of the run on the small benchmarks had fixed that a score which is behind `pred` on the synthetic
+series does not become the default, and `multiscale` is behind there. The default was changed all the same,
+later and outside that plan, because the gain on the recorded series is larger than the loss on the
+synthetic ones. For short anomalies pass `score='pred'` or `score='embed'`. A Gaussian on raw windows
+without any network is about level with `multiscale` on TSB-AD ([](leaderboard.md)).
+
+What this page says below about single versions was measured with `score='pred'`, unless it names another
+score.
 
 ## Run a baseline next to it
 
@@ -29,8 +51,8 @@ from jepa_od import TSJEPAOD
 X_train, X_test, y_train, y_test = generate_ts_data(n_channels=3, random_state=42)
 
 candidates = {
-    'TSJEPAOD, pred': TSJEPAOD(window_size=100, patch_len=10),
-    'TSJEPAOD, multiscale': TSJEPAOD(window_size=100, patch_len=10, score='multiscale'),
+    'TSJEPAOD, pred': TSJEPAOD(window_size=100, patch_len=10, score='pred'),
+    'TSJEPAOD, multiscale': TSJEPAOD(window_size=100, patch_len=10),  # the default score
     'windowed KNN (PyOD)': TimeSeriesOD(detector='KNN', window_size=100),
 }
 for name, detector in candidates.items():
@@ -52,10 +74,10 @@ behind on one. These tests have one seed. With two further seeds, on the pooled 
 both sets, `'strokejepa'` on the univariate one, and the univariate lead of `'glimpse'` is gone. On SKAB all
 four are behind the default.
 
-`'intact-4od-jepa'` is no reason to leave the default either. With its default score it is ahead of the default
+`'intact-4od-jepa'` is no reason to leave the default either. With its usual `pred` score it is ahead of the default
 on both sets of TSB-AD, with three seeds. Most of that is the lead of `'lewm'`, which it extends: against
 `'lewm'` it is level on the multivariate series and slightly ahead on the univariate ones, and on SKAB it is
-behind both. With `variant_params={'pred_score': 'action'}` its `pred` score has the highest mean of all
+behind both. With `score='pred'` and `variant_params={'pred_score': 'action'}` it has the highest mean of all
 versions on the univariate series, through two source datasets (YAHOO and WSD), and that lead does not hold
 when the source datasets are resampled; most of it is there without training. On the multivariate series that
 score is behind `'lewm'`, and on the synthetic series and SKAB it is behind the default. The version is not the
@@ -64,7 +86,7 @@ model of its paper: [](variants.md) says what was put in the place of the paper'
 `'adajepa'` is no reason to leave the default either. It has the fitted weights of `'straight'` and differs
 from it only by learning from a series while it scores it, so its benchmark compares the two, with three
 seeds. On the univariate series of TSB-AD the adaptation raises the `pred` score, and `'adajepa'` has the
-highest mean of the default `pred` score of all versions there; on the multivariate series the adaptation
+highest mean of the `pred` score of all versions there; on the multivariate series the adaptation
 lowers it. Each of the two comes from one source dataset (YAHOO up, GHL down), and neither holds when the
 source datasets are resampled. In the benchmark the adaptation gained where anomalies are short and lost
 where an anomaly is a change that lasts. On SKAB, where every series has one long anomalous stretch, the

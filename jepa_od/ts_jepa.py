@@ -6,7 +6,7 @@ A sliding window of ``window_size`` timestamps is cut into
 token). The JEPA hides some patches from the context encoder and predicts
 their *latent* embeddings; timestamps whose patch embedding cannot be
 predicted from the surrounding (or preceding, in ``'forecast'`` mode)
-context are anomalous. Per-patch errors are mapped back to the timestamps
+context are anomalous. Per-patch errors (``score='pred'``) are mapped back to the timestamps
 they cover and averaged over all windows / masks, following PyOD's
 masked-score workflow (timestamps never scored get ``threshold_``).
 
@@ -14,7 +14,9 @@ Compared with raw-space forecasting (LSTMAD) or reconstruction, the error
 lives in representation space: unpredictable high-frequency noise is not
 penalised and the detector focuses on breaks of temporal structure. A
 second score is the Mahalanobis distance of every patch embedding to the
-training embeddings (``score='embed'``).
+training embeddings (``score='embed'``), a third that of all embeddings of a
+window (``score='window'``). The default, ``score='multiscale'``, is the mean
+of the second and the third after standardising.
 
 The detector is a family: ``variant`` selects which JEPA trains the
 network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and thirty-nine further
@@ -410,7 +412,7 @@ class TSJEPAOD(BaseDetector):
         Weight of the reconstruction anchor, see :class:`jepa_od.JEPAOD`.
         Only for ``'lejepa'`` and ``'ijepa'``.
 
-    score : {'pred', 'embed', 'combined', 'window', 'multiscale'}, optional (default='pred')
+    score : {'pred', 'embed', 'combined', 'window', 'multiscale'}, optional (default='multiscale')
         ``'pred'``, ``'embed'`` and ``'combined'`` score one patch token at
         a time: the error of predicting its embedding, the Mahalanobis
         distance of its embedding, and the mean of the two after
@@ -420,8 +422,9 @@ class TSJEPAOD(BaseDetector):
         sees anomalies of shape that are longer than a patch (an abnormal
         heartbeat) and is blunt on single abnormal points.
         ``'multiscale'`` is the mean of ``'embed'`` and ``'window'`` after
-        standardising. Added in version 0.6.0; see ``REPORT.md`` sections
-        7.15 and 7.16.
+        standardising, and the default since version 0.12 (``'pred'``
+        before). Short anomalies suit ``'pred'`` and ``'embed'`` better. See
+        ``REPORT.md`` sections 7.15 to 7.17.
 
     score_aggregation : {'mean', 'max'}, optional (default='mean')
         How the (window, mask, patch) scores covering a timestamp are
@@ -487,7 +490,7 @@ class TSJEPAOD(BaseDetector):
         sigreg_slices: int = 128,
         ema_momentum: float | None = None,
         recon_weight: float = 0.0,
-        score: str = 'pred',
+        score: str = 'multiscale',
         score_aggregation: str = 'mean',
         epochs: int = 10,
         lr: float = 1e-3,

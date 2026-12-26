@@ -27,6 +27,10 @@ repository, not here.
 - Documentation: what a run of the default version, `'lewm'` and the four newest versions on two further
   real datasets (ASD and HAI) found, on the page "Choosing a detector, a score and a version".
 
+- Documentation: the page "The versions of `TSJEPAOD`" says how close each version is to its paper: what
+  holds for all 47, and for 26 of them what is left out of the paper and what is the library's own in
+  its place.
+
 ## [0.12.0](https://pypi.org/project/jepa-od/0.12.0/) - 2026-12-25
 
 ### Changed

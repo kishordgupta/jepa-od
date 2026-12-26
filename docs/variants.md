@@ -75,6 +75,8 @@ The versions fall into four groups:
 - Every version is written from its paper. None is the authors' code, and where a paper leaves a
   constant or a step open it was fixed before any benchmark was run. `variant_params` overrides the
   constants of a version, for example `TSJEPAOD(variant='vicreg', variant_params={'cov_weight': 40.0})`.
+  [](#how-close-each-version-is-to-its-paper) lists, version by version, what is left out of a paper
+  and what is the library's own.
 - With two exceptions none of the papers defines an unsupervised anomaly score: the scores are this
   library's. One exception is MADJEPA, and `'madjepa'` uses its weighted sum of three parts with
   pseudo-abnormal windows of the library's own making. The other is PhaseJEPA, see below. `'scorejepa'`
@@ -128,3 +130,60 @@ The versions fall into four groups:
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.
 - A variant of your own can be added as a recipe and run against the stored results of 47 versions:
   [](benchmark.md) has the steps.
+
+## How close each version is to its paper
+
+No version repeats the whole setup of its paper. Four things hold for all 47:
+
+- Each is written from the paper and not from the authors' code. `'tsjepa'` and `'tjepa'` also follow the
+  defaults of their released code, and `'lpjepa'` and `'adajepa'` take single values from released code.
+- A version takes its network, its loss and its target from the paper. The masking, the model sizes, the
+  optimiser and the training budget are the detector's and the same for all versions, and every network
+  is trained from scratch on the series. The masking of TS-JEPA's paper, for example, is
+  `mask_mode='random', mask_ratio=0.7`, not the detector's default.
+- The scores are the library's, with the exceptions named above.
+- A constant or a schedule that a paper does not give was fixed before any benchmark was run. The
+  docstrings of the recipes (`jepa_od/_recipes.py` to `_recipes8.py`) mark each of them as "ours".
+
+Beyond that, 26 versions leave a part of their paper out or put something of the library's in its place.
+Most of what is left out has nothing to act on in a series: actions, a planner, augmentations of images
+or speech. One of the 26, `'intact-4od-jepa'`, is not its paper's model at all.
+
+| `variant` | left out of the paper | the library's own in place of the paper's |
+|---|---|---|
+| `'tjepa'` | | a method for tabular data, applied here to the patches of a window |
+| `'cjepa'` | | the VICReg terms compare two mask draws of the same window (the paper: the mask blocks of the same image) |
+| `'njepa'` | | one noise level per window (the paper: one per mask block, four blocks per image); the three terms of the loss are summed without weights |
+| `'gmmjepa'` | the noise and mixing augmentations of speech | 32 mixture components fitted on patches of the training windows (the paper: 1024 on log-mel frames of speech) |
+| `'variational'` | | the target distribution, the weight of the KL term and the networks, all of which the paper leaves open |
+| `'phijepa'` | | the corruptions of a series and their strengths |
+| `'harjepa'` | the variance and covariance terms on the targets, which have no gradient under an EMA target | |
+| `'hitsjepa'` | | a patch holds all channels (the paper feeds every channel on its own through one encoder); the form of the term against collapse and the axis of the Fourier transform, which the paper leaves open |
+| `'madjepa'` | the pretrained weights that the paper starts from | the pseudo-abnormal windows (the paper makes them with a generative image model); the split of the epochs between the three stages |
+| `'glimpse'` | the loss term that tells recorded from missing samples | the tokenizer, a plain Transformer (the paper passes attention maps from layer to layer through a gate) and an MLP decoder; one mask per window (the paper: four) |
+| `'decjepa'` | the crops, flips and erased rectangles, which are augmentations of images | the filter runs in one dimension, along the window and channel by channel; how many bands are removed |
+| `'lewm'` | the action input | |
+| `'hepa'` | the instance normalisation of every context (the detector standardises the series once) | how many split points and horizons a step draws |
+| `'lindjepa'` | the action input | the Transformer reads the whole window so far (the paper: three steps) |
+| `'midjepa'` | the two action heads | how the interval of a training step is drawn |
+| `'dpc'` | the actions; the slow target encoder, which the paper adds for robot data only; the pretrained weights that the paper's encoder starts from; the paper's cases other than forecasting | a layer normalisation of the latents; the form of the two heads; the score |
+| `'scorejepa'` | the action and language inputs; the pretrained encoder that the paper starts from | one learning rate for encoder and predictor (the paper trains the encoder 50 to 500 times more slowly); targets standardised by the statistics of the batch |
+| `'strokejepa'` | the second level of the paper's hierarchy, over parts of a sketch (this is the paper's "fine only" model) | the place of a patch is its position in the window (the paper: the point on the canvas where a stroke begins); a per-patch MLP in place of the paper's Transformer over the points of a stroke |
+| `'tdcare'` | the action input | the smallest distance of a far pair is half the window (the paper: 8 frames of a whole video) |
+| `'intact-4od-jepa'` | the recorded actions, on which the paper's model is trained throughout | the change of the series from one patch to the next stands in for the action, and the predictor is not told the action. **Not the paper's model** |
+| `'adajepa'` | the action input and the planner | a series is one episode: an episode of the paper has at most 30 steps, a series can have thousands, and nothing limits how far the weights go; the per-patch encoder is adapted as a whole (the paper: the last stage of its encoder) |
+| `'rewm'` | the action input and the planner, the paper's main use of the backward task | the direction embedding is added to every input of the predictor (the paper: to the embedding of the action) |
+| `'migreg'` | the action input | the size of a subspace is the largest divisor of `d_model` up to 8 (the paper: 6 at an embedding of 192, 8 at 256) |
+| `'apjepa'` | | the encoder of `'lewm'` (the paper trains a convolutional encoder on images); the loss of the predictor is a mean over the coordinates (the paper's Eq. 7 prints a sum) |
+| `'phasejepa'` | the paper's other loss (an energy score with a learned spread), its encoder for irregular sampling, damping, and frequencies that depend on the modulus | the layers of the encoder, which the paper does not print; a stretch is one patch long (the paper: 64 timestamps, and 16 on TSB-AD); SIGReg runs on one channel per stretch and is not multiplied by the size of the sample |
+| `'scjepa'` | the classifier that the paper trains on labels | the two halves of a window stand for the paper's two consecutive windows; an MLP per patch as tokenizer (the paper: a residual CNN) and a linear decoder; the scores |
+
+For the other 21 versions the recipes name no part that is left out or replaced: `'lejepa'`, `'vicreg'`,
+`'kerjepa'`, `'lpjepa'`, `'lambdajepa'`, `'ijepa'`, `'tsjepa'`, `'vjepa'`, `'vjepa21'`, `'sjepa'`,
+`'salt'`, `'ststjepa'`, `'rejepa'`, `'lenepa'`, `'subjepa'`, `'straight'`, `'motionjepa'`, `'cfjepa'`,
+`'logcosh'`, `'svreg'` and `'sadl'`. Five of them, `'subjepa'`, `'straight'`, `'motionjepa'`, `'logcosh'`
+and `'sadl'`, have the network of `'lewm'` or are built on it, and so have no action input either.
+
+The table is a summary of the docstrings of the recipes, which give the constants and the reasons. It
+says what differs, not what the difference costs: no version was run side by side with its authors'
+code.

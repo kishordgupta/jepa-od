@@ -11,6 +11,22 @@ repository, not here.
 
 ## [Unreleased]
 
+### Added
+
+- `TSJEPAOD(constant_channels=...)`: what happens to a channel that has one value in all of the training
+  data. `'amplify'`, the default, is the rule of all earlier versions: the channel is divided by its
+  standard deviation plus 1e-8, so a later change is multiplied by 1e8. `'unit'` divides such a channel
+  by 1. `'alarm'` also divides it by 1, and it raises the score of every window in which such a channel
+  has another value than in training by the spread of the scores of the training data. The new attributes
+  `const_channels_` and `alarm_size_` say which channels these are and how large the alarm is. Scores with
+  this setting at its default are the same as without it. In the study's test on the series of its
+  benchmarks on which the rules can differ, `'alarm'` was ahead of `'unit'` in every comparison and behind
+  `'amplify'` in none with the score `pred`; with `multiscale`, the default score, `'alarm'` and
+  `'amplify'` could not be told apart. The documentation says what that test does and does not show.
+
+- Documentation: what a run of the default version, `'lewm'` and the four newest versions on two further
+  real datasets (ASD and HAI) found, on the page "Choosing a detector, a score and a version".
+
 ## [0.12.0](https://pypi.org/project/jepa-od/0.12.0/) - 2026-12-25
 
 ### Changed

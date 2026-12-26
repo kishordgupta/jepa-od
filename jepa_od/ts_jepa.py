@@ -43,6 +43,7 @@ from ._tjepa_nets import TJEPACore
 from ._tsjepa_nets import TSJEPACore
 
 _SCORES = ('pred', 'embed', 'combined', 'window', 'multiscale')
+_CONSTANT_CHANNELS = ('amplify', 'unit', 'alarm')
 # windows of the training series that the Gaussian of the 'window' score is
 # fitted on, at most (evenly spaced)
 _MAX_CALIB_WINDOWS = 50000
@@ -484,12 +485,48 @@ class TSJEPAOD(BaseDetector):
 
     contamination : float, optional (default=0.1)
 
+    constant_channels : {'amplify', 'unit', 'alarm'}, default 'amplify'
+        What happens to a channel that has one value in all of the
+        training data. Every channel is divided by its standard deviation
+        in the training data, which is zero for such a channel.
+
+        ``'amplify'`` adds 1e-8 to the standard deviation, as the deep
+        detectors of PyOD do. A later change of such a channel is then
+        multiplied by 1e8. With ``score='pred'`` it becomes the whole
+        score of every window that holds it, which is right when the
+        change is the anomaly and hides everything else when the channel
+        has another value for a whole recording.
+
+        ``'unit'`` divides such a channel by 1, as
+        ``sklearn.preprocessing.StandardScaler`` does. A later change then
+        counts in the unit the channel is measured in.
+
+        ``'alarm'`` divides such a channel by 1 and adds a bounded alarm
+        to the score: every scoring window that holds a row in which such
+        a channel has another value than in training is raised by
+        ``alarm_size_``, the spread of the scores of the training data,
+        and a timestamp gets the share of the windows over it that were
+        raised (with ``score_aggregation='max'``: all of it if one was).
+        A channel with another value in every row raises every timestamp
+        by the same amount, which leaves the order of the scores to the
+        network.
+
+        The scores of the training data, ``threshold_`` and ``labels_``
+        are the same for ``'unit'`` and ``'alarm'``. Series without such
+        a channel are not affected by this setting.
+
     Attributes
     ----------
     decision_scores_ : numpy array of shape (n_timestamps,)
     threshold_ : float
     labels_ : numpy array of shape (n_timestamps,)
     model_ : torch.nn.Module
+    const_channels_ : boolean numpy array of shape (n_channels,)
+        The channels with one value in all of the training data.
+    alarm_size_ : float
+        Largest minus smallest score of the training data: what
+        ``constant_channels='alarm'`` adds to a timestamp whose windows
+        all hold a changed constant channel.
     win_mean_, win_prec_ : numpy arrays
         Mean and precision matrix of the concatenated token embeddings of
         the training windows. Only after a fit with ``score='window'`` or
@@ -529,6 +566,7 @@ class TSJEPAOD(BaseDetector):
         random_state: int = 42,
         verbose: int = 0,
         contamination: float = 0.1,
+        constant_channels: str = 'amplify',
     ) -> None:
         super().__init__(contamination=contamination)
         self.window_size = window_size
@@ -561,6 +599,7 @@ class TSJEPAOD(BaseDetector):
         self.device = device
         self.random_state = random_state
         self.verbose = verbose
+        self.constant_channels = constant_channels
 
     # ------------------------------------------------------------------
     def _get_min_length(self):
@@ -598,6 +637,8 @@ class TSJEPAOD(BaseDetector):
             raise ValueError("score_aggregation must be 'mean' or 'max'")
         if not 0.0 < self.mask_ratio < 1.0:
             raise ValueError('mask_ratio must be in (0, 1)')
+        if self.constant_channels not in _CONSTANT_CHANNELS:
+            raise ValueError('constant_channels must be one of %s' % (_CONSTANT_CHANNELS,))
 
     @staticmethod
     def _windows(X, window_size, step):
@@ -678,6 +719,12 @@ class TSJEPAOD(BaseDetector):
         self.n_channels_ = C
         self.X_mean_ = X.mean(0)
         self.X_std_ = X.std(0) + 1e-8
+        self.const_channels_ = X.max(0) == X.min(0)
+        if self.constant_channels != 'amplify':
+            # the value itself and not the mean, which can differ from it in the last digit: such a channel is
+            # then exactly zero in the training data
+            self.X_mean_[self.const_channels_] = X[0, self.const_channels_]
+            self.X_std_[self.const_channels_] = 1.0
         Xs = (X - self.X_mean_) / self.X_std_
 
         P = self.window_size // self.patch_len
@@ -704,6 +751,8 @@ class TSJEPAOD(BaseDetector):
             self._calibrate_windows(Xs, device)
 
         scores, valid = self._score_series(Xs, device)
+        # no row of the training data sets off the alarm of constant_channels='alarm', so these scores hold none
+        self.alarm_size_ = float(np.ptp(scores[valid])) if valid.any() else 0.0
         self.decision_scores_ = scores[valid]
         self._process_decision_scores()
         full = scores.copy()
@@ -723,7 +772,33 @@ class TSJEPAOD(BaseDetector):
         Xs = (X - self.X_mean_) / self.X_std_
         scores, valid = self._score_series(Xs, self._resolve_device())
         scores[~valid] = self.threshold_
+        if getattr(self, 'constant_channels', 'amplify') == 'alarm' and self.const_channels_.any():
+            scores = scores + self.alarm_size_ * self._alarm_share(Xs)
         return scores
+
+    def _alarm_share(self, Xs):
+        """Standardised series (n, C) -> (n,), for ``constant_channels='alarm'``.
+
+        The share of the scoring windows over a timestamp that hold a row in
+        which a channel that is constant in the training data has another
+        value; with ``score_aggregation='max'``, whether one of them does.
+        Such a channel is zero in the training data after standardising.
+        """
+        n, W = Xs.shape[0], self.window_size
+        moved = (Xs[:, self.const_channels_] != 0).any(1)
+        starts = np.arange(0, n - W + 1, self.step)
+        before = np.concatenate([[0], np.cumsum(moved)])
+        raised = (before[starts + W] - before[starts] > 0).astype(np.int64)
+        # windows over each timestamp, and those of them that were raised
+        over, hit = np.zeros(n + 1, dtype=np.int64), np.zeros(n + 1, dtype=np.int64)
+        over[starts] += 1
+        over[starts + W] -= 1
+        hit[starts] += raised
+        hit[starts + W] -= raised
+        over, hit = np.cumsum(over)[:n], np.cumsum(hit)[:n]
+        if self.score_aggregation == 'max':
+            return (hit > 0).astype(np.float64)
+        return hit / np.maximum(over, 1)
 
     # ------------------------------------------------------------------
     def _loss(self, model, xb, ctx, tgt, gen):

@@ -11,6 +11,8 @@ repository, not here.
 
 ## [Unreleased]
 
+## [0.13.0](https://pypi.org/project/jepa-od/0.13.0/) - 2026-12-26
+
 ### Added
 
 - `TSJEPAOD(constant_channels=...)`: what happens to a channel that has one value in all of the training

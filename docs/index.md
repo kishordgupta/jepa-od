@@ -26,6 +26,11 @@ detector = TSJEPAOD(window_size=100, patch_len=10).fit(X_train)
 scores = detector.decision_function(X_test)     # one score per timestamp, higher = more abnormal
 ```
 
+To try it without an installation, the [demo page](https://kishordgupta.github.io/jepa-od-js/) finds anomalies in a CSV
+file of yours, or in a sample series, in the browser. It runs
+[jepa-od-js](https://github.com/kishordgupta/jepa-od-js), a JavaScript port of `TSJEPAOD` with its 16 stable
+versions. Everything happens in the page: the file is not sent anywhere.
+
 The library is in alpha. No detector is best on every kind of data: [](choosing.md) says what the
 benchmark study found, and why a simple baseline belongs next to any of these detectors, and
 [](leaderboard.md) has all 47 versions on TSB-AD with three seeds.

@@ -11,6 +11,12 @@ repository, not here.
 
 ## [Unreleased]
 
+### Added
+
+- Documentation: a link to the [demo page](https://kishordgupta.github.io/jepa-od-js/) of the JavaScript
+  port jepa-od-js, which runs `TSJEPAOD` in the browser, in the README, on the first page of the
+  documentation and in the quickstart.
+
 ## [0.13.0](https://pypi.org/project/jepa-od/0.13.0/) - 2026-12-26
 
 ### Added

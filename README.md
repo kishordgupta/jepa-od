@@ -25,6 +25,11 @@ The classes follow PyOD: `fit`, `decision_function`, `predict`, `predict_proba`,
 `decision_scores_`, `threshold_` and `labels_`. They are deterministic for a given `random_state`, can be
 pickled and work with `sklearn.clone`.
 
+**Try it in the browser:** the [demo page](https://kishordgupta.github.io/jepa-od-js/) finds anomalies in a CSV file of yours, or in a
+sample series, without an installation. It runs
+[jepa-od-js](https://github.com/kishordgupta/jepa-od-js), a JavaScript port of `TSJEPAOD` with its 16 stable
+versions. Everything happens in the page: the file is not sent anywhere.
+
 ## Install
 
 ```bash

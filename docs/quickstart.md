@@ -3,6 +3,9 @@
 The three classes follow PyOD: `fit`, `decision_function`, `predict`, `predict_proba`, and the fitted
 attributes `decision_scores_`, `threshold_` and `labels_`. A higher score means more abnormal.
 
+For a first look at `TSJEPAOD` without an installation, the [demo page](https://kishordgupta.github.io/jepa-od-js/)
+runs its JavaScript port, [jepa-od-js](https://github.com/kishordgupta/jepa-od-js), on a CSV file in the browser.
+
 ## Tabular rows
 
 ```python

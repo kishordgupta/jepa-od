@@ -11,6 +11,10 @@ repository, not here.
 
 ## [Unreleased]
 
+## [0.13.1](https://pypi.org/project/jepa-od/0.13.1/) - 2026-12-27
+
+The code is that of 0.13.0. This version brings the page on PyPI up to date.
+
 ### Added
 
 - Documentation: a link to the [demo page](https://kishordgupta.github.io/jepa-od-js/) of the JavaScript

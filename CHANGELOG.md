@@ -11,6 +11,8 @@ repository, not here.
 
 ## [Unreleased]
 
+## [0.14.0](https://pypi.org/project/jepa-od/0.14.0/) - 2026-12-31
+
 ### Added
 
 - Four versions of `TSJEPAOD` (51 versions in all), three from papers of December 2026 and one from

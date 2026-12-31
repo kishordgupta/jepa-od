@@ -19,7 +19,7 @@ window (``score='window'``). The default, ``score='multiscale'``, is the mean
 of the second and the third after standardising.
 
 The detector is a family: ``variant`` selects which JEPA trains the
-network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and forty-three further
+network (LeJEPA, I-JEPA, TS-JEPA, T-JEPA and forty-seven further
 versions, see :class:`TSJEPAOD`). Scores, training budget and the PyOD interface are
 the same for all of them.
 """
@@ -364,6 +364,35 @@ class TSJEPAOD(BaseDetector):
                        several gaps
     =================  ===================================================
 
+    Four further versions come from papers of September and December 2026
+    (``jepa_od/_recipes9.py``). ``'pireg'`` hides patches as ``'lejepa'``
+    does; the other three hide none:
+
+    =================  ===================================================
+    ``variant``        what trains the network
+    =================  ===================================================
+    ``'pireg'``        predictive isotropy: ``'lejepa'`` with the test for
+                       a standard Gaussian moved from the embeddings to
+                       the predictions of the hidden patches
+    ``'atlas'``        ATLAS: ``'lewm'`` with SIGReg replaced by WEMReg, a
+                       Wasserstein distance between projections of the
+                       embeddings and a Gaussian, plus a term that pulls
+                       the pairwise distances of the embeddings to those
+                       of the hidden layer of the per-patch encoder
+    ``'l2wm'``         L2WM: the predictor is not a Transformer; the next
+                       embedding is the present one plus an update of low
+                       rank, whose directions depend on the last three
+                       states; trained on rollouts, with WEMReg; ``pred``
+                       is the error of the rollouts that reach a patch.
+                       Its predictor learns slowly: ``pred`` needs more
+                       than the default ``epochs``
+    ``'ananke'``       Ananke-WM: the embedding of a patch is a set of
+                       points on hyperboloids with a log radius each; a
+                       causal Transformer gives every point a rotation
+                       and a boost, which move it in closed form;
+                       ``d_model`` must be a multiple of 4
+    =================  ===================================================
+
     Parameters
     ----------
     window_size : int, optional (default=100)
@@ -408,7 +437,7 @@ class TSJEPAOD(BaseDetector):
         Overrides of the constants of a version of the second or third
         table, e.g. ``{'var_weight': 1.0, 'cov_weight': 40.0}`` for
         ``'vicreg'``. The names and published values are in
-        ``jepa_od/_recipes.py`` and ``_recipes2.py`` to ``_recipes8.py``;
+        ``jepa_od/_recipes.py`` and ``_recipes2.py`` to ``_recipes9.py``;
         the resolved values are in ``variant_params_`` after ``fit``.
 
     sigreg_weight, sigreg_slices
@@ -417,8 +446,10 @@ class TSJEPAOD(BaseDetector):
         random projections of ``'lenepa'``, ``'lewm'``, ``'lpjepa'``,
         ``'hepa'``, ``'subjepa'``, ``'motionjepa'``, ``'logcosh'``,
         ``'lindjepa'``, ``'svreg'``, ``'sadl'``, ``'midjepa'``,
-        ``'tdcare'``, ``'intact-4od-jepa'``, ``'rewm'``, ``'apjepa'`` and
-        ``'phasejepa'``; the other versions ignore both.
+        ``'tdcare'``, ``'intact-4od-jepa'``, ``'rewm'``, ``'apjepa'``,
+        ``'phasejepa'``, ``'atlas'``, ``'l2wm'`` and ``'ananke'``, and of
+        the fixed random directions of ``'pireg'``; the other versions
+        ignore both.
 
     ema_momentum : float or None, optional (default=None)
         Start value of the target-encoder momentum of the EMA versions; it

@@ -62,12 +62,27 @@ for name, detector in candidates.items():
 
 ## Stable and experimental versions
 
-Sixteen of the 47 versions of `TSJEPAOD` are stable and thirty-one are experimental; [](variants.md) says
+Sixteen of the 51 versions of `TSJEPAOD` are stable and thirty-five are experimental; [](variants.md) says
 which, and [](stability.md) what the two words promise. The split says how firmly a version is kept, not
 how well it detects: some experimental versions have higher means on TSB-AD than the stable default, and
-several of them are behind it on other data. All 47 were benchmarked under one protocol.
+several of them are behind it on other data. All 51 were benchmarked under one protocol.
 
-`'rewm'`, `'migreg'`, `'apjepa'` and `'phasejepa'`, the four newest, are no reason to leave the default. They
+`'pireg'`, `'atlas'`, `'l2wm'` and `'ananke'`, the four newest, are no reason to leave the default. They
+were benchmarked with three seeds. `'atlas'` could not be told from `'lewm'` on any list of TSB-AD, with or
+without its relational term (`variant_params={'relational_weight': 0}`); like `'lewm'` it is ahead of the
+default on the multivariate series. `'pireg'` is behind the default on the univariate series, also when the
+source datasets are resampled, and level with it on the multivariate ones. On SKAB it is ahead of the
+default, and on the synthetic series its mean is lower. `'l2wm'` is ahead of the default on both sets, but
+not when the source datasets are resampled, and on TSB-AD its training did not help: with ten epochs the
+trained network is level with the untrained one on the multivariate series and behind it on the univariate
+ones. `'ananke'` has one of the highest means of the
+`pred` score of all versions on the univariate series. That lead comes from two source datasets (YAHOO and
+WSD), does not hold when the source datasets are resampled, is mostly there without training, and is much
+smaller with one of the three seeds. On the multivariate series `'ananke'` is behind `'lewm'`, on SKAB it
+is behind the default, and it takes about twice as long to fit as the default. None of the four is the
+model of its paper: [](variants.md) says what was carried over.
+
+`'rewm'`, `'migreg'`, `'apjepa'` and `'phasejepa'` are no reason to leave the default. They
 were benchmarked with three seeds. `'migreg'` could not be told from `'lewm'` on any list of TSB-AD, and
 `'rewm'` is slightly behind `'lewm'` on both sets; both are ahead of the default on the multivariate series,
 as `'lewm'` is. `'apjepa'` has the highest mean of the `pred` score of all versions on the univariate
@@ -82,7 +97,7 @@ score is ahead of the default. SKAB has 16 files of one test rig, and on the syn
 versions are behind the default. None of the four is the model of its paper: [](variants.md) says what was
 carried over.
 
-The same six versions (the default, `'lewm'` and the four newest) were also run on two real datasets outside
+The same six versions (the default, `'lewm'` and these four) were also run on two real datasets outside
 TSB-AD: twelve servers of an internet company (ASD) and nine recordings of an industrial-control testbed
 under attack (HAI). Over the 21 series no version is separated from the default. The two datasets disagree:
 on every HAI recording `'phasejepa'` and `'apjepa'` are well above the default, and `'phasejepa'` gains from

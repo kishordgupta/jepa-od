@@ -130,8 +130,7 @@ The versions fall into four groups:
     the second (it has an effect with `score='pred'` or `'combined'` only), both standardised on the training windows (how the paper puts them together is not said).
     The paper itself reports that on TSB-AD its score is below dedicated detectors and weak on level shifts.
 - `'pireg'`, `'atlas'`, `'l2wm'` and `'ananke'` are the newest versions, three from papers of December 2026
-  and one from September 2026. They are tested as code, but they have not been run on a benchmark: nothing
-  is known yet about how well they detect. What to know about each:
+  and one from September 2026. [](choosing.md) says what their benchmark found. What to know about each:
   - `'pireg'`: the paper argues, for a linear JEPA, that the predictions and not the embeddings should be
     isotropic. Its weight for the regulariser is picked per dataset by validation, which a detector cannot
     do; the 2.4 here is the value of the paper's grid nearest to the strength of SIGReg in `'lejepa'`. The
@@ -149,14 +148,16 @@ The versions fall into four groups:
     `n_heads`, `n_layers`, `pred_layers`, `dropout` and `encoder_norm` are not used. It learns slowly at
     the detector's budget: on the synthetic series tried, after the default 10 epochs its one-step error
     was still about 0.9 of that of a predictor that returns the present state (about 0.25 for `'lewm'`),
-    and the `pred` score was no better than chance; raise `epochs` if you use `pred`. The scores that use
-    the embeddings do not depend on the predictor.
+    and the `pred` score was no better than chance; raise `epochs` if you use `pred`. In the benchmark,
+    with ten epochs, the trained network was level with the untrained one on the multivariate series of
+    TSB-AD and behind it on the univariate ones. The scores that use the embeddings do not depend on the
+    predictor.
   - `'ananke'`: `d_model` must be a multiple of 4. Of the paper's three ways to embed a frame, this is the
     learned one; the other two, among them the paper's default, start from the features of a frozen,
     pretrained image encoder. The one-step loss is taken at every patch of a window, because the `pred`
     score is that loss.
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
-  ([](choosing.md)); [](leaderboard.md) has every benchmarked version on TSB-AD.
+  ([](choosing.md)); [](leaderboard.md) has 47 of the versions on TSB-AD with three seeds.
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.
 - A variant of your own can be added as a recipe and run against the stored results of 47 versions:
   [](benchmark.md) has the steps.

@@ -33,7 +33,8 @@ versions. Everything happens in the page: the file is not sent anywhere.
 
 The library is in alpha. No detector is best on every kind of data: [](choosing.md) says what the
 benchmark study found, and why a simple baseline belongs next to any of these detectors, and
-[](leaderboard.md) has the 47 versions that have been benchmarked, on TSB-AD with three seeds.
+[](leaderboard.md) has 47 of the versions on TSB-AD with three seeds; [](choosing.md) says what the
+benchmark of the four newest found.
 
 ```{toctree}
 :caption: Using the library

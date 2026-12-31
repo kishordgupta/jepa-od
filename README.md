@@ -13,7 +13,9 @@
 > ASD and HAI (Section 4.3.13), and a setting for channels that are constant in the training data was
 > added and tested (Section 4.3.14). Version 0.12.0 of the library, of the same day, has the four newest
 > versions and scores with `multiscale` by default; the code of this branch scores with `pred` by default,
-> and where this page says "the default score" it means `pred`.
+> and where this page says "the default score" it means `pred`. Four more versions, `pireg`, `atlas`, `l2wm`
+> and `ananke`, were benchmarked on 31 December 2026: Sections 4.18 and 7.28 of `REPORT.md` and
+> `results/tsb_enddec_report.md`. This page and `LEADERBOARD.md` hold the 47 versions before them.
 
 **Final report of the study and documentation of the library, version 0.7.0.**
 
@@ -400,6 +402,7 @@ with their results. "Not separated" means not significant after the correction.
 | `intact-4od-jepa`, three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 35, 14 and 14; 21 | fifth addendum of `results/tsb_more_plan.md` |
 | `adajepa`, three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 20, 8 and 8; 12 | sixth addendum of `results/tsb_more_plan.md` |
 | four versions of late December 2026, three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 85, 34 and 34; 51 | seventh addendum of `results/tsb_more_plan.md` |
+| four versions of the end of December 2026 (`pireg`, `atlas` in two readings, `l2wm`, `ananke`), three seeds | all of TSB-AD; synthetic series, SKAB, NAB | 75, 30 and 30; 45 | eighth addendum of `results/tsb_more_plan.md` |
 | the default version, `lewm` and the four newest on ASD and HAI, three seeds, two readings | 21 real series outside TSB-AD | 17 and 17 | `results/real_plan.md` |
 | three rules for a channel that is constant in the training data, four versions, three seeds, the scores `pred` and `multiscale` | the 71 multivariate series of TSB-AD on which the rules can differ, and the 21 of ASD and HAI | 16 and 16 | `results/const_plan.md` |
 | the default detector against PyOD's fourteen | all of TSB-AD | 28 | `results/tsb_pyod_plan.md` |
@@ -2635,6 +2638,9 @@ ROOT=<work folder> GPUS=0,1 JOBS=12 GPUOPTS="--idle-mb 600 --max-per-gpu 7" sh b
 python benchmarks/make_const_tables.py               # eval_tsb.py on results/const/tsb and /real; section 7.27
 SCORE=multiscale ROOT=<work folder> GPUS=0,1 JOBS=12 GPUOPTS="--idle-mb 600 --max-per-gpu 7" sh benchmarks/run_const.sh
 python benchmarks/make_const_tables.py multiscale    # the addendum of section 7.27
+QUEUE=enddec ROOT=<work folder> GPUS=0,1 JOBS=28 GPUOPTS="--idle-mb 600 --max-per-gpu 7" sh benchmarks/run_tsb.sh
+SET=enddec sh benchmarks/run_ts_versions.sh 4        # pireg, atlas, l2wm, ananke with three seeds, their small
+python benchmarks/make_tsb_enddec_tables.py          # benchmarks; eval_tsb.py as above, tables and section 7.28
 python benchmarks/make_leaderboard.py                # LEADERBOARD.md with its three-seed tables, section 7.12
 python -I benchmarks/diag_ts_collapse.py --pyod <pyod checkout> <a TSB-AD csv file>   # finding 4 of 7.11
 ```

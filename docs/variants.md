@@ -157,9 +157,9 @@ The versions fall into four groups:
     pretrained image encoder. The one-step loss is taken at every patch of a window, because the `pred`
     score is that loss.
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
-  ([](choosing.md)); [](leaderboard.md) has 47 of the versions on TSB-AD with three seeds.
+  ([](choosing.md)); [](leaderboard.md) has all 51 on TSB-AD with three seeds.
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.
-- A variant of your own can be added as a recipe and run against the stored results of 47 versions:
+- A variant of your own can be added as a recipe and run against the stored results of the 51 versions:
   [](benchmark.md) has the steps.
 
 ## How close each version is to its paper

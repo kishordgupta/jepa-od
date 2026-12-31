@@ -11,6 +11,12 @@ repository, not here.
 
 ## [Unreleased]
 
+### Changed
+
+- Documentation: the leaderboard page holds all 51 versions of `TSJEPAOD` on TSB-AD with three seeds, with
+  `'pireg'`, `'atlas'`, `'l2wm'` and `'ananke'`, and the page on benchmarking a variant of your own counts
+  the 51 stored versions.
+
 ## [0.14.0](https://pypi.org/project/jepa-od/0.14.0/) - 2026-12-31
 
 ### Added

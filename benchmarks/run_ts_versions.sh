@@ -11,6 +11,8 @@
 #   SET=ada sh benchmarks/run_ts_versions.sh 2          adajepa (the same file, addendum of 2026-12-18 for adajepa)
 #   SET=late sh benchmarks/run_ts_versions.sh [JOBS]    the four versions of the second half of December 2026 (the
 #                                                       same file, addendum of 2026-12-24)
+#   SET=enddec sh benchmarks/run_ts_versions.sh [JOBS]  the four versions of the end of December 2026 (the same
+#                                                       file, addendum of 2026-12-31)
 # Finished runs (a log ending in "ALL DONE") are skipped, so the script can be restarted.
 cd "$(dirname "$0")/.." || exit 1
 PY=${PYTHON:-.venv/bin/python}
@@ -20,12 +22,14 @@ if [ "$1" = --one ]; then   # one run: version, kind
     v=$2; kind=$3
     if tail -n 1 "$OUT/${v}_${kind}.log" 2>/dev/null | grep -q 'ALL DONE'; then exit 0; fi
     modes=block,forecast
-    case $v in lenepa|lewm|cfjepa|hepa|subjepa|straight|motionjepa|scjepa|logcosh|lindjepa|svreg|sadl|midjepa|dpc|scorejepa|strokejepa|tdcare|intact-4od-jepa|adajepa|rewm|migreg|apjepa|phasejepa) modes=block;; esac
+    case $v in lenepa|lewm|cfjepa|hepa|subjepa|straight|motionjepa|scjepa|logcosh|lindjepa|svreg|sadl|midjepa|dpc|scorejepa|strokejepa|tdcare|intact-4od-jepa|adajepa|rewm|migreg|apjepa|phasejepa|atlas|l2wm|ananke) modes=block;; esac
     epochs=
     if [ "$kind" = untrained ]; then epochs="--epochs 0"; fi
     # intact-4od-jepa with the `pred` score read from its operator, trained and with zero epochs
     if [ "$kind" = action ]; then epochs="--variant-params pred_score=action"; fi
     if [ "$kind" = action0 ]; then epochs="--epochs 0 --variant-params pred_score=action"; fi
+    # atlas without its relational term (WEMReg alone), trained
+    if [ "$kind" = wem ]; then epochs="--variant-params relational_weight=0"; fi
     # phasejepa with the `pred` score of its paper, trained and with zero epochs
     if [ "$kind" = paper ]; then epochs="--variant-params pred_score=paper"; fi
     if [ "$kind" = paper0 ]; then epochs="--epochs 0 --variant-params pred_score=paper"; fi
@@ -41,7 +45,10 @@ TEN="hepa njepa phijepa variational gmmjepa ststjepa harjepa motionjepa subjepa 
 # the seven versions of 0.7.0 (REPORT.md section 7.18); logcosh has the network of lewm, so its zero-epoch
 # control is lewm's and is not run again
 SEVEN="rejepa madjepa hitsjepa sadl lindjepa svreg logcosh"
-if [ "$SET" = late ]; then            # the second half of December 2026; rewm and migreg have the network of lewm
+if [ "$SET" = enddec ]; then          # the end of December 2026; pireg has the network of lejepa, atlas that of lewm
+    printf 'pireg trained\natlas trained\natlas wem\nl2wm trained\nananke trained\n' > "$OUT/.queue"
+    printf 'l2wm untrained\nananke untrained\n' >> "$OUT/.queue"
+elif [ "$SET" = late ]; then          # the second half of December 2026; rewm and migreg have the network of lewm
     printf 'rewm trained\nmigreg trained\napjepa trained\nphasejepa trained\nphasejepa paper\n' > "$OUT/.queue"
     printf 'apjepa untrained\nphasejepa untrained\nphasejepa paper0\n' >> "$OUT/.queue"
 elif [ "$SET" = ada ]; then           # after version 0.10.0: with zero epochs it adapts the network of lewm

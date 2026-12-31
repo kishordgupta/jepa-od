@@ -45,6 +45,11 @@
 # (results/tsb_more_plan.md, addendum of 2026-12-24): each trained; apjepa and phasejepa with zero epochs; and
 # phasejepa with the `pred` score of its paper, trained and with zero epochs. rewm and migreg start from the network
 # of lewm, so their zero-epoch control is that of lewm. 120 runs in all.
+#   QUEUE=enddec ROOT=<work folder> GPUS=0,2,5,6 JOBS=28 GPUOPTS="--idle-mb 600 --max-per-gpu 7" sh benchmarks/run_tsb.sh
+# runs the four versions of the end of December 2026 on all five lists with the seeds 42, 0 and 1
+# (results/tsb_more_plan.md, addendum of 2026-12-31): each trained; atlas without its relational term, trained;
+# l2wm and ananke with zero epochs. pireg starts from the network of lejepa and atlas from that of lewm, so their
+# zero-epoch controls are the stored ones of those two. 105 runs in all.
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=${ROOT:-$HOME/jepa-od-gpu}
 MORE="ststjepa hepa subjepa straight motionjepa njepa gmmjepa variational phijepa harjepa"
@@ -54,7 +59,8 @@ FOUR="glimpse decjepa strokejepa tdcare"   # the middle of December 2026
 INTACT="intact-4od-jepa"   # INTACT carried over to series without actions, after version 0.10.0
 ADA="adajepa"   # AdaJEPA: straight, with adaptation while a series is scored
 LATE="rewm migreg apjepa phasejepa"   # the second half of December 2026
-PROTOTYPE="$MORE scjepa $SEVEN $THREE $FOUR $INTACT $ADA $LATE"   # the versions that only jepa_od.TSJEPAOD has
+ENDDEC="pireg atlas l2wm ananke"   # the end of December 2026 (one of the papers is of September)
+PROTOTYPE="$MORE scjepa $SEVEN $THREE $FOUR $INTACT $ADA $LATE $ENDDEC"   # the versions that only jepa_od.TSJEPAOD has
 GPUS=${GPUS:-0}
 OUT=$ROOT/results/tsb
 mkdir -p "$OUT/logs"
@@ -88,6 +94,9 @@ if [ "$1" = --one ]; then   # one run: list (M or U: the evaluation list; or M-T
                         opts="--seed $s --variant-params pred_score=paper --tag $tag";;
         papere0s*)      s=${kind#papere0s}; tag=${v}_e0_s${s}_semi_paper
                         opts="--epochs 0 --seed $s --variant-params pred_score=paper --tag $tag";;
+        # atlas without its relational term (WEMReg alone); wem42 is the seed of the class
+        wem[0-9]*)      s=${kind#wem};      tag=${v}_trained_s${s}_semi_wem
+                        opts="--seed $s --variant-params relational_weight=0 --tag $tag";;
         # adajepa: fitted on the GPU, the passes that adapt on one CPU core; ada42 is the seed of the class
         ada[0-9]*)      s=${kind#ada};    tag=${v}_trained_s${s}_semi
                         opts="--seed $s --adapt-device cpu --threads 1";;
@@ -178,6 +187,19 @@ elif [ "$QUEUE" = late ]; then   # addendum of 2026-12-24: the seed of the class
                 for v in $LATE; do echo "$l $v seed$s"; done
                 echo "$l apjepa e0seed$s"; echo "$l phasejepa e0seed$s"
                 echo "$l phasejepa paper$s"; echo "$l phasejepa papere0s$s"
+            done
+        done
+    } > "$OUT/.queue"
+elif [ "$QUEUE" = enddec ]; then   # addendum of 2026-12-31: the seed of the class first, the longest lists first
+    {
+        for l in U-Rest U M U-Tuning M-Tuning; do
+            for v in $ENDDEC; do echo "$l $v trained"; done
+            echo "$l atlas wem42"; echo "$l l2wm untrained"; echo "$l ananke untrained"
+        done
+        for s in 0 1; do
+            for l in U-Rest U M U-Tuning M-Tuning; do
+                for v in $ENDDEC; do echo "$l $v seed$s"; done
+                echo "$l atlas wem$s"; echo "$l l2wm e0seed$s"; echo "$l ananke e0seed$s"
             done
         done
     } > "$OUT/.queue"

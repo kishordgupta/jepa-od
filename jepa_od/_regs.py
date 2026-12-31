@@ -410,3 +410,100 @@ def pair_sigreg(y, y_next, pair_weight=1.0, num_slices=128, n_points=17, t_max=5
     gap = (torch.cos(x_t).mean(0) - gauss) ** 2 + torch.sin(x_t).mean(0) ** 2
     density = torch.exp(-0.5 * t**2) / math.sqrt(2.0 * math.pi)
     return moments + pair_weight * torch.trapezoid(gap * density, t, dim=-1).mean()
+
+
+# ----------------------------------------------------------------------
+# terms of the versions added after version 0.13.1
+# ----------------------------------------------------------------------
+@functools.cache
+def gaussian_cell_means(n):
+    """The mean of a standard Gaussian over each of its ``n`` cells of
+    equal probability, ``m_i = n * int_{(i-1)/n}^{i/n} Phi^{-1}(p) dp``
+    for ``i = 1 .. n`` (ATLAS, arXiv:2609.36333, Lemma 4). In closed form
+    ``m_i = n * (phi(q_{i-1}) - phi(q_i))`` with ``q_i = Phi^{-1}(i / n)``
+    and ``phi`` the density. (n,), float64, on CPU; cached per ``n``, and
+    callers must not change it in place."""
+    q = math.sqrt(2.0) * torch.erfinv(2.0 * torch.arange(1, n, dtype=torch.float64) / n - 1.0)
+    density = torch.exp(-0.5 * q**2) / math.sqrt(2.0 * math.pi)
+    edges = torch.cat([density.new_zeros(1), density, density.new_zeros(1)])
+    return n * (edges[:-1] - edges[1:])
+
+
+def wem_reg(z, num_slices=128, generator=None):
+    """WEMReg, Wasserstein embedding matching (ATLAS, Fang, Yao and Cheng,
+    arXiv:2609.36333, Eq. 2 and Lemma 4), on embeddings ``z`` (N, D) or
+    (G, N, D): the squared Wasserstein-2 distance between the projections
+    of the ``N`` embeddings on a random unit direction and a standard
+    Gaussian, averaged over ``num_slices`` directions (and groups). In one
+    dimension the distance has a closed form: with the projections sorted,
+    ``kappa_N + mean_i (x_(i) - m_i)^2``, ``m`` being
+    :func:`gaussian_cell_means` and ``kappa_N = 1 - mean_i m_i^2``. The
+    directions are drawn anew at every call and shared by the groups."""
+    z = _groups(z)
+    n, dim = z.shape[1:]
+    a = torch.randn(dim, num_slices, generator=generator)
+    a = (a / a.norm(dim=0, keepdim=True).clamp_min(1e-12)).to(device=z.device, dtype=z.dtype)
+    cells = gaussian_cell_means(n)
+    proj = torch.sort(z @ a, dim=1).values  # (G, N, M)
+    return 1.0 - float(cells.pow(2).mean()) + (proj - cells.to(z).view(1, n, 1)).pow(2).mean()
+
+
+def _scaled_distances(x, eps):
+    """(G, N, D) -> (G, N, N): Euclidean distances between the rows after
+    each coordinate is divided by its standard deviation over the rows,
+    divided by their mean over all pairs."""
+    x = x / (x.std(dim=1, keepdim=True, unbiased=False) + eps)
+    sq = x.pow(2).sum(-1)
+    d2 = sq.unsqueeze(2) + sq.unsqueeze(1) - 2.0 * x @ x.transpose(1, 2)
+    # the clamp has no gradient where it acts, so a pair of equal rows passes none
+    d = d2.clamp_min(1e-12).sqrt()
+    return d / d.mean(dim=(1, 2), keepdim=True).clamp_min(eps)
+
+
+def relational_loss(z, anchor, eps=1e-8):
+    """The relational term of ATLAS (arXiv:2609.36333, Eq. 3 and 9), which
+    the paper calls OOD-recovery: the mean squared difference between the
+    scaled pairwise distances of the embeddings ``z`` (N, D) or (G, N, D)
+    and those of the anchor representation ``anchor`` (N, E) or (G, N, E)
+    of the same samples. Both sets of distances are taken after every
+    coordinate is divided by its standard deviation over the samples, and
+    are divided by their mean, so neither the scale of a coordinate nor
+    that of a representation matters. The anchor is a fixed target: no
+    gradient passes through it."""
+    z, anchor = _groups(z), _groups(anchor.detach())
+    if z.size(1) < 2:
+        return z.sum() * 0.0
+    return (_scaled_distances(z, eps) - _scaled_distances(anchor, eps)).pow(2).mean()
+
+
+def axes_and_random_directions(dim, count, seed=0):
+    """The directions of :func:`predictive_isotropy`, (dim + count, dim):
+    the coordinate axes, then ``count`` random unit vectors."""
+    rand = torch.randn(count, dim, generator=torch.Generator().manual_seed(seed))
+    return torch.cat([torch.eye(dim), rand / rand.norm(dim=1, keepdim=True).clamp_min(1e-12)])
+
+
+def predictive_isotropy(p, directions, cov_weight=1.0):
+    """The regulariser of "On JEPA Isotropy" (Hu et al., arXiv:2612.47036,
+    Eq. 4.3 and D.1) on predictions ``p`` (N, D), which pushes them
+    towards a standard Gaussian.
+
+    First term: the centred predictions are projected on the rows of
+    ``directions`` (M, D), and the squared distance between the empirical
+    characteristic function of each projection and that of a standard
+    Gaussian is averaged over the frequencies 0.5, 1, 1.5 and 2 and over
+    the directions. Second term, at weight ``cov_weight``: the mean square
+    of the mean of the predictions plus the mean squared difference
+    between their covariance and the identity. The statistic is not
+    multiplied by the number of samples."""
+    n, dim = p.shape
+    if n < 2:
+        return p.sum() * 0.0
+    mean = p.mean(0)
+    centred = p - mean
+    t = p.new_tensor([0.5, 1.0, 1.5, 2.0])
+    angles = (centred @ directions.to(p).T).unsqueeze(-1) * t  # (N, M, 4)
+    gap = (torch.cos(angles).mean(0) - torch.exp(-0.5 * t**2)).pow(2) + torch.sin(angles).mean(0).pow(2)
+    cov = centred.T @ centred / (n - 1)
+    moments = mean.pow(2).mean() + (cov - torch.eye(dim, device=p.device, dtype=p.dtype)).pow(2).mean()
+    return gap.mean() + cov_weight * moments

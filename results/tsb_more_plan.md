@@ -568,3 +568,141 @@ comparable as numbers (the paper trains longer, on stretches of 16 timestamps, w
 **Not done.** No tuning: every constant, also those marked "Ours" in the code, stays as committed with this
 addendum, and anything varied after results are read is exploratory and labelled so. The default version and the
 default score of the detector stay as they are whatever the outcome, and so does the default score of `phasejepa`.
+
+## Addendum, 2026-12-31: four versions from papers of the end of December 2026 and of September 2026
+
+Written after the four versions were implemented, their unit tests passed and they were committed in the library
+(commit 82083b6 on the branch `feature/four-variants-end-dec-2026`, on top of version 0.13.1), and before any
+benchmark run.
+
+**The versions** (`jepa_od/_recipes9.py`, `jepa_od/_variant_nets9.py`, and the terms at the end of
+`jepa_od/_regs.py`; the docstrings say for each what is left out of the paper and what is ours). `pireg` hides
+patches as `lejepa` does; the other three hide none.
+
+| key in the tables | paper | arXiv | what it does |
+|---|---|---|---|
+| `pireg` | "On JEPA Isotropy" (predictive isotropy) | 2612.47036 | `lejepa` with the test for a standard Gaussian moved from the embeddings to the predictions of the hidden patches, along the coordinate axes and fixed random directions, plus a term on the mean and the covariance of the predictions; weight 2.4 |
+| `atlas` | ATLAS, without the action input | 2609.36333 | `lewm` with SIGReg replaced by WEMReg at weight 3 (the sorted projections of the embeddings are compared with the quantiles of a standard Gaussian) and a relational term at weight 0.1 that pulls the scaled pairwise distances of the embeddings to those of the hidden layer of the per-patch encoder |
+| `atlas [wem]` | the same, without the relational term | | `variant_params` `relational_weight=0`: `lewm` with WEMReg in place of SIGReg and nothing else changed |
+| `l2wm` | L2WM, the Locally Linear World Model, without the action input | 2612.39633 | a per-patch encoder and a predictor without a Transformer: the next embedding is the present one plus an update of rank 12 whose directions two small networks choose from the last 3 states; trained on rollouts of up to 5 steps with WEMReg at weight 3; `pred` is the error of the rollouts that reach a patch |
+| `ananke` | Ananke-WM, without the action input | 2612.43483 | the embedding of a patch is 16 points on hyperboloids with a log radius each; a causal Transformer gives every point a rotation and a boost that move it in closed form; one-step loss and a rollout over the last 4 patches; `pred` is the paper's loss of the one-step prediction |
+
+`atlas [wem]` is a second network, trained without the relational term. It is here because ATLAS changes two
+things in `lewm` at once and because `l2wm` uses WEMReg as well: with it the two changes can be told apart.
+
+**What was seen before.** As for the four versions before these, more than a check that the code runs, and for
+two of the four it changed the code. All of it was on series from PyOD's `generate_ts_data` (three channels, both
+anomaly types, 5 % contamination), the generator of the synthetic group of the small benchmarks at other settings.
+TSB-AD, SKAB and NAB were not touched.
+
+1. As a check that the code runs, each of the four, `lejepa` and `lewm` was fitted at the class defaults on one such
+   series (3000 training and 1500 test timestamps, `random_state=1` of the generator) and the ROC-AUC of `pred` and
+   of `multiscale` was printed: `lejepa` 0.969 and 0.978, `pireg` (at the weight 0.08 it then had) 0.919 and 0.978,
+   `lewm` 0.959 and 0.981, `atlas` 0.967 and 0.982, `l2wm` (as first written) 0.456 and 0.982, `ananke` 0.962 and
+   0.977. Of `atlas` and `ananke` nothing else was printed on labelled series.
+2. `l2wm`. In the paper a network turns the action into the matrix that mixes the features read from the state.
+   As first written, without an action, that matrix was a plain matrix of weights, with the paper's factor. Its
+   `pred` score was at chance, and the predictor had not left the identity: its one-step error was 0.99 of that of
+   a predictor that returns the present state. The following was then printed on the series with `random_state` 1
+   and 2, and for one question 3: the ROC-AUC of `pred`, the one-step error relative to the identity, and the size
+   of the mixing matrix,
+   - with 0, 10 and 40 epochs as first written (0.820, 0.456, 0.663) and with rollouts of one step (0.887, 0.489,
+     0.940);
+   - for three forms of the mixing matrix with 10 and 30 epochs: the plain matrix with the paper's factor (0.456 and
+     0.326; 0.535 and 0.438), the plain matrix without the factor (0.524 and 0.355; 0.843 and 0.621), and the output
+     of a layer on a learned vector of `d_model` numbers (0.524 and 0.349; 0.854 and 0.619);
+   - for that learned vector with 64, 256 and 1024 numbers (10 epochs: 0.524 and 0.349, 0.610 and 0.410, 0.643 and
+     0.472; 30 epochs: 0.854 and 0.619, 0.862 and 0.675, 0.851 and 0.710), next to `lewm` (0.959 and 0.852; 0.984
+     and 0.932);
+   - for three choices of the rollout steps that enter the `pred` score, on three series: all steps (10 epochs:
+     0.524, 0.349, 0.452; 30 epochs: 0.854, 0.619, 0.636), the first step alone (0.485, 0.416, 0.482; 0.794, 0.597,
+     0.551) and the first two (0.571, 0.398, 0.451; 0.848, 0.610, 0.616).
+
+   **The mixing matrix was changed to the output of a layer on a learned vector of `d_model` numbers**, because
+   that is the paper's network with its input removed and because a plain matrix did not learn within the budget.
+   The width was not chosen by the numbers above: 1024 had the higher ROC-AUC with 10 epochs. The score stayed as
+   first written (all steps). After the change, with 0, 10 and 30 epochs: 0.820, 0.524, 0.847 on the first series
+   and 0.543, 0.351, 0.619 on the second (`multiscale` with 10 epochs: 0.982 and 0.846). So before any benchmark it
+   is known that at the class's budget of ten epochs the predictor of `l2wm` has moved little from the identity
+   (one-step error about 0.9 of the identity's, against about 0.25 for `lewm`) and that its `pred` score on this
+   generator is no better than chance. It is run at that budget like every other version.
+   In a check with a value of 1e6 in a test series (no measure computed) the rollouts of `l2wm` overflowed and the
+   `pred` score was not finite. **The coordinates of a predicted state are now kept within +-1e15.**
+3. `pireg`. The paper picks the weight of its regulariser per dataset by validation, on images from the grid 0.08,
+   0.24, 0.8, 2.4, 8, 24; the configuration files of its released code have 0.08, and that was the first value
+   here. On the series with `random_state=2` the following was printed for the weights 0.08, 0 and 0.8 and for 0.08
+   without the covariance term: the ROC-AUC of `pred` (0.618, 0.616, 0.624, 0.618; `lejepa` 0.813), the standard
+   deviation of the embeddings and of the predictions, and the value of the regulariser. At 0.08 the regulariser
+   changed almost nothing. Then, on the series with `random_state` 1, 2 and 3, the same for the weights 0.08, 0.8,
+   2.4, 8 and 24: ROC-AUC of `pred` 0.919, 0.922, 0.929, 0.913, 0.890 on the first (`lejepa` 0.969), 0.618, 0.624,
+   0.635, 0.613, 0.601 on the second (`lejepa` 0.813) and 0.751, 0.777, 0.788, 0.753, 0.713 on the third (`lejepa`
+   0.917); `multiscale` between 0.846 and 0.978 and within 0.01 of each other on each series. **The weight was
+   changed to 2.4**, by the rule that it be the value of the paper's grid nearest to the strength that SIGReg has
+   in `lejepa` at the class defaults (0.05 / 0.95 times the batch of 64, which is 3.4). That rule was settled on
+   before the five weights were run and recorded only afterwards, here and in the docstring; the output of the five
+   was seen before the weight was committed, and 2.4 also had the highest ROC-AUC of `pred` of the five on each of
+   the three series. On these series `pireg` was below `lejepa` with `pred` at every weight.
+4. The unit tests fit the four on a series of the same generator (`random_state=1`, 1500 and 600 timestamps) and
+   print no measure. A check that the copy of the code on this branch returns the scores of the library used
+   another such series (`random_state=7`) and compared scores only.
+
+So the synthetic group is not unseen for these versions. For `l2wm` the form of the predictor and for `pireg` the
+weight of the regulariser were fixed after output that showed ROC-AUC on that generator, and for `pireg` the value
+chosen was also the one with the highest ROC-AUC there. Their results on the synthetic group are to be read with
+that in mind; SKAB, NAB and TSB-AD carry the comparison.
+
+**What is run.** The protocol above, all five TSB-AD lists (1070 series), with the seeds 42, 0 and 1 in one queue
+(`benchmarks/run_tsb.sh` with `QUEUE=enddec`): for each seed and list the four versions trained, `atlas` without
+its relational term trained, and `l2wm` and `ananke` with zero epochs: 7 runs, 105 in all. `pireg` starts from the
+network of `lejepa` and `atlas` from that of `lewm`, and each returns the scores of that version before training (a
+unit test checks it), so their zero-epoch controls are the stored ones of `lejepa` and `lewm` with the same seed.
+The runs of `lejepa` and `lewm` with the three seeds are the stored ones. The small benchmarks with 5 seeds
+(`SET=enddec` of `benchmarks/run_ts_versions.sh`): the same seven runs. The code that runs is the library of this
+branch with the two modules of commit 82083b6 and the terms they use added; for a fixed seed the five readings
+return the same scores there as in the library (checked on one series, on the CPU, trained and with zero epochs,
+for `pred` and `embed`: largest difference 0). Before the queue, every reading is run on one series of each tuning
+list, trained and with zero epochs, to see that it runs on a GPU; the scores are written and no measure is
+computed. A series that fails is run again; one that fails twice is left out and named.
+
+**Tests fixed in advance.** Score `pred`, as for every version of the study, two-sided Wilcoxon signed-rank test,
+paired by series. The comparisons:
+
+  (A) each of the five readings, trained, against the default version `lejepa`, trained. For `pireg` this is also
+  the comparison with the version it changes: it asks whether moving the Gaussian test to the predictions does
+  anything in this detector;
+  (B) each of the five, trained, against its zero-epoch control (`lejepa` with zero epochs for `pireg`, `lewm` with
+  zero epochs for `atlas` and `atlas [wem]`);
+  (C) `atlas`, `atlas [wem]`, `l2wm` and `ananke`, trained, against `lewm`, trained. For the two readings of
+  `atlas` this asks whether what the paper changes in `lewm` does anything in this detector; for `l2wm` and
+  `ananke` `lewm` is the plain version of what they do, the next patch from the patches before it with a
+  Transformer and Euclidean latents;
+  (D) `atlas` against `atlas [wem]`, both trained: does the relational term add to WEMReg.
+
+That is 15 comparisons.
+
+* **TSB-AD, VUS-PR, seed 42, on each of the five lists**: 15 x 5 = 75 tests, one Holm correction.
+* **TSB-AD, VUS-PR, seed 42, on the two pooled sets**, all 200 multivariate and all 870 univariate series: the same
+  15 comparisons, 30 tests, one Holm correction. With each the 95 % interval that resamples the source datasets
+  and then the series within each (10 000 draws); a difference is "robust to sources" when the interval excludes
+  zero. These use the same runs as the 75, so they are a second reading of them and not a confirmation.
+* **TSB-AD, VUS-PR, the seeds 0 and 1, on the two pooled sets**, in the form of `results/tsb_seeds_plan.md`: the
+  value of a series is its mean over the two seeds, the opponent has the same seeds. (A2) 10 tests, (B2) 10 tests,
+  (C2) 8 tests, (D2) 2 tests; each a family of its own with its own Holm correction, and the same interval. These
+  are the tests that the comparison with the other versions rests on, as for them.
+* **Small benchmarks, ROC-AUC of `block[pred]`** in the three groups (synthetic, SKAB, NAB): the 15 comparisons,
+  45 tests, one Holm correction.
+
+**Reading.** As in the addendum of 2026-12-06: ahead (behind) when the test is significant after the correction
+and the mean difference is positive (negative); mixed when a significant test has a mean difference and signed
+ranks of opposite sign; otherwise not separated.
+
+**Reported without a test.** The `embed` and `combined` scores; the means with each seed and over the three; how
+many readings of seed 42 on the pooled sets are repeated with the seeds 0 and 1; the place of each reading among
+the 47 versions before it; a view per source dataset; fitting time and GPU memory.
+
+**Not done.** No tuning: every constant, also those marked "Ours" in the code, stays as committed with this
+addendum, and anything varied after results are read is exploratory and labelled so. In particular `l2wm` is not
+run with more epochs than the other versions as part of this plan, although its predictor is known to need them.
+The class's score since version 0.12.0, `multiscale`, and the score `window` are not part of this plan: the study
+compares the versions by `pred`, the score that the recipe of a version acts on most directly. The default version
+and the default score of the detector stay as they are whatever the outcome.

@@ -453,3 +453,9 @@ RECIPES.update(ADAPTIVE_RECIPES)
 from ._recipes8 import LATE_DEC_2026_RECIPES  # noqa: E402
 
 RECIPES.update(LATE_DEC_2026_RECIPES)
+
+# four versions from papers of September and December 2026 (branch feature/four-variants-end-dec-2026 of the
+# library): the two modules are copies of commit 82083b6, and so are the terms they use at the end of _regs.py
+from ._recipes9 import END_DEC_2026_RECIPES  # noqa: E402
+
+RECIPES.update(END_DEC_2026_RECIPES)

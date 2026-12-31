@@ -466,3 +466,8 @@ RECIPES.update(ADAPTIVE_RECIPES)
 from ._recipes8 import LATE_DEC_2026_RECIPES  # noqa: E402
 
 RECIPES.update(LATE_DEC_2026_RECIPES)
+
+# four versions from papers of September and December 2026, added after version 0.13.1
+from ._recipes9 import END_DEC_2026_RECIPES  # noqa: E402
+
+RECIPES.update(END_DEC_2026_RECIPES)

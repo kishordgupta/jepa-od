@@ -11,6 +11,26 @@ repository, not here.
 
 ## [Unreleased]
 
+### Added
+
+- Four versions of `TSJEPAOD` (51 versions in all), three from papers of December 2026 and one from
+  September 2026, experimental and not benchmarked yet.
+  - `'pireg'`: predictive isotropy ([arXiv:2612.47036](https://arxiv.org/abs/2612.47036)). It is
+    `'lejepa'` with the test for a standard Gaussian moved from the embeddings to the predictions. The
+    weight of the regulariser, which the paper picks per dataset by validation, is fixed at 2.4.
+  - `'atlas'`: ATLAS ([arXiv:2609.36333](https://arxiv.org/abs/2609.36333)) without its action input. It
+    is `'lewm'` with SIGReg replaced by WEMReg, a Wasserstein distance between projections of the
+    embeddings and a Gaussian, plus a term that keeps the pairwise distances of an earlier layer of the
+    encoder. The anchor of that term is the hidden layer of the per-patch encoder, since a series has no
+    patch tokens of an image.
+  - `'l2wm'`: L2WM ([arXiv:2612.39633](https://arxiv.org/abs/2612.39633)) without its action input. The
+    predictor has no Transformer: the next embedding is the present one plus an update of low rank,
+    whose directions depend on the last three states. It is trained on rollouts with WEMReg. The
+    predictor learns slowly at the default budget, and the `pred` score needs more epochs.
+  - `'ananke'`: Ananke-WM ([arXiv:2612.43483](https://arxiv.org/abs/2612.43483)) without its action
+    input. The embedding of a patch is a set of points on hyperboloids, and a causal Transformer gives
+    every point a rotation and a boost that move it in closed form. `d_model` must be a multiple of 4.
+
 ## [0.13.1](https://pypi.org/project/jepa-od/0.13.1/) - 2026-12-27
 
 The code is that of 0.13.0. This version brings the page on PyPI up to date.

@@ -7,9 +7,9 @@ the interface are the detector's own and the same for every version.
 ```python
 import jepa_od
 
-jepa_od.VARIANTS                 # all 47 names
+jepa_od.VARIANTS                 # all 51 names
 jepa_od.STABLE_VARIANTS          # the 16 that the stability policy covers
-jepa_od.EXPERIMENTAL_VARIANTS    # the 31 that may change or go in a minor release
+jepa_od.EXPERIMENTAL_VARIANTS    # the 35 that may change or go in a minor release
 ```
 
 The versions fall into four groups:
@@ -27,6 +27,7 @@ The versions fall into four groups:
 | `'kerjepa'` | stable | S | a closed-form kernel discrepancy in place of SIGReg, standardised targets | [KerJEPA](https://arxiv.org/abs/2512.19605) |
 | `'lpjepa'` | stable | S | non-negative embeddings matched to a rectified Laplace distribution | [Rectified LpJEPA](https://arxiv.org/abs/2602.01456) |
 | `'lambdajepa'` | stable | S | a Gaussian divergence (SACReg) in place of SIGReg | [lambda-JEPA](https://arxiv.org/abs/2609.35288) |
+| `'pireg'` | experimental | S | `'lejepa'` with the test for a standard Gaussian moved from the embeddings to the predictions: the characteristic function of the predictions of the hidden patches is compared with a Gaussian's along the coordinate axes and random directions that stay fixed, and their mean and covariance are pushed to zero and the identity; weight 2.4 | [On JEPA Isotropy](https://arxiv.org/abs/2612.47036) |
 | `'ijepa'` | stable | E | the network of `'lejepa'`; EMA target encoder, normalised targets; squared error | I-JEPA |
 | `'tsjepa'` | stable | E | convolutional patch tokenizer, sinusoidal positions, encoder with a final LayerNorm; EMA copy of the whole encoder, normalised targets; absolute error | [TS-JEPA](https://arxiv.org/abs/2509.25449) |
 | `'tjepa'` | stable | E | linear tokenizer, sinusoidal positions, [REG] token, post-norm encoder with a normalised output; EMA copy of the whole encoder; squared error | [T-JEPA](https://arxiv.org/abs/2410.05016), a tabular method applied to patch tokens |
@@ -68,6 +69,9 @@ The versions fall into four groups:
 | `'migreg'` | experimental | N | `'lewm'` with SIGReg replaced by MIGReg at weight 0.09: the embedding space is split into subspaces that do not overlap, each is pushed towards an isotropic Gaussian, and in each the test runs along the vectors of four orthonormal bases that a fresh random rotation turns at every step | [MIGReg](https://arxiv.org/abs/2612.32733) |
 | `'apjepa'` | experimental | N | a per-patch encoder and no predictor network: every coordinate of the embedding of a patch is predicted from the same coordinate of the patch before it, with the regression coefficient of the batch in closed form. PairSIGReg at weight 0.01 pushes mean and covariance of the embeddings to zero and the identity and tests the pairs of consecutive embeddings for joint Gaussianity | [AP-JEPA](https://arxiv.org/abs/2612.24874), trained from scratch with PairSIGReg |
 | `'phasejepa'` | experimental | N | one encoder, shared by all channels, maps a patch of one channel to complex latents. The predictor has no network: the latent some timestamps later is the earlier one with every mode turned by its learned frequency times the gap. Complex squared error at weight 0.1 and SIGReg at 0.9; `pred` is the prediction error over the gaps up to 32 timestamps | [PhaseJEPA](https://arxiv.org/abs/2612.26644) (multivariate time series) |
+| `'atlas'` | experimental | N | `'lewm'` with SIGReg replaced by WEMReg at weight 3: the sorted projections of the embeddings on random directions are compared with the quantiles of a standard Gaussian (a Wasserstein distance). A relational term at weight 0.1 pulls the scaled pairwise distances of the embeddings to those of the hidden layer of the per-patch encoder; the paper's action input is removed | [ATLAS](https://arxiv.org/abs/2609.36333) |
+| `'l2wm'` | experimental | N | a per-patch encoder and a predictor without a Transformer: the next embedding is the present one plus an update of low rank (12 at the default size), whose directions two small networks choose from the last 3 states. Trained on rollouts of up to 5 steps with WEMReg at weight 3; `pred` is the error of the rollouts that reach a patch; the paper's action input is removed | [L2WM](https://arxiv.org/abs/2612.39633) (the Locally Linear World Model) |
+| `'ananke'` | experimental | N | the embedding of a patch is a set of points on hyperboloids, one for every four numbers, each with a log radius. A causal Transformer gives every point a rotation and a boost, which move it in closed form, and the log radii decay at learned rates. One-step loss and a rollout over the last 4 patches, SIGReg on the logarithms of the points; `pred` is the paper's loss of the one-step prediction; the paper's action input is removed | [Ananke-WM](https://arxiv.org/abs/2612.43483) |
 | `'scjepa'` | experimental | C | the first half of a window predicts the second half, one variable at a time, as distributions over the prototypes of a soft codebook; EMA copies of the encoder and the codebook give the targets; a decoder reconstructs the first half | [SC-JEPA](https://arxiv.org/abs/2602.04643), first published as MTS-JEPA |
 
 ## What the table does not say
@@ -101,7 +105,7 @@ The versions fall into four groups:
   `variant_params={'adapt_steps': 0}` turns the updates off. In the paper an episode has at most 30 steps;
   a series has many more, and nothing limits how far the weights go within one. [](choosing.md) says what
   the benchmark found.
-- `'rewm'`, `'migreg'`, `'apjepa'` and `'phasejepa'` are the newest versions, from papers of December 2026.
+- `'rewm'`, `'migreg'`, `'apjepa'` and `'phasejepa'` come from papers of December 2026.
   [](choosing.md) says what their benchmark found. What to know about each:
   - `'rewm'`: the paper uses the backward task for a planner, which a detector has no use for. What is left
     is a second prediction task, and the paper's own ablation finds that a second task of any kind explains
@@ -125,6 +129,32 @@ The versions fall into four groups:
     squared norm of the latent; `pred` is its first term, and `variant_params={'pred_score': 'paper'}` adds
     the second (it has an effect with `score='pred'` or `'combined'` only), both standardised on the training windows (how the paper puts them together is not said).
     The paper itself reports that on TSB-AD its score is below dedicated detectors and weak on level shifts.
+- `'pireg'`, `'atlas'`, `'l2wm'` and `'ananke'` are the newest versions, three from papers of December 2026
+  and one from September 2026. They are tested as code, but they have not been run on a benchmark: nothing
+  is known yet about how well they detect. What to know about each:
+  - `'pireg'`: the paper argues, for a linear JEPA, that the predictions and not the embeddings should be
+    isotropic. Its weight for the regulariser is picked per dataset by validation, which a detector cannot
+    do; the 2.4 here is the value of the paper's grid nearest to the strength of SIGReg in `'lejepa'`. The
+    paper tests the regulariser with targets that are fixed beforehand; here the targets come from the
+    shared encoder, as for `'lejepa'`. On the synthetic series tried, the predictions did not become
+    isotropic at any weight of the grid. The untrained network is that of `'lejepa'`, and
+    `sigreg_weight` is not used.
+  - `'atlas'`: the paper's anchor for the relational term is the mean of the patch tokens of an image
+    encoder. A series has no such tokens; the hidden layer of the per-patch encoder takes their place.
+    `variant_params={'relational_weight': 0}` leaves `'lewm'` with WEMReg alone. The untrained network is
+    that of `'lewm'`.
+  - `'l2wm'`: in the paper the action decides how the features that are read from the state are mixed.
+    Without an action, the hidden layer of the network that gives the mixing matrix is a learned vector.
+    The predictor has no Transformer, so
+    `n_heads`, `n_layers`, `pred_layers`, `dropout` and `encoder_norm` are not used. It learns slowly at
+    the detector's budget: on the synthetic series tried, after the default 10 epochs its one-step error
+    was still about 0.9 of that of a predictor that returns the present state (about 0.25 for `'lewm'`),
+    and the `pred` score was no better than chance; raise `epochs` if you use `pred`. The scores that use
+    the embeddings do not depend on the predictor.
+  - `'ananke'`: `d_model` must be a multiple of 4. Of the paper's three ways to embed a frame, this is the
+    learned one; the other two, among them the paper's default, start from the features of a frozen,
+    pretrained image encoder. The one-step loss is taken at every patch of a window, because the `pred`
+    score is that loss.
 - The status says how firmly a version is kept ([](stability.md)), not how well it detects
   ([](choosing.md)); [](leaderboard.md) has every benchmarked version on TSB-AD.
 - `help(TSJEPAOD)` and the [API reference](api.md) describe each version in more detail.
@@ -133,21 +163,22 @@ The versions fall into four groups:
 
 ## How close each version is to its paper
 
-No version repeats the whole setup of its paper. Four things hold for all 47:
+No version repeats the whole setup of its paper. Four things hold for all 51:
 
 - Each is written from the paper and not from the authors' code. `'tsjepa'` and `'tjepa'` also follow the
-  defaults of their released code, and `'lpjepa'` and `'adajepa'` take single values from released code.
+  defaults of their released code, and `'lpjepa'`, `'adajepa'` and `'pireg'` take single details from
+  released code.
 - A version takes its network, its loss and its target from the paper. The masking, the model sizes, the
   optimiser and the training budget are the detector's and the same for all versions, and every network
   is trained from scratch on the series. The masking of TS-JEPA's paper, for example, is
   `mask_mode='random', mask_ratio=0.7`, not the detector's default.
 - The scores are the library's, with the exceptions named above.
 - A constant or a schedule that a paper does not give was fixed before any benchmark was run. The
-  docstrings of the recipes (`jepa_od/_recipes.py` to `_recipes8.py`) mark each of them as "ours".
+  docstrings of the recipes (`jepa_od/_recipes.py` to `_recipes9.py`) mark each of them as "ours".
 
-Beyond that, 26 versions leave a part of their paper out or put something of the library's in its place.
+Beyond that, 30 versions leave a part of their paper out or put something of the library's in its place.
 Most of what is left out has nothing to act on in a series: actions, a planner, augmentations of images
-or speech. One of the 26, `'intact-4od-jepa'`, is not its paper's model at all.
+or speech. One of the 30, `'intact-4od-jepa'`, is not its paper's model at all.
 
 | `variant` | left out of the paper | the library's own in place of the paper's |
 |---|---|---|
@@ -176,6 +207,10 @@ or speech. One of the 26, `'intact-4od-jepa'`, is not its paper's model at all.
 | `'migreg'` | the action input | the size of a subspace is the largest divisor of `d_model` up to 8 (the paper: 6 at an embedding of 192, 8 at 256) |
 | `'apjepa'` | | the encoder of `'lewm'` (the paper trains a convolutional encoder on images); the loss of the predictor is a mean over the coordinates (the paper's Eq. 7 prints a sum) |
 | `'phasejepa'` | the paper's other loss (an energy score with a learned spread), its encoder for irregular sampling, damping, and frequencies that depend on the modulus | the layers of the encoder, which the paper does not print; a stretch is one patch long (the paper: 64 timestamps, and 16 on TSB-AD); SIGReg runs on one channel per stretch and is not multiplied by the size of the sample |
+| `'pireg'` | | the weight of the regulariser (the paper picks it per dataset by validation); the targets come from the shared encoder (the paper tests with targets that are fixed beforehand) |
+| `'atlas'` | the action input | the anchor of the relational term is the hidden layer of the per-patch encoder (the paper: the mean of the patch tokens of an image encoder); the pairs of that term are the patches at the same place in the windows of a batch |
+| `'l2wm'` | the action input | the matrix that mixes the features read from the state comes from a learned vector (the paper: from a network that reads the action); the rank of the update, 12 at the default size (the paper: 32 at an embedding of 192); a rollout starts at every patch of a window |
+| `'ananke'` | the action input; the paper's fixed and residual embeddings, which start from a frozen, pretrained image encoder; its circular coordinates for periodic motion | the per-patch encoder is the paper's learned embedding and reads the patch itself; the one-step loss is taken at every patch (the paper: at the three context frames of a clip); the Transformer reads the whole window so far (the paper: three steps) |
 | `'scjepa'` | the classifier that the paper trains on labels | the two halves of a window stand for the paper's two consecutive windows; an MLP per patch as tokenizer (the paper: a residual CNN) and a linear decoder; the scores |
 
 For the other 21 versions the recipes name no part that is left out or replaced: `'lejepa'`, `'vicreg'`,

@@ -2,7 +2,8 @@
 
 You have a new JEPA variant and want to know how it does. The [benchmark study](study.md) ran
 47 [versions of `TSJEPAOD`](variants.md) on the 1070 series of TSB-AD under one protocol, and it keeps
-the result of every single series in the repository. Run your variant under the same protocol and you
+the result of every single series in the repository. (The four newest versions, `'pireg'`, `'atlas'`,
+`'l2wm'` and `'ananke'`, have no stored results yet.) Run your variant under the same protocol and you
 can compare it, series by series, with each of the 47, with its own network before training and with
 detectors that have no network at all.
 

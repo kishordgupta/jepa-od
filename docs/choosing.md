@@ -62,12 +62,14 @@ for name, detector in candidates.items():
 
 ## Stable and experimental versions
 
-Sixteen of the 47 versions of `TSJEPAOD` are stable and thirty-one are experimental; [](variants.md) says
+Sixteen of the 51 versions of `TSJEPAOD` are stable and thirty-five are experimental; [](variants.md) says
 which, and [](stability.md) what the two words promise. The split says how firmly a version is kept, not
 how well it detects: some experimental versions have higher means on TSB-AD than the stable default, and
-several of them are behind it on other data. All 47 were benchmarked under one protocol.
+several of them are behind it on other data. The four newest versions, `'pireg'`, `'atlas'`, `'l2wm'` and
+`'ananke'`, have not been benchmarked: nothing is known yet about how well they detect. The 47 before them
+were benchmarked under one protocol.
 
-`'rewm'`, `'migreg'`, `'apjepa'` and `'phasejepa'`, the four newest, are no reason to leave the default. They
+`'rewm'`, `'migreg'`, `'apjepa'` and `'phasejepa'` are no reason to leave the default. They
 were benchmarked with three seeds. `'migreg'` could not be told from `'lewm'` on any list of TSB-AD, and
 `'rewm'` is slightly behind `'lewm'` on both sets; both are ahead of the default on the multivariate series,
 as `'lewm'` is. `'apjepa'` has the highest mean of the `pred` score of all versions on the univariate
@@ -82,7 +84,7 @@ score is ahead of the default. SKAB has 16 files of one test rig, and on the syn
 versions are behind the default. None of the four is the model of its paper: [](variants.md) says what was
 carried over.
 
-The same six versions (the default, `'lewm'` and the four newest) were also run on two real datasets outside
+The same six versions (the default, `'lewm'` and these four) were also run on two real datasets outside
 TSB-AD: twelve servers of an internet company (ASD) and nine recordings of an industrial-control testbed
 under attack (HAI). Over the 21 series no version is separated from the default. The two datasets disagree:
 on every HAI recording `'phasejepa'` and `'apjepa'` are well above the default, and `'phasejepa'` gains from
